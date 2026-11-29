@@ -11,6 +11,16 @@ curated, human-readable version.
 
 ### Added
 
+- **Debt payoff: a page for each debt.** Choose a debt's name under "Your debts"
+  to open its page: balance, rate and minimum, its place in the active strategy,
+  its schedule and payoff date, and the lump sums that touch it, with Edit and
+  Remove, and Previous and Next to walk the list. A "Put $X here" form shows the
+  debt-free date and the interest saved against the current plan if you add that
+  amount to this debt every month, or once on a date, without saving anything;
+  the answer is announced in the page's live region. The page is a second page of
+  the plugin, reached from the list and not listed in the navigation. The API
+  gains `POST /plan/put-here` (read-only). No migration, grant, SDK or protocol
+  change.
 - **Debt payoff: lump sums and a what-if.** Record a one-off payment (a bonus, a
   tax refund) with a date, an amount, an optional note, and optionally part of
   it aimed at particular debts. The plan pays it on the first payment date on or
