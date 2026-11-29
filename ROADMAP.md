@@ -53,9 +53,10 @@ After `v0.8.0`:
   is still manual.
 - A per-plugin theme contribution point (`contributes.themes` on the plugin
   manifest), so a plugin can ship an additional theme alongside the built-in
-  light/dark/system switcher. Also decided, not yet built — do not confuse
-  with the global theme switcher already shipped, which is a different,
-  simpler thing.
+  light/dark/system switcher. The manifest field and the switcher (validate,
+  list, apply, fall back) are built; still to do: a bundled theme plugin and a
+  way to author a theme in the app. Do not confuse it with the global
+  light/dark/system switcher, which is a different, simpler thing.
 
 ## Later
 
