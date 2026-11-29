@@ -1,0 +1,58 @@
+/*
+ * Colours come from the host's --wm-* tokens (packages/ui-kit/src/tokens.css),
+ * which switch between light and dark, so this file defines no colour of its
+ * own. Nothing is told apart by colour alone: every change has a sign and a
+ * word, and every figure is text.
+ */
+.rp { display: flex; flex-direction: column; gap: var(--wm-gap, 16px); min-width: 0; }
+
+.rp-muted { color: var(--wm-text-muted); font-size: 13px; margin: 0; }
+.rp-h3 { margin: 20px 0 8px; font-size: 14px; font-weight: 650; }
+.rp-lead { margin: 0 0 12px; font-size: 15px; }
+
+/* Period controls. */
+.rp-period { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; }
+.rp-period > * { min-width: 0; }
+.rp-period__action { align-self: flex-end; display: flex; flex-direction: column; gap: 4px; }
+
+/* The views, as toggle buttons. */
+.rp-seg {
+  display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 2px;
+  background: var(--wm-surface-alt); border: 1px solid var(--wm-border);
+  border-radius: var(--wm-radius-sm, 6px);
+}
+.rp-seg__btn {
+  font: inherit; font-size: 13px; padding: 6px 14px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--wm-text-muted); cursor: pointer;
+}
+.rp-seg__btn:hover:not([aria-disabled="true"]) { color: var(--wm-text); }
+.rp-seg__btn[aria-pressed="true"] {
+  background: var(--wm-surface); color: var(--wm-text); font-weight: 600; box-shadow: var(--wm-shadow);
+}
+.rp-seg__btn:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 1px; }
+.rp-seg__btn[aria-disabled="true"] { cursor: progress; opacity: .7; }
+
+/* Headline figures. */
+.rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 8px; }
+.rp-stat__change { display: block; font-size: 12px; color: var(--wm-text-muted); margin-top: 2px; }
+
+.rp-note { margin: 12px 0 0; font-size: 13px; max-width: 70ch; }
+.rp-note strong { font-weight: 650; }
+.rp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 8px; }
+.rp-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; margin-bottom: 12px; }
+.rp-tools > * { min-width: 0; }
+
+/* A line of buttons in a table cell. */
+.rp-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-pending { color: var(--wm-text-muted); font-style: italic; }
+
+/* Alias form. */
+.rp-alias { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; margin-bottom: 12px; }
+.rp-alias > * { min-width: 0; }
+.rp-alias__action { align-self: flex-end; display: flex; flex-direction: column; gap: 4px; }
+
+@media (max-width: 640px) {
+  .rp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-seg { display: flex; }
+  .rp-seg__btn { flex: 1 1 auto; }
+}
