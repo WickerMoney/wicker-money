@@ -37,6 +37,7 @@
     "@wickermoney/plugin-budgets": "workspace:*",
     "@wickermoney/plugin-debt-payoff": "workspace:*",
     "@wickermoney/plugin-import-csv": "workspace:*",
+    "@wickermoney/plugin-reports": "workspace:*",
     "@wickermoney/plugin-sdk": "workspace:*",
     "decimal.js": "^10.6.0",
     "fastify": "^5.12.8",
