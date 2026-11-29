@@ -48,6 +48,7 @@ describe('the routes', () => {
       'GET /settings',
       'POST /debts',
       'POST /lump-sums',
+      'POST /plan/put-here',
       'POST /plan/what-if',
       'PUT /debts/:id',
       'PUT /debts/order',
@@ -89,6 +90,20 @@ describe('a request that is not valid', () => {
       ['POST /plan/what-if', { body: { onDate: '2027-01-15', amount: '10', tz: 'Nowhere/Land' } }],
       ['POST /plan/what-if', { body: { onDate: '2027-01-15', amount: '10', strategy: 'fast' } }],
       ['POST /plan/what-if', { body: null }],
+      ['POST /plan/put-here', { body: null }],
+      ['POST /plan/put-here', { body: {} }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: 5 } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: '0' } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: 'nope', amount: '5' } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: '5', onDate: '2027-01-15' } }],
+      ['POST /plan/put-here', { body: { mode: 'once', debtId: ID, amount: '5' } }],
+      ['POST /plan/put-here', { body: { mode: 'once', debtId: ID, amount: '5', onDate: '2027-02-30' } }],
+      ['POST /plan/put-here', { body: { mode: 'sideways', debtId: ID, amount: '5' } }],
+      ['POST /plan/put-here', { body: { debtId: ID, amount: '5' } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: '5', strategy: 'fast' } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: '5', tz: 'Nowhere/Land' } }],
+      ['POST /plan/put-here', { body: { mode: 'monthly', debtId: ID, amount: '5', userId: 'x' } }],
     ]
     for (const [key, ctx] of bad) {
       const error = await refusal(call(key, ctx))
