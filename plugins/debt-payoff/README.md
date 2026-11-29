@@ -3,6 +3,30 @@
 Bundled plugin `wickermoney.debt-payoff`: a list of debts, a payoff plan by
 snowball, avalanche or your own order, and a "Debt-free date" dashboard widget.
 
+## One debt
+
+Choose a debt's name under "Your debts" to open its page (`debt-payoff/debt/<id>`, a second
+page of the plugin that is not in the navigation). It shows the balance, rate and minimum,
+the debt's place in the active strategy, its schedule and payoff date, and the lump sums
+that touch it. "Put $X here" asks what a monthly amount, or a one-time amount on a date,
+aimed at this debt would do to the debt-free date and the interest, against the current plan.
+It uses the same plan engine as the what-if, saves nothing, and is read out by the page's
+live region. A date before today, or after the plan ends (600 months), is not an error: the
+answer says the plan would ignore it and nothing would change, as in the what-if. A debt that
+is archived or left out of the plan shows its facts and no calculator (the server refuses it
+too, 409); a deferred debt is still in the plan, so the answer follows the plan's own
+treatment of its deferment.
+
+### API
+
+`POST /plan/put-here` under `/api/v1/p/wickermoney.debt-payoff` (read-only; no table or grant
+change).
+
+### What the docs site needs later
+
+A "One debt" section describing the page and the calculator. This change does not touch the
+docs site.
+
 ## Lump sums and the what-if
 
 A lump sum is a one-off payment: a date, an amount, an optional note (up to 200

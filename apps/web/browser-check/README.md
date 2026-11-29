@@ -70,7 +70,11 @@ settings, a field error from the server, the 50-debt limit) and records each req
 `dialog` opens the dialog with the window scrolled down a 2 900 px frame and checks that the window does not move, that the
 dialog fills the window and the page stays where it was, scroll lock, Tab and Shift+Tab, Escape, a click on the backdrop,
 focus return, the theme switch, a resize and leaving with the dialog open, then the same at phone width. `a11y` runs axe on the
-host and the frame (and with the dialog open), the Tab order against the in-realm page, and the live regions. `measure` is the
+host and the frame (and with the dialog open), the Tab order against the in-realm page, and the live regions. `perdebt` drives the per-debt page: arriving from "Your debts" (focus on `<main>`, tab title, frame height, one frame document per
+visit), back and forward, a deep link, an unknown or malformed id, an archived and a deferred debt, the "Put $X here" calculator
+(monthly and one-time, a past date, a date past the limit, the `busy` button, the live region), the edit and remove dialogs from
+this page, Tab order, axe and phone width. `BROWSER_CHECK_PORT` sets the first API port (it takes the next free one up) so two runs
+can share a machine. `measure` is the
 alternating before/after as in the Forecast check; its RSS counts every Chromium on the machine, so it is only meaningful on a
 quiet one. The hostile suite's page-frame phase covers what a page that lies about `modal` can do.
 
