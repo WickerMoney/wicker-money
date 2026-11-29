@@ -82,6 +82,19 @@
 }
 .account__segment:hover { color: var(--wm-text); }
 .account__segment[aria-pressed="true"] { background: var(--wm-surface); color: var(--wm-accent); box-shadow: var(--wm-shadow); }
+.account__plugin-themes { display: grid; gap: 4px; padding: 6px 4px 2px; }
+.account__plugin-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: min(40vh, 280px); overflow-y: auto; }
+.account__plugin-theme {
+  display: grid; width: 100%; padding: 6px 8px; font: inherit; font-size: 13px; text-align: left;
+  color: var(--wm-text); cursor: pointer; background: transparent; border: 1px solid transparent; border-radius: var(--wm-radius-sm);
+}
+.account__plugin-theme:hover { background: var(--wm-surface-alt); }
+.account__plugin-theme[aria-pressed="true"] { background: var(--wm-surface-alt); border-color: var(--wm-accent); }
+.account__plugin-label, .account__plugin-name { min-width: 0; overflow-wrap: anywhere; }
+.account__plugin-name { font-size: 12px; color: var(--wm-text-muted); }
+.account__plugin-flag { font-size: 12px; font-weight: 600; color: var(--wm-text); }
+.account__theme-note { margin: 0; font-size: 12px; color: var(--wm-text); }
+.account__theme-note:empty { display: none; }
 .account__menu-divider { height: 1px; margin: 4px 0; background: var(--wm-border); }
 .account__item {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
@@ -199,6 +212,7 @@
   .account__trigger { padding: 10px 8px; }
   .account__item { padding: 12px 8px; }
   .account__segment { width: 40px; height: 36px; }
+  .account__plugin-theme { padding: 10px 8px; }
 
   .shell__main { padding: 14px 12px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .shell__failures { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: none; }
