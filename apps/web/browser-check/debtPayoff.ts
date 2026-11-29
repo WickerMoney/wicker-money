@@ -1302,7 +1302,7 @@ const focusNow = (page: Playwright.Page): Promise<string> => describeFocus(page)
 async function perDebtChecks(pw: typeof Playwright, base: string): Promise<void> {
   await seedDebts(base, 5)
   const s = await login(base)
-  let ids = await debtsByName(base)
+  const ids = await debtsByName(base)
   const d1 = ids['Debt 01']!
   const d3 = ids['Debt 03']!
   const d4 = ids['Debt 04']!
