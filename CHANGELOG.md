@@ -11,6 +11,33 @@ curated, human-readable version.
 
 ### Added
 
+- **Reports: a new bundled plugin for period reports.** A "Reports" page that
+  answers "where did the money go?" for last month (the default), this month, last
+  or this quarter, last or this year, year to date, or a range you type. Summary
+  shows income, spending, debt payments, what was left over and what was saved, each
+  with the change against the period before in words, then months, spending by
+  category, your Savings and Emergency fund accounts, Sinking funds, and how many
+  months the emergency fund would last (the runway, which includes debt payments
+  and says so when it rests on less than twelve months of history). Merchants
+  groups spending by business, folding `SQ *BLUE BOTTLE #12` and `Blue Bottle
+  Coffee` together, lets you add your own aliases, and suggests merges you accept
+  one at a time (stored transactions are never changed). Largest purchases lists
+  the biggest single purchases (split transactions by line), optionally without
+  recurring ones. Setup says what each account and category is for: a savings
+  account counts as Saved by default and a checking account does not until you say
+  so. The page runs in a sandboxed frame, is usable from the keyboard alone, keeps
+  focus where it was while a report loads, and announces each result. Redaction and
+  a share view are not part of this change. **Widened grants:** the plugin reads
+  `transactions`, `transaction_splits`, `categories`, `accounts` and
+  `recurring_items` (read-only; the last brings its companion tables), the widest
+  read surface of a bundled plugin; it can write nothing in `core`. **Migration
+  040** (additive, has a `down`) adds `plugin_reports.report_account_roles`,
+  `report_category_roles` and `report_merchant_aliases`, all under forced
+  row-level security with ownership-checked keys. The API gains nine routes under
+  `/api/v1/p/wickermoney.reports`; the data export includes the three tables
+  (`accountRoles`, `categoryRoles`, `merchantAliases`) and erase removes them. An
+  account or category with a report role is refused a plain delete with a message
+  that names it. No SDK or protocol change.
 - **Debt payoff: lump sums and a what-if.** Record a one-off payment (a bonus, a
   tax refund) with a date, an amount, an optional note, and optionally part of
   it aimed at particular debts. The plan pays it on the first payment date on or
