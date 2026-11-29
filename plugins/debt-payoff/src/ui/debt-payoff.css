@@ -206,7 +206,7 @@
   .dp-seg__btn { min-height: 40px; padding: 8px 16px; }
   .dp-custom__moves { margin-left: 32px; }
   .dp-custom__moves .wm-btn { min-height: 44px; }
-  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn, .dp-debtbar .wm-btn { min-height: 44px; }
+  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn, .dp-debtbar .wm-btn, .dp-schedule__more .wm-btn { min-height: 44px; }
   .dp-link { min-height: 24px; }
   .dp-debts .wm-table td { overflow-wrap: anywhere; }
   .dp-whatif { max-width: none; }
