@@ -97,8 +97,10 @@ export interface DebtPayoff {
  * it read the settings.
  *
  * @param ctx - The plugin context.
+ * @param options - `includeArchived`: start with archived debts listed (the per-debt page needs them to
+ *   find a debt that was archived); the list page starts without.
  */
-export function useDebtPayoff(ctx: PluginContext): DebtPayoff {
+export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArchived?: boolean } = {}): DebtPayoff {
   const { api } = ctx
   const { timezone } = ctx.session
   const [debts, setDebts] = useState<readonly Debt[] | null>(null)
@@ -106,7 +108,7 @@ export function useDebtPayoff(ctx: PluginContext): DebtPayoff {
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [planLoading, setPlanLoading] = useState(false)
   const [suggestions, setSuggestions] = useState<readonly AccountSuggestion[]>([])
-  const [showArchived, setShowArchived] = useState(false)
+  const [showArchived, setShowArchived] = useState(options.includeArchived === true)
   const [message, setMessage] = useState<string | null>(null)
   const [status, setStatus] = useState('')
   const [lumpSums, setLumpSums] = useState<readonly LumpSum[] | null>(null)
