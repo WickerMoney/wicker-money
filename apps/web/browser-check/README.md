@@ -107,6 +107,30 @@ ADR 0014's three rules), and `measure` alternates the page as it shipped (`BASE_
 page in the page and the new page in a frame for the time to the review and to the import being done, API heap, and frame
 memory. Run it from `apps/api` on a freshly migrated and seeded database, with `NODE_OPTIONS=--expose-gc`.
 
+## Themes check (`themes.ts`)
+
+`themes.ts` checks the plugin themes in the account menu's switcher (`contributes.themes`) in Chromium against the real API
+and the built web app. There is no bundled theme plugin, so it starts the API with `BUNDLED_PLUGINS` plus two **fixture**
+manifests (`pluginOptions.bundled`, as the hostile suite does) that declare themes and nothing else: four themes in one
+(light, dark, lengths only, and one that fails the contrast rule) and one in the other (same theme id as the first plugin's,
+with a `var()` token). It signs in as a fresh person, promoted to owner through the admin connection so it can disable a plugin.
+
+```
+pnpm build
+cd apps/api
+TEST_ADMIN_DATABASE_URL=... TEST_DATABASE_URL=... AXE_PATH=/path/to/axe.min.js npx tsx ../web/browser-check/themes.ts
+```
+
+It checks the list and its marking, what an applied theme writes to the page (the root's `style` holds the tokens and
+nothing else; no `<style>`, no stylesheet), that a plugin frame receives the theme, System with the OS in dark mode, a reload,
+disabling the plugin on an open page (the list loses its themes at once, the app returns to the previous Light, Dark or
+System choice; it waits 31 s for the registry's refetch interval), a hostile `GET /plugins` body (a theme with `url()` is
+refused, nothing reaches the attacker's host), the keyboard (Tab order, Enter, Space, Escape, focus ring) and a 390 px phone
+(the menu stays inside the window, buttons are at least 44 px tall). It runs axe in every state: System with the OS light and
+dark, Light, Dark and each fixture theme, at desktop and phone width. The one theme that fails the contrast rule must show
+colour-contrast findings and no other kind, and the menu must say so. `SHOTS_DIR` keeps screenshots, `BROWSER_CHECK_OUT` the report.
+Run with `NODE_ENV` unset. The test database keeps the people it registers.
+
 ## Toast check
 
 `toast.ts` checks the notification toast (ADR 0009) with no API or database: it
