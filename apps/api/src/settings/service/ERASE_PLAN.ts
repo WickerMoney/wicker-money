@@ -1,6 +1,7 @@
 import { BUDGETS_PLUGIN_ID } from '@wickermoney/plugin-budgets/server'
 import { DEBT_PAYOFF_PLUGIN_ID } from '@wickermoney/plugin-debt-payoff/server'
 import { IMPORT_PLUGIN_ID } from '@wickermoney/plugin-import-csv/server'
+import { REPORTS_PLUGIN_ID } from '@wickermoney/plugin-reports/server'
 import { pluginSchemaName } from '../../db/plugin-roles.js'
 
 /** One bundled plugin's own tables, in the order they are emptied. */
@@ -33,6 +34,7 @@ export const PLUGIN_ERASE_PLANS: readonly PluginErasePlan[] = [
   { pluginId: IMPORT_PLUGIN_ID, tables: ['batch_transactions', 'import_batches', 'source_mappings'] },
   { pluginId: BUDGETS_PLUGIN_ID, tables: ['account_lines', 'budget_lines'] },
   { pluginId: DEBT_PAYOFF_PLUGIN_ID, tables: ['lump_sum_allocations', 'lump_sums', 'debts', 'plan_settings'] },
+  { pluginId: REPORTS_PLUGIN_ID, tables: ['report_account_roles', 'report_category_roles', 'report_merchant_aliases'] },
 ]
 
 /**

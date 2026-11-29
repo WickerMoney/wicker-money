@@ -358,4 +358,60 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
       exporters: true,
     },
   },
+  {
+    id: 'wickermoney.reports',
+    name: 'Reports',
+    version: '0.1.0',
+    description: 'How a month, quarter or year went: income, spending, what was saved, where the money went and the largest purchases, with the period before beside it.',
+    author: 'Wicker',
+    sdkVersion: SDK_MAJOR_VERSION,
+    /**
+     * Read-only on five core tables, the widest read surface of any bundled
+     * plugin, and each one is used.
+     *
+     * `transactions` and `transaction_splits` are the ledger the report sums: a
+     * split transaction counts by line, in each split's own category, which is
+     * the same rule core's monthly summary and Budgets apply. `categories` gives
+     * the names and kinds (income, expense, transfer) that decide what counts as
+     * spending, and `accounts` the savings, emergency and sinking-fund balances
+     * and names. `recurring_items` (which also brings its occurrences) is for
+     * "leave out purchases matched to a recurring item" and to name the item a
+     * purchase was matched to.
+     *
+     * The grants are SELECT only: the plugin cannot add, change or remove a
+     * transaction, split, category, account or recurring item. Row-level
+     * security still confines every query to the signed-in person's own rows.
+     *
+     * Absent, each deliberately: `category_rules` and `category_rule_conditions`
+     * (categorization is settled before a report reads it), and every other
+     * plugin's tables, which no manifest can name. The person's report roles
+     * and merchant aliases are the plugin's own tables (migration 040).
+     */
+    requiredTables: [
+      { table: 'transactions', access: 'read' },
+      { table: 'transaction_splits', access: 'read' },
+      { table: 'categories', access: 'read' },
+      { table: 'accounts', access: 'read' },
+      { table: 'recurring_items', access: 'read' },
+    ],
+    permissions: [],
+    remoteEntry: '/plugins/reports/remoteEntry.js',
+    contributes: {
+      pages: [
+        {
+          path: 'reports',
+          title: 'Reports',
+          // After Debt payoff (27) and before Import (30): looking back, where
+          // the others on this stretch of the menu are about planning ahead.
+          nav: { label: 'Reports', section: 'main', order: 28 },
+          module: './ReportsPage',
+        },
+      ],
+      widgets: [],
+      endpoints: true,
+      // Same bundled-only trust boundary as endpoints: exportReportsData reads
+      // plugin_reports, a schema core does not know exists.
+      exporters: true,
+    },
+  },
 ]
