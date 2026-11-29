@@ -35,7 +35,7 @@ test.describe('fresh stack', () => {
     const hero = await api('hero')
     const plugins = await listPlugins(hero)
     expect(plugins.filter((p) => p.bundled).map((p) => p.id)).toEqual(
-      expect.arrayContaining(['wickermoney.insights', 'wickermoney.budgets', 'wickermoney.forecast', 'wickermoney.debt-payoff']),
+      expect.arrayContaining(['wickermoney.insights', 'wickermoney.budgets', 'wickermoney.forecast', 'wickermoney.debt-payoff', 'wickermoney.reports']),
     )
   })
 })
