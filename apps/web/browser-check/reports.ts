@@ -358,7 +358,9 @@ async function keyboardChecks(pw: typeof Playwright, base: string): Promise<void
     await o.page.keyboard.press('Enter')
     check('keyboard: Enter in the last-day field asks for the range, with the day after as the end', await eventually(async () => o.requests.slice(sent).some((r) => r.includes('/summary?') && r.includes('preset=custom') && r.includes('from=2026-02-10') && r.includes('to=2026-03-01'))), o.requests.slice(sent))
     await settled(frame)
-    check('keyboard: the heading names the range', (await frame.locator('.wm-surface__title').first().textContent())?.includes('2026-02-10') === true || (await frame.locator('.wm-surface__title').first().textContent())?.includes('Feb') === true, await frame.locator('.wm-surface__title').first().textContent())
+    // The frame's request reaches the host a moment before React commits aria-busy="true", so "not busy" read right after the
+    // request can still be the old report. The heading is the evidence.
+    check('keyboard: the heading names the range', await eventually(async () => (await frame.locator('.wm-surface__title').first().textContent())?.includes('2026-02-10 to 2026-02-28') === true), await frame.locator('.wm-surface__title').first().textContent())
     check('keyboard: no console error on the way', o.problems.length === 0, o.problems)
   } finally { await o.browser.close() }
 }
