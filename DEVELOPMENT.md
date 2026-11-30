@@ -1809,22 +1809,61 @@ for the API.
 ### End-to-end tests
 
 `e2e/` holds browser tests that run against the **built image**, the way someone
-who pulls it runs it, rather than against the source tree. Ten smoke specs
-(`e2e/tests/smoke.spec.ts`, about 25 seconds once the stack is up) cover: the
+who pulls it runs it, rather than against the source tree. There are twenty specs
+in five files, about 80 to 100 seconds once the stack is up (the large CSV import is most of that).
+
+*Smoke* (`e2e/tests/smoke.spec.ts`, ten specs): the
 stack is healthy, migrated and seeded (all four seed personas sign in, the
 bundled plugins registered with no load failures); `hero` signs in and reaches the
 dashboard and the budgets page (through its frame); `household` reaches the
 forecast and debt payoff pages (through their frames); the Import CSV page loads through its
-frame, and no bundled plugin is in-realm; every bundled plugin page loads with no console error or failed request; every dashboard widget
+frame, and no bundled plugin is in-realm; every bundled plugin page that has a
+navigation entry loads with no console error or failed request; every dashboard widget
 loads, and the isolated ones (everything not in `IN_REALM_PLUGIN_IDS`) run in frames with
 no console error and no Content Security Policy violation; `hero` cannot read
 `household` data through the API or the UI; and a transaction added in the
 Transactions dialog appears in the ledger and lowers the dashboard's "Safe to
-spend". The plugin lists come from `GET /api/v1/plugins` at run time, not from a
+spend".
+
+*Flows* (one file each; every one drives the sandboxed frames and fails on a
+console error, a Content Security Policy violation or a failed request):
+
+- `debt-payoff.spec.ts` (four specs, `second`): Custom order reordered with the
+  move buttons, in the plan's order table too, and the order survives a reload; a
+  lump sum added through its dialog, shown as paid in the plan with the plan's
+  interest falling, then removed, and the what-if previewing without saving
+  anything; the per-debt page opened from the list, "Put $X here" answered
+  without saving, Previous and Next; a payment source set so the balance shows
+  "Estimated from <date>", then Reconcile.
+- `reports.spec.ts` (one spec, `hero`): the period switched and the Summary read;
+  an alias added in Setup and seen in Merchants, then removed; the Share card's
+  default preview holds no "$" and no account name; Save image downloads a PNG
+  (signature `89 50 4E 47`, 1080 by 1920).
+- `transaction-undo.spec.ts` (two specs, `hero`): a split transaction deleted
+  and restored with its splits, and a transfer deleted from one leg (both go)
+  and restored (both come back).
+- `import-large-csv.spec.ts` (three specs, `second`): the limits are 8,000,000
+  bytes and 100,000 rows (not 25 MB), so a generated CSV of 7.92 MB and 99,000
+  rows is imported through the staged upload and its batch undone; one just over
+  8 MB is refused in words before anything is sent; one under 8 MB but over
+  100,000 rows is refused in words by the server. The files are generated into the
+  spec's output folder and removed.
+
+There is no spec for themes: no bundled plugin contributes one yet
+(`contributes.themes`), so there is nothing shipped to drive.
+
+The plugin lists come from `GET /api/v1/plugins` at run time, not from a
 copy in the specs, so a plugin that moves between runtimes changes what is
 checked and not whether the specs pass. The seed anchors its dates to the day it
 runs, so the specs assert relatively (a difference of 123.45, a row they just
-created) and never against a fixed date.
+created, "the plan's interest fell") and never against a fixed date. The seed has
+no debts and no import history, so the flow specs make what they need through the
+API under a marker in the name (`E2E debt `, `E2E alias `, `E2E undo `, `E2E bulk `)
+and remove it afterwards, apart from one account: an account that took an import
+keeps its batch history, which blocks deleting it, so `import-large-csv.spec.ts`
+keeps one `E2E bulk account` (on `second`, empty again after each run). The
+specs use `second` for debts and imports because no other spec drives it, so a
+leftover row cannot reach the smoke specs.
 
 **Running it.** The stack is `docker/docker-compose.e2e.yml`: the image you name
 in `E2E_IMAGE`, PostgreSQL 16 on tmpfs, one-shot `migrate` and `seed` services

@@ -47,9 +47,11 @@ After `v0.8.0`:
 - Deep amount-sorted pages in the ledger and merchant search, which the new
   sort indexes do not speed up (about 65 ms and 130 to 165 ms on the largest
   synthetic ledger measured).
-- End-to-end tests of the app's user flows in a browser, beyond the ten smoke
-  specs in `e2e/`. They are not part of CI and the stack has not yet run under
-  Docker, so the first real run may need fixing. Every soak check for a release
+- More end-to-end tests of the app's user flows in a browser, beyond the ten
+  smoke specs and the ten flow specs (debt payoff, reports, Undo, the large CSV
+  import) in `e2e/`. They are not part of CI and the stack has not yet run
+  under Docker (the flow specs were run against the built app on a local
+  database), so the first real run may need fixing. Every soak check for a release
   is still manual.
 - A per-plugin theme contribution point (`contributes.themes` on the plugin
   manifest), so a plugin can ship an additional theme alongside the built-in
