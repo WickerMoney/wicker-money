@@ -58,8 +58,25 @@ curated, human-readable version.
   declare colour themes (`id`, `label`, `mode`, and `tokens`). Only a fixed set
   of `--wm-` colour and length tokens is accepted, with plain colour and length
   values: no `url()`, `calc()`, named colour, `;`, braces or unknown field, at
-  most 8 themes of at most 16 KiB together. This is the manifest field only; the
-  app does not register or apply the themes yet.
+  most 8 themes of at most 16 KiB together. The web app reads and offers them
+  (see "Themes from plugins" below).
+- **Themes from plugins.** A theme an enabled plugin declares in
+  `contributes.themes` now appears in the account menu's theme switcher, under
+  "Plugin themes" beside Light, Dark and System, each marked "Plugin: <plugin
+  name>". The app validates every theme again with the plugin SDK's validator
+  before listing it, so a manifest that skipped the API's check cannot add one
+  that does not pass; a bad theme costs only itself. A theme is applied by
+  setting its `--wm-` tokens as custom properties on the page (no stylesheet, no
+  `style` text, no `url()`), and the light or dark base it was written for. The
+  choice is remembered in this browser apart from the Light, Dark or System
+  choice, which stays as the previous choice: disabling or removing the plugin
+  takes its themes off the open page and returns to that choice. A theme that
+  fails a minimum-contrast rule (WCAG 4.5:1 for text pairs, 3:1 for the accent)
+  is still listed, flagged "Low contrast", and the menu says which pairs fall
+  short while it is in use. At most 24 plugin themes are listed. There is no
+  bundled theme plugin and no way to write a theme in the app yet. No API,
+  migration, grant, SDK or frame change; the frame's policy and sandbox are
+  untouched, and frames receive the theme as before.
 - **Plugin protocol: a frame can ask the host to save a file.** A plugin that
   ships with the app (Wicker Money's own, never one you add) can send a
   `download` message with a name, a type and the bytes, and the host starts the
