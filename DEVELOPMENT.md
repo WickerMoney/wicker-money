@@ -2001,14 +2001,21 @@ To check a change to either file, run it from **Actions → Run workflow** with
 
 The images in the README live in [`docs/screenshots/`](docs/screenshots), one
 light and one dark per page, and the README shows the one that matches the
-reader's GitHub theme. They are taken from the seed data at 1680×1000. To
-retake them after a UI change, run the seed and `pnpm dev`, then:
+reader's GitHub theme. They are taken from the seed data at 1680×1000 (the
+lump sums and the Share view are taller, to hold their whole content). The seed
+has no Debt payoff debts, so the script adds four made-up ones for `hero`
+through the plugin's own API the first time it runs (`seed:reset` removes them
+with the rest of the persona). They are created today, so their balances say
+"Estimated from" today and count no payments: the API dates a balance to the day
+it is set, and only later payments count. To retake the pictures after a UI
+change, run the seed and `pnpm dev` (or the API serving the built web app, with
+`BASE_URL` pointing at it), then:
 
 ```bash
 # once, in a scratch folder outside the repo
 npm i playwright@1 && npx playwright install chromium
 # then, from that folder
-node <repo>/docs/screenshots/capture.mjs
+node <repo>/docs/screenshots/capture.mjs   # CHROMIUM_PATH=<binary> to use an existing Chromium
 pngquant --ext .png --force --quality 80-95 <repo>/docs/screenshots/*.png
 ```
 
