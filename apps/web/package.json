@@ -18,6 +18,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p browser-check/hostile/tsconfig.json",
     "test": "vitest run",
     "test:browser": "cd ../api && tsx ../web/browser-check/run.ts",
+    "test:themes": "pnpm --filter @wickermoney/api exec tsx ../web/browser-check/themes.ts",
     "test:toast": "pnpm --filter @wickermoney/api exec tsx ../web/browser-check/toast.ts",
     "test:toast:pages": "pnpm --filter @wickermoney/api exec tsx --env-file-if-exists=../../.env ../web/browser-check/transactionsToast.ts",
     "test:feedback": "pnpm --filter @wickermoney/api exec tsx ../web/browser-check/feedback.ts",

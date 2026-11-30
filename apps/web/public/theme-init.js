@@ -11,7 +11,14 @@
 // try/catch; the app applies the theme again once the bundle loads.
 try {
   var theme = localStorage.getItem('wickermoney.theme');
-  if (theme === 'light' || theme === 'dark') {
+  // A theme a plugin contributes is remembered apart, as "<mode>|<plugin id>|<theme id>"; only its mode is
+  // applied here (the tokens come from the plugin's manifest once the app has loaded and validated it).
+  // The key must match PLUGIN_THEME_STORAGE_KEY in src/theme/pluginThemeStorage.ts (a test checks).
+  var plugin = localStorage.getItem('wickermoney.theme.plugin');
+  var mode = plugin === null ? null : plugin.split('|')[0];
+  if (mode === 'light' || mode === 'dark') {
+    document.documentElement.setAttribute('data-theme', mode);
+  } else if (theme === 'light' || theme === 'dark') {
     document.documentElement.setAttribute('data-theme', theme);
   }
 } catch {
