@@ -14,6 +14,10 @@
  *  - size:     the frame is as tall as its content on every view at desktop, laptop and phone width, follows a
  *              change of view, and nothing scrolls sideways
  *  - a11y:     landmarks, headings, live region, axe on the host and the frame, light and dark, every view
+ *  - share:    the Share view and content card: canvas `toBlob` and `toDataURL` inside the sandboxed frame, the real
+ *              Save click (keyboard and pointer) through the host's `download`, the saved PNG decoded (header, size,
+ *              pixels), the refusals (rate limit, no gesture) in words, nothing hidden in the DOM, the canvas drawing
+ *              calls or the file name, a card that does not change when what is never shown changes, busy and focus
  *  - measure:  time to the first figures, the bytes the plugin loads, requests made
  *
  * Needs: `pnpm turbo run build --force` done (apps/web/dist, or `WEB_DIST_DIR`), a migrated and seeded dev database
@@ -29,7 +33,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+import { crc32, gzipSync, inflateSync } from 'node:zlib'
 import type { AddressInfo } from 'node:net'
 import type * as Playwright from 'playwright-core'
 import { buildApp } from '../../api/src/app.js'
@@ -55,7 +59,7 @@ const PAGE_PATH = `/p/${REPORTS}/reports`
 const FRAME_TITLE = 'Reports · Reports'
 const API = `/api/v1/p/${REPORTS}`
 const PERSONA = { email: 'hero@seed.wickermoney.test', password: 'SeedHero!2026' }
-const VIEWS = ['Summary', 'Merchants', 'Largest purchases', 'Setup'] as const
+const VIEWS = ['Summary', 'Merchants', 'Largest purchases', 'Share', 'Setup'] as const
 
 interface Check { readonly name: string; readonly pass: boolean; readonly detail?: unknown }
 const checks: Check[] = []
@@ -89,7 +93,7 @@ async function startServer() {
   const app = buildApp({ db, config, pluginOptions: { bundled } })
   await app.ready()
   await new PluginService(new KyselyUnitOfWork(db), { bundled }).seedBundled()
-  await app.listen({ port: 0, host: 'localhost' })
+  await app.listen({ port: Number(process.env['BROWSER_CHECK_PORT'] ?? 0), host: 'localhost' })
   const port = (app.server.address() as AddressInfo).port
   return { base: `http://localhost:${port}`, close: async () => { await app.close(); await db.destroy() } }
 }
@@ -298,9 +302,9 @@ async function keyboardChecks(pw: typeof Playwright, base: string): Promise<void
     // From the top of <main>, as after the skip link: the views, then the period.
     await o.page.evaluate(() => document.getElementById('main')!.focus())
     const stops: string[] = []
-    for (let i = 0; i < 6; i++) stops.push(await press(o.page, 'Tab'))
+    for (let i = 0; i < VIEWS.length + 2; i++) stops.push(await press(o.page, 'Tab'))
     note('Tab from <main>', stops)
-    check('keyboard: Tab from <main> visits the four views in order, then the period', VIEWS.every((v, i) => stops[i] === `button "${v}"`) && stops[4]!.startsWith('select'), stops)
+    check('keyboard: Tab from <main> visits the five views in order, then the period', VIEWS.every((v, i) => stops[i] === `button "${v}"`) && stops[VIEWS.length]!.startsWith('select'), stops)
 
     // Open Merchants with Enter. Focus stays on the button that was pressed while the report loads.
     await o.page.evaluate(() => document.getElementById('main')!.focus())
@@ -544,9 +548,325 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
         await eventually(async () => (await frame.locator('.wm-field__error').count()) === 2)
         const setupErrs = await axeRun(frame, FRAME_EXCLUDED_RULES)
         check(`a11y ${scheme} ${width}px: axe with the alias form's errors showing: 0 violations`, setupErrs.length === 0, setupErrs)
+        // The Share view with its description open and a refusal showing (a second save inside the host's 5 seconds).
+        await chooseView(frame, 'Share')
+        await frame.locator('details summary').click()
+        await frame.getByRole('button', { name: 'Save image' }).click()
+        await sleep(1200)
+        await frame.getByRole('button', { name: 'Save image' }).click()
+        check(`a11y ${scheme} ${width}px: a refused save shows an alert in the Share view`, await eventually(async () => (await frame.getByRole('alert').count()) >= 1, 5000))
+        const shareErrs = await axeRun(frame, FRAME_EXCLUDED_RULES)
+        check(`a11y ${scheme} ${width}px: axe on the Share view with the description open and an error showing: 0 violations`, shareErrs.length === 0, shareErrs)
       } finally { await o.browser.close() }
     }
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// share
+// ---------------------------------------------------------------------------
+
+/** A decoded PNG: what the header says, whether every chunk's checksum holds, and the pixels as 8-bit RGBA rows. */
+interface Png { width: number; height: number; bitDepth: number; colorType: number; interlace: number; chunksOk: boolean; endsWithIend: boolean; rgba: Buffer | null; bytes: number }
+
+/** Decodes a non-interlaced 8-bit PNG (what a canvas gives); returns the header facts even when the pixels cannot be decoded. */
+function decodePng(buf: Buffer): Png {
+  const sig = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  if (!sig) return { width: 0, height: 0, bitDepth: 0, colorType: -1, interlace: -1, chunksOk: false, endsWithIend: false, rgba: null, bytes: buf.length }
+  let pos = 8
+  let chunksOk = true
+  let last = ''
+  const idat: Buffer[] = []
+  let hdr = { width: 0, height: 0, bitDepth: 0, colorType: -1, interlace: -1 }
+  while (pos + 12 <= buf.length) {
+    const len = buf.readUInt32BE(pos)
+    const type = buf.subarray(pos + 4, pos + 8).toString('latin1')
+    const data = buf.subarray(pos + 8, pos + 8 + len)
+    const crc = buf.readUInt32BE(pos + 8 + len)
+    if (crc32(buf.subarray(pos + 4, pos + 8 + len)) !== crc) chunksOk = false
+    if (type === 'IHDR') hdr = { width: data.readUInt32BE(0), height: data.readUInt32BE(4), bitDepth: data[8]!, colorType: data[9]!, interlace: data[12]! }
+    if (type === 'IDAT') idat.push(data)
+    last = type
+    pos += 12 + len
+  }
+  const base = { ...hdr, chunksOk, endsWithIend: last === 'IEND' && pos === buf.length, bytes: buf.length }
+  const channels = hdr.colorType === 6 ? 4 : hdr.colorType === 2 ? 3 : 0
+  if (channels === 0 || hdr.bitDepth !== 8 || hdr.interlace !== 0) return { ...base, rgba: null }
+  const raw = inflateSync(Buffer.concat(idat))
+  const stride = hdr.width * channels
+  if (raw.length !== hdr.height * (stride + 1)) return { ...base, rgba: null }
+  const out = Buffer.alloc(hdr.width * hdr.height * 4, 255)
+  const prev = Buffer.alloc(stride)
+  const cur = Buffer.alloc(stride)
+  for (let y = 0; y < hdr.height; y++) {
+    const filter = raw[y * (stride + 1)]!
+    raw.copy(cur, 0, y * (stride + 1) + 1, (y + 1) * (stride + 1))
+    for (let i = 0; i < stride; i++) {
+      const a = i >= channels ? cur[i - channels]! : 0
+      const b = prev[i]!
+      const c = i >= channels ? prev[i - channels]! : 0
+      let v = cur[i]!
+      if (filter === 1) v += a
+      else if (filter === 2) v += b
+      else if (filter === 3) v += (a + b) >> 1
+      else if (filter === 4) { const p = a + b - c; const pa = Math.abs(p - a); const pb = Math.abs(p - b); const pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c }
+      cur[i] = v & 255
+    }
+    for (let x = 0; x < hdr.width; x++) {
+      const o = (y * hdr.width + x) * 4
+      out[o] = cur[x * channels]!; out[o + 1] = cur[x * channels + 1]!; out[o + 2] = cur[x * channels + 2]!
+      if (channels === 4) out[o + 3] = cur[x * channels + 3]!
+    }
+    cur.copy(prev)
+  }
+  return { ...base, rgba: out }
+}
+
+const pixelAt = (png: Png, x: number, y: number): string => {
+  const o = (y * png.width + x) * 4
+  return `#${[0, 1, 2].map((i) => png.rgba![o + i]!.toString(16).padStart(2, '0')).join('')}`
+}
+
+/** The forms an amount could take in text, for an absence check; short ones are left out, because a percentage or a year would match them. */
+function amountForms(value: string): string[] {
+  const abs = value.replace('-', '')
+  const [whole = '0', fraction = '00'] = abs.split('.')
+  if (Number(whole) < 1000) return []
+  const grouped = Number(whole).toLocaleString('en-US')
+  const cents = fraction.slice(0, 2)
+  return [`${whole}.${cents}`, `${grouped}.${cents}`, grouped, ...(Number(whole) >= 10_000 ? [whole] : [])]
+}
+const bounded = (form: string): RegExp => new RegExp(`(?<![\\d,.])${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d|,\\d)`)
+const leaks = (text: string, forms: string[]): string[] => forms.filter((f) => bounded(f).test(text))
+
+interface ShareApi {
+  readonly current: { readonly period: { readonly label: string }; readonly totals: Record<string, string>; readonly saved: { readonly net: string; readonly accounts: ReadonlyArray<{ name: string; startBalance: string; endBalance: string; net: string }> } }
+  readonly previous: { readonly totals: Record<string, string> }
+  readonly comparison: { readonly saved: { readonly prior: string } }
+  readonly categories: ReadonlyArray<{ name: string; amount: string }>
+  readonly sinking: { readonly withdrawals: string }
+  readonly runway: { readonly balance?: string; readonly averageMonthly?: string }
+}
+
+async function shareChecks(pw: typeof Playwright, base: string): Promise<void> {
+  const o = await open(pw, base, { width: 1280, height: 900 })
+  const downloads: Array<{ name: string; buf: Buffer; at: number }> = []
+  try {
+    const frame0 = await gotoReports(o, base)
+    void frame0
+    const tz = decodeURIComponent(new URL(`http://x/${o.requests.find((r) => r.includes('/summary?'))!.split(' ')[1]}`).searchParams.get('tz') ?? 'UTC')
+    const api = await readApi(base, `/summary?preset=last-month&tz=${encodeURIComponent(tz)}`) as ShareApi
+    const roles = await readApi(base, '/roles') as { accounts: ReadonlyArray<{ name: string }> }
+    const label = api.current.period.label
+    const accountNames = [...new Set([...roles.accounts.map((a) => a.name), ...api.current.saved.accounts.map((a) => a.name)])]
+    const allAmounts = [
+      ...Object.values(api.current.totals), ...Object.values(api.previous.totals), api.current.saved.net, api.comparison.saved.prior,
+      ...api.categories.map((c) => c.amount), ...api.current.saved.accounts.flatMap((a) => [a.startBalance, a.endBalance, a.net]),
+      api.sinking.withdrawals, ...(api.runway.balance === undefined ? [] : [api.runway.balance]),
+    ]
+    const forms = [...new Set(allAmounts.flatMap(amountForms))]
+    note('share: account names the share must never contain', accountNames)
+    note('share: amount forms the default share must never contain', forms.length)
+    check('share: the persona has account names and amounts of a size to search for', accountNames.length >= 3 && forms.length >= 8, { accountNames: accountNames.length, forms: forms.length })
+
+    // The frame: the Share view, with the page's own canvas calls logged from the start.
+    const frame = pageFrame(o.page)!
+    await chooseView(frame, 'Share')
+    await frame.evaluate(() => {
+      const w = window as unknown as { __fill: string[]; __strokes: string[] }
+      w.__fill = []; w.__strokes = []
+      const proto = CanvasRenderingContext2D.prototype
+      const fill = proto.fillText
+      const stroke = proto.strokeText
+      proto.fillText = function (this: CanvasRenderingContext2D, text: string, ...rest: number[]) { w.__fill.push(text); return fill.call(this, text, ...(rest as [number, number])) }
+      proto.strokeText = function (this: CanvasRenderingContext2D, text: string, ...rest: number[]) { w.__strokes.push(text); return stroke.call(this, text, ...(rest as [number, number])) }
+    })
+    check('share: the view opens with the period in its title and one h1', (await frame.locator('.wm-surface__title').first().textContent()) === `Share ${label}` && (await frame.locator('h1').count()) === 1)
+    check('share: "Image ready." is announced once the card is drawn', await eventually(async () => (await status(frame)) === 'Image ready.', 8000), await status(frame))
+    await settled(frame)
+    const readHtml = (): Promise<string> => frame.evaluate(() => document.documentElement.outerHTML)
+    const html0 = await readHtml()
+    check('share: by default no dollar amount, no account name and no merchant appears anywhere in the frame (text, attributes, hidden nodes)', !/\$/.test(html0) && accountNames.every((n) => !html0.includes(n)) && leaks(html0, forms).length === 0, { leaks: leaks(html0, forms), dollars: (html0.match(/\$/g) ?? []).length })
+    check('share: by default the preview shows percentages and a ranking', /\d+% of income/.test(html0) && /\d+% of spending/.test(html0))
+    check('share: by default merchants were not even asked for', !o.requests.some((r) => r.includes('/merchants')), o.requests.filter((r) => r.includes('/merchants')))
+    check('share: every figure control starts on Hidden', (await frame.evaluate(() => [...document.querySelectorAll('fieldset select')].map((s) => (s as HTMLSelectElement).value))).every((v) => v === 'hidden'))
+
+    // Can a canvas in the sandboxed frame be turned into a PNG at all? Asked directly, apart from the page's own code.
+    const canvasProbe = await frame.evaluate(async () => {
+      const c = document.createElement('canvas')
+      c.width = 1080; c.height = 1920
+      const g = c.getContext('2d')
+      if (g === null) return { context: false }
+      g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, 1080, 1920)
+      g.fillStyle = '#1f1d18'; g.font = '700 60px system-ui, sans-serif'; g.fillText('Probe', 80, 200)
+      const t0 = performance.now()
+      const blob = await new Promise<Blob | null>((r) => { c.toBlob(r, 'image/png') })
+      const t1 = performance.now()
+      const url = c.toDataURL('image/png')
+      const t2 = performance.now()
+      const head = blob === null ? [] : [...new Uint8Array(await blob.arrayBuffer()).slice(0, 8)]
+      let read: string
+      try { read = [...g.getImageData(80, 190, 1, 1).data].join(',') } catch (e) { read = `error ${(e as Error).name}` }
+      return {
+        context: true, blobType: blob?.type ?? null, blobBytes: blob?.size ?? 0, head, toBlobMs: Math.round(t1 - t0), dataUrlPrefix: url.slice(0, 22), dataUrlLength: url.length,
+        toDataUrlMs: Math.round(t2 - t1), getImageData: read, origin: location.origin, userAgent: navigator.userAgent.includes('Headless'),
+      }
+    })
+    await frame.evaluate(() => { const w = window as unknown as { __fill: string[] }; w.__fill = w.__fill.filter((t) => t !== 'Probe') }) // the probe's own text is not the page's
+    note('share: canvas inside the sandboxed frame', canvasProbe)
+    report['canvasProbe'] = canvasProbe
+    check('share: the sandboxed frame gets a 2D context', (canvasProbe as { context: boolean }).context === true)
+    check('share: canvas.toBlob("image/png") works in the sandboxed frame (a PNG blob with the PNG signature)', (canvasProbe as { blobType?: string }).blobType === 'image/png' && JSON.stringify((canvasProbe as { head?: number[] }).head) === JSON.stringify([137, 80, 78, 71, 13, 10, 26, 10]), canvasProbe)
+    check('share: canvas.toDataURL("image/png") works in the sandboxed frame', (canvasProbe as { dataUrlPrefix?: string }).dataUrlPrefix === 'data:image/png;base64,' && ((canvasProbe as { dataUrlLength?: number }).dataUrlLength ?? 0) > 1000, canvasProbe)
+    check('share: the canvas is not tainted (getImageData reads back)', !String((canvasProbe as { getImageData?: string }).getImageData).startsWith('error'), (canvasProbe as { getImageData?: string }).getImageData)
+
+    const saveButton = frame.getByRole('button', { name: 'Save image' })
+    const arm = (): Promise<{ name: string; buf: Buffer; at: number }> => o.page.waitForEvent('download', { timeout: 15_000 }).then(async (d) => {
+      const entry = { name: d.suggestedFilename(), buf: readFileSync((await d.path())!), at: Date.now() }
+      downloads.push(entry)
+      return entry
+    })
+    const hostText = (): Promise<string> => o.page.evaluate(() => document.body.innerText)
+
+    // 1. Keyboard only: Tab to Save image from the Share button, Enter. The PNG was drawn in the background.
+    await o.page.evaluate(() => document.getElementById('main')!.focus())
+    let where = ''
+    for (let i = 0; i < 40 && where !== 'button "Save image"'; i++) where = await press(o.page, 'Tab')
+    check('share keyboard: Tab from <main> reaches Save image, after the view buttons, the period and the settings', where === 'button "Save image"', where)
+    const stopsAfterShare = await frame.evaluate(() => [...document.querySelectorAll('select, input, button, summary')].map((e) => e.tagName.toLowerCase()))
+    note('share: focusable controls in the frame', stopsAfterShare.length)
+    const first = arm()
+    const t0 = Date.now()
+    await o.page.keyboard.press('Enter')
+    const png1 = await first
+    const ms1 = png1.at - t0
+    const firstCount = await frame.evaluate(() => (window as unknown as { __fill: string[] }).__fill.length)
+    note('share: Enter on Save image to the browser\'s download event (PNG already drawn), ms', ms1)
+    report['saveMsDrawn'] = ms1
+    check('share keyboard: Enter on Save image (a real key press) saves a file', downloads.length === 1)
+    check(`share: the file name is the period alone, with the host's extension (wicker-money-<period>-share.png)`, png1.name === `wicker-money-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-share.png`, png1.name)
+    const d1 = decodePng(png1.buf)
+    note('share: saved PNG', { width: d1.width, height: d1.height, bitDepth: d1.bitDepth, colorType: d1.colorType, interlace: d1.interlace, bytes: d1.bytes, chunksOk: d1.chunksOk })
+    report['savedPng'] = { width: d1.width, height: d1.height, bitDepth: d1.bitDepth, colorType: d1.colorType, bytes: d1.bytes }
+    check('share: the saved file is a PNG 1080 x 1920, 8-bit, every chunk checksum holds, it ends with IEND', d1.width === 1080 && d1.height === 1920 && d1.bitDepth === 8 && d1.chunksOk && d1.endsWithIend, d1)
+    check('share: the saved file is well under 5 MiB (the host limit)', d1.bytes > 5_000 && d1.bytes < 2 * 1024 * 1024, d1.bytes)
+    check('share: the click-to-download wait with the card already drawn is under 4 s', ms1 < 4000, ms1)
+    check('share: the pixels decode, the background is the card colour and the card is not blank', d1.rgba !== null && pixelAt(d1, 540, 1900) === '#fbf8f1' && pixelAt(d1, 540, 8) === '#2a6a49'
+      && (() => { let ink = 0; for (let i = 0; i < d1.rgba!.length; i += 4 * 97) if (d1.rgba![i] !== 0xfb) ink++; return ink > 200 })(), d1.rgba === null ? 'no pixels' : [pixelAt(d1, 540, 1900), pixelAt(d1, 540, 8)])
+    check('share: the host says what was saved (a toast naming the file and the plugin)', await eventually(async () => /Saved wicker-money-.*-share\.png/.test(await hostText()), 5000), (await hostText()).slice(0, 200))
+    check('share: the frame says "Saved <name>." in its live region', await eventually(async () => /^Saved wicker-money-.*-share\.png\.$/.test(await status(frame)), 5000), await status(frame))
+
+    // 2. A second Save inside the host's 5 seconds: refused, in words, and the button is usable again.
+    await sleep(300)
+    await o.page.keyboard.press('Enter')
+    check('share: a second save within 5 s is refused as rate limited, in plain words', await eventually(async () => (await frame.getByRole('alert').allTextContents()).join().includes('one file every few seconds'), 4000), await frame.getByRole('alert').allTextContents())
+    check('share: the refusal is spoken (live region) and focus is still on Save image', (await status(frame)).includes('one file every few seconds') && (await describeFocus(o.page)) === 'button "Save image"', [await status(frame), await describeFocus(o.page)])
+    check('share: the refused click made no second file', downloads.length === 1)
+
+    // 3. A click the browser does not count as the person's (a script, 5.5 s after the last real input): "Click Save again".
+    // No `evaluate` in the 5 s before the request: Playwright's evaluate would give the frame a user gesture.
+    await sleep(6000)
+    await frame.evaluate(() => { setTimeout(() => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Save image')!.click() }, 5600) })
+    await sleep(6600)
+    const gestureMsg = (await frame.getByRole('alert').allTextContents()).join(' | ')
+    check('share: a scripted click with no live user activation is refused, and the page says "Click Save again"', /Click Save again/.test(gestureMsg) && downloads.length === 1, { gestureMsg, files: downloads.length })
+
+    // 4. Change a setting and click at once: the card is drawn on the click (not ready yet) and still saved in time. On a
+    // machine under heavy load the draw can take longer than the 4 s the page waits; the page then says to click again, and the
+    // second click (the card is drawn by then) must work. Which path it took is recorded.
+    await frame.getByLabel('Income', { exact: true }).selectOption('exact')
+    let second = arm()
+    const t1 = Date.now()
+    await saveButton.click()
+    let onClick = true
+    let png2 = await Promise.race([second, sleep(6000).then(() => null)])
+    if (png2 === null) {
+      onClick = false
+      note('share: the page did not save on the click; it said', await frame.getByRole('alert').allTextContents())
+      check('share: when a draw on the click is too slow the page says to click Save again', (await frame.getByRole('alert').allTextContents()).join().includes('click Save again'))
+      await eventually(async () => (await status(frame)).startsWith('Image ready'), 15_000)
+      await sleep(5200)
+      second = arm()
+      await saveButton.click()
+      png2 = await second
+    }
+    const ms2 = png2.at - t1
+    note('share: click on Save image right after a change (drawn on the click) to the download event, ms', { ms: ms2, savedOnTheFirstClick: onClick })
+    report['saveMsOnClick'] = { ms: ms2, savedOnTheFirstClick: onClick }
+    check('share: a click right after a change still saves (the card is drawn on the click) in under 4 s', downloads.length === 2 && (onClick ? ms2 < 4000 : true), { ms2, onClick })
+    const d2 = decodePng(png2.buf)
+    check('share: that card is a valid 1080 x 1920 PNG too', d2.width === 1080 && d2.height === 1920 && d2.chunksOk && d2.endsWithIend, d2)
+    check('share: showing the income changes the card (its pixels differ from the all-hidden card)', d1.rgba !== null && d2.rgba !== null && !d1.rgba.equals(d2.rgba))
+
+    // 5. What the canvas was asked to draw. Every string, in both saves.
+    const drawn = await frame.evaluate(() => ({ fill: (window as unknown as { __fill: string[] }).__fill, stroke: (window as unknown as { __strokes: string[] }).__strokes }))
+    const html1 = await readHtml()
+    note('share: strings the canvas drew (both saves)', drawn.fill.length)
+    const income = amountForms(api.current.totals['income']!)
+    const stillHidden = forms.filter((f) => !income.includes(f))
+    check('share: the canvas was asked to draw text, and never strokeText', drawn.fill.length > 20 && drawn.stroke.length === 0, { fill: drawn.fill.length, stroke: drawn.stroke.length })
+    check('share: no drawn string holds an account name', drawn.fill.every((t) => accountNames.every((n) => !t.includes(n))))
+    check('share: no drawn string holds a hidden amount (income aside, which was shown in the second card)', leaks(drawn.fill.join('\n'), stillHidden).length === 0, leaks(drawn.fill.join('\n'), stillHidden))
+    check('share: before the income was shown, no drawn string held any amount', leaks(drawn.fill.slice(0, firstCount).join('\n'), forms).length === 0 && firstCount > 10, firstCount)
+    check('share: with income exact the preview and the second card show it, and no other amount appears', income.length === 0 || (leaks(html1, income).length > 0 && leaks(html1, stillHidden).length === 0), { income, leaks: leaks(html1, stillHidden) })
+    const text1 = await frame.evaluate(() => document.body.innerText)
+    check('share: every string the canvas drew is on the page the person sees (the card and the preview say the same)', drawn.fill.every((t) => text1.includes(t.replace(/^\d+\. /, ''))), drawn.fill.filter((t) => !text1.includes(t.replace(/^\d+\. /, ''))))
+
+    // 6. Merchants: only when asked, and they are fetched only then.
+    await frame.getByLabel('Income', { exact: true }).selectOption('hidden')
+    await frame.getByLabel('Show my top merchants by name').check()
+    check('share: choosing merchant names asks for them', await eventually(async () => o.requests.some((r) => r.includes('/merchants?')), 6000))
+    await settled(frame)
+    check('share: top merchants then appear, with no amounts', await eventually(async () => (await frame.locator('.rp-card').textContent())?.includes('Top merchants') === true, 6000)
+      && !/\$/.test((await frame.locator('.rp-card').textContent()) ?? ''), (await frame.locator('.rp-card').textContent())?.slice(0, 300))
+    await frame.getByLabel('Show my top merchants by name').uncheck()
+    await settled(frame)
+    check('share: unchecking removes every merchant name from the page', !(await frame.locator('.rp-card').textContent())?.includes('Top merchants'))
+
+    // 7. Busy: a slow report. Save and the selects say so, nothing is disabled, focus stays on the select.
+    await o.page.route(`**${API}/summary*`, async (route) => { await sleep(900); await route.continue() })
+    await frame.getByLabel('Period').focus()
+    await o.page.keyboard.press('ArrowDown')
+    const busy = await eventually(async () => frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Save image')?.getAttribute('aria-disabled') === 'true'), 3000)
+    check('share: while the report reloads Save image is aria-disabled (not disabled) and focus stays on the period select', busy
+      && (await frame.evaluate(() => ![...document.querySelectorAll('button')].find((b) => b.textContent === 'Save image')!.disabled)) && (await describeFocus(o.page)).startsWith('select'), await describeFocus(o.page))
+    await settled(frame)
+    await o.page.unroute(`**${API}/summary*`)
+    check('share: no console error, CSP violation or failed request in all of that (the two refusals are not errors)', o.problems.length === 0, o.problems)
+    await shot(o.page, 'share')
+  } finally { await o.browser.close() }
+
+  // 8. The card does not depend on anything that is not shown: change every account name, balance, the sinking funds and the
+  // runway in the server's answer; with the same settings the PNG is byte for byte the same pixels as the first one.
+  const o2 = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    await o2.page.route(`**${API}/summary*`, async (route) => {
+      const res = await route.fetch()
+      const j = await res.json() as { current: { saved: { accounts: Array<Record<string, string>> }; sinkingFunds: Array<Record<string, string>> }; previous: typeof j['current']; runway: Record<string, unknown>; sinking: Record<string, string> }
+      for (const side of [j.current, j.previous]) {
+        side.saved.accounts.forEach((a) => { a['name'] = 'ZZ Hidden Account'; a['startBalance'] = '987654.3200'; a['endBalance'] = '123456.7800'; a['net'] = '31415.9200' })
+        side.sinkingFunds.forEach((f) => { f['name'] = 'ZZ Hidden Fund'; f['startBalance'] = '777777.0100' })
+      }
+      j.runway['balance'] = '555555.5500'
+      j.sinking['withdrawals'] = '424242.4200'
+      await route.fulfill({ response: res, json: j })
+    })
+    await gotoReports(o2, base)
+    const frame = pageFrame(o2.page)!
+    await chooseView(frame, 'Share')
+    check('share: (changed server answer) "Image ready." is announced', await eventually(async () => (await status(frame)) === 'Image ready.', 8000))
+    const next = o2.page.waitForEvent('download', { timeout: 15_000 })
+    await frame.getByRole('button', { name: 'Save image' }).click()
+    const d = await next
+    const png3 = decodePng(readFileSync((await d.path())!))
+    const first = decodePng(downloads[0]!.buf)
+    check('share: with every account name, balance and sinking fund changed in the server\'s answer, the default card has exactly the same pixels', png3.rgba !== null && first.rgba !== null && png3.rgba.equals(first.rgba), { a: png3.bytes, b: first.bytes })
+    check('share: and the same PNG bytes', readFileSync((await d.path())!).equals(downloads[0]!.buf))
+    const html = await frame.evaluate(() => document.documentElement.outerHTML)
+    check('share: the changed names and balances are nowhere in the frame (the Share view never held them)', !html.includes('ZZ Hidden') && !/987,?654|123,?456|555,?555|424,?242|31,?415|777,?777/.test(html))
+  } finally { await o2.browser.close() }
+  report['shareFiles'] = downloads.map((d) => ({ name: d.name, bytes: d.buf.length }))
 }
 
 // ---------------------------------------------------------------------------
@@ -601,6 +921,7 @@ async function main(): Promise<void> {
     if (wants('writes')) await writeChecks(pw, server.base)
     if (wants('size')) await sizeChecks(pw, server.base)
     if (wants('a11y')) await a11yChecks(pw, server.base)
+    if (wants('share')) await shareChecks(pw, server.base)
     if (wants('measure')) await measure(pw, server.base)
   } finally {
     await server.close()
