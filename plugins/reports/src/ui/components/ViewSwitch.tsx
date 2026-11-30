@@ -5,6 +5,7 @@ const VIEWS: readonly { readonly id: View; readonly label: string }[] = [
   { id: 'summary', label: 'Summary' },
   { id: 'merchants', label: 'Merchants' },
   { id: 'purchases', label: 'Largest purchases' },
+  { id: 'share', label: 'Share' },
   { id: 'setup', label: 'Setup' },
 ]
 
@@ -15,7 +16,7 @@ export interface ViewSwitchProps {
   readonly onChange: (view: View) => void
 }
 
-/** The four views as toggle buttons: a labelled group, with the open one `aria-pressed`. Tab moves between them. */
+/** The five views as toggle buttons: a labelled group, with the open one `aria-pressed`. Tab moves between them. */
 export function ViewSwitch({ value, busy, onChange }: ViewSwitchProps) {
   return (
     <div className="rp-seg" role="group" aria-label="Report view">
