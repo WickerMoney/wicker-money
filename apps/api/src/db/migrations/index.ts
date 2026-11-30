@@ -40,6 +40,7 @@ import * as m037 from './037_debt_payoff_lump_sums.js'
 import * as m038 from './038_drop_unused_merchant_trgm_index.js'
 import * as m039 from './039_transaction_undo_snapshots.js'
 import * as m040 from './040_plugin_reports.js'
+import * as m041 from './041_debt_payoff_payment_source.js'
 
 /**
  * The complete, ordered set of schema migrations, keyed by migration name.
@@ -98,6 +99,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '038_drop_unused_merchant_trgm_index': m038,
   '039_transaction_undo_snapshots': m039,
   '040_plugin_reports': m040,
+  '041_debt_payoff_payment_source': m041,
 }
 
 /** Kysely {@link MigrationProvider} that serves the fixed {@link MIGRATIONS} set. */
