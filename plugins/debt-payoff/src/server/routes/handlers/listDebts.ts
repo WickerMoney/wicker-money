@@ -6,7 +6,10 @@ import { listDebtsQuery } from '../schemas/listDebtsQuery.js'
 /**
  * Registers `GET /debts`: the user's debts in their own order.
  *
- * Query parameter: `includeArchived` (`true` to include archived debts).
+ * Query parameters: `includeArchived` (`true` to include archived debts) and
+ * `tz` (an IANA time zone that decides what today is; default `UTC`). A debt
+ * with a payment source carries its `estimate`, with the payments counted as a
+ * number and not listed (`GET /debts/:id` lists them).
  *
  * Responds `200` with `{ debts }`. Responds `400 validation_failed` for an
  * invalid parameter.
@@ -16,7 +19,7 @@ import { listDebtsQuery } from '../schemas/listDebtsQuery.js'
  */
 export function registerListDebts({ route }: Pick<DebtPayoffRouteDeps, 'route'>, service: DebtPayoffService): void {
   route('GET', '/debts', async ({ userId, query }) => {
-    const { includeArchived } = parseWith(listDebtsQuery, query)
-    return { debts: await service.listDebts(userId, includeArchived === 'true') }
+    const { includeArchived, tz } = parseWith(listDebtsQuery, query)
+    return { debts: await service.listDebts(userId, includeArchived === 'true', tz ?? 'UTC') }
   })
 }

@@ -10,6 +10,7 @@ import { registerGetSettings } from './handlers/getSettings.js'
 import { registerListAccountSuggestions } from './handlers/listAccountSuggestions.js'
 import { registerListDebts } from './handlers/listDebts.js'
 import { registerListLumpSums } from './handlers/listLumpSums.js'
+import { registerListPaymentSources } from './handlers/listPaymentSources.js'
 import { registerPutHere } from './handlers/putHere.js'
 import { registerReorderDebts } from './handlers/reorderDebts.js'
 import { registerSaveSettings } from './handlers/saveSettings.js'
@@ -49,4 +50,5 @@ export function registerDebtPayoffRoutes(deps: DebtPayoffRouteDeps): void {
   registerUpdateLumpSum(deps, service)
   registerDeleteLumpSum(deps, service)
   registerListAccountSuggestions(deps, service)
+  registerListPaymentSources(deps, service)
 }

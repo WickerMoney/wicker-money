@@ -44,6 +44,7 @@ describe('the routes', () => {
       'GET /debts',
       'GET /debts/:id',
       'GET /lump-sums',
+      'GET /payment-sources',
       'GET /plan',
       'GET /settings',
       'POST /debts',

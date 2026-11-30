@@ -1,4 +1,4 @@
-import type { Compounding, PromoInterestBase } from '../../shared/index.js'
+import type { Compounding, PaymentSource, PromoInterestBase } from '../../shared/index.js'
 
 /** A debt to insert. */
 export interface NewDebt {
@@ -26,4 +26,10 @@ export interface NewDebt {
   readonly promoInterestBase: PromoInterestBase
   /** How interest is worked out. */
   readonly compounding: Compounding
+  /** The date `balance` is true, `YYYY-MM-DD`: the person's today when the balance is set. */
+  readonly balanceAsOf: string
+  readonly paymentSource: PaymentSource
+  readonly paymentCategoryId: string | null
+  readonly paymentMerchantContains: string | null
+  readonly paymentRecurringItemId: string | null
 }

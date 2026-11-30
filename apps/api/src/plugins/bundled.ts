@@ -315,20 +315,30 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
     author: 'Wicker',
     sdkVersion: SDK_MAJOR_VERSION,
     /**
-     * Read-only access to `accounts`, and nothing else on core.
+     * Read-only on five core tables. `accounts` is old (0.5.0); the other four were added with the estimated
+     * balance (0.9.0), which widens this plugin's grants.
      *
-     * It is needed to offer "start from my loan and credit card accounts" and to
-     * check that a debt links to one of the person's own loan or credit card
-     * accounts. The debts, balances and rates are the plugin's own (migration
-     * 030), typed in by the person, so it has no use for `transactions`.
+     * `accounts` offers "start from my loan and credit card accounts" and checks that a debt links to one of
+     * the person's own loan or credit card accounts.
      *
-     * Absent, each deliberately: `transactions` (balances are entered, not
-     * summed from the ledger), `recurring_items` (turning a payment into a
-     * recurring item is a later step that crosses plugins, and cross-plugin
-     * data access is out of scope), and every other plugin's tables, which no
-     * manifest can name.
+     * `transactions` and `transaction_splits` are the payments the estimate counts: a debt is paid from a
+     * category (a split transaction counted by its lines) and those transactions, after the date the balance
+     * was last set, are taken off it. `categories` is the picker and the check that a chosen category is the
+     * person's own expense category. `recurring_items` (which brings its legs and occurrences, the way
+     * Upcoming, Forecast and Reports get them) is the other source: a bill whose matched transactions are the
+     * payments, and the occurrences nobody settled.
+     *
+     * All five are read-only, and row-level security applies to each, so another person's rows are not
+     * there. The plugin writes only `plugin_debt_payoff`; it still cannot read `category_rules`, `budgets`,
+     * another plugin's tables or the users, sessions and settings tables.
      */
-    requiredTables: [{ table: 'accounts', access: 'read' }],
+    requiredTables: [
+      { table: 'accounts', access: 'read' },
+      { table: 'transactions', access: 'read' },
+      { table: 'transaction_splits', access: 'read' },
+      { table: 'categories', access: 'read' },
+      { table: 'recurring_items', access: 'read' },
+    ],
     permissions: [],
     remoteEntry: '/plugins/debt-payoff/remoteEntry.js',
     contributes: {

@@ -860,9 +860,29 @@ describe('the plugin role', () => {
     await expect(asRole(user.id, 'SELECT 1 FROM plugin_debt_payoff.lump_sum_allocations LIMIT 1')).resolves.toBeDefined()
   })
 
-  it('cannot read core.transactions or another plugin’s tables', async () => {
-    await expect(asRole(user.id, 'SELECT 1 FROM core.transactions LIMIT 1')).rejects.toThrow()
+  it('reads the granted payment tables, and nothing else of core', async () => {
+    for (const table of ['transactions', 'transaction_splits', 'categories', 'recurring_items', 'recurring_item_legs', 'recurring_occurrences']) {
+      await expect(asRole(user.id, `SELECT 1 FROM core.${table} LIMIT 1`), table).resolves.toBeDefined()
+    }
+    for (const table of ['category_rules', 'users', 'sessions']) {
+      await expect(asRole(user.id, `SELECT 1 FROM core.${table} LIMIT 1`), table).rejects.toThrow()
+    }
     await expect(asRole(user.id, 'SELECT 1 FROM plugin_budgets.account_lines LIMIT 1')).rejects.toThrow()
+    await expect(asRole(user.id, 'SELECT 1 FROM plugin_reports.report_category_roles LIMIT 1')).rejects.toThrow()
+  })
+
+  it('cannot write any core table it reads', async () => {
+    for (const text of [
+      "UPDATE core.transactions SET amount = amount",
+      "UPDATE core.transaction_splits SET amount = amount",
+      "UPDATE core.categories SET name = 'x'",
+      "UPDATE core.recurring_items SET name = 'x'",
+      'DELETE FROM core.transactions',
+      'DELETE FROM core.categories',
+      'DELETE FROM core.recurring_items',
+    ]) {
+      await expect(asRole(user.id, text), text).rejects.toThrow(/permission denied/)
+    }
   })
 
   it('cannot write core.accounts', async () => {

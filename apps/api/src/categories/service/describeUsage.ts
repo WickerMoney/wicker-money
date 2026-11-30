@@ -9,6 +9,8 @@ const FRIENDLY: Record<string, string> = {
   'plugin_budgets.budget_lines': 'budget line',
   // The reports plugin's Debt payment role (migration 040); clearing it (Spending) removes the row.
   'plugin_reports.report_category_roles': 'report role',
+  // The debt payoff plugin's payment source (migration 041); changing the debt's source clears it.
+  'plugin_debt_payoff.debts': 'debt payment source',
 }
 
 /**
