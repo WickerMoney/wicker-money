@@ -15,6 +15,10 @@ const FRIENDLY: Record<string, string> = {
   // A plain delete is refused while linked; deleting with history unlinks the debt
   // (ON DELETE SET NULL), it never deletes it.
   'plugin_debt_payoff.debts': 'debt',
+  // The reports plugin's role for the account (Savings, Emergency fund or Sinking fund; migration 040).
+  // Counted like a budget allowance: the plain delete is refused while one is set, and "Use default"
+  // under Reports > Setup (or a delete with history) clears it. It cascades, so nothing is left behind.
+  'plugin_reports.report_account_roles': 'report role',
 }
 
 /**

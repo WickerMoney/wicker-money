@@ -1044,6 +1044,54 @@ on the SDK's bigint `/money` maths, no floating point anywhere):
   debts per person. Balances and payments are capped at 999,999,999,999,999.9999
   and a rate at 999.9999%.
 
+### Reports
+
+**Reports** (bundled plugin `plugins/reports`, id `wickermoney.reports`) is a period
+report: income, spending, debt payments, what was left and what was saved for a
+month, quarter, year or custom range, each against the period before; the
+merchants spent most at, with spellings of one business folded together; the
+largest single purchases; and the emergency fund's runway in months. It has a
+server half (tables, routes, the service) and a browser half, a "Reports" page in
+the main navigation, built as a Module Federation remote and run in a sandboxed
+frame like every bundled plugin. The page does no money arithmetic: it asks the
+routes below and shows the result. Its own README (`plugins/reports/README.md`)
+states every decision the figures rest on: the default roles, the period presets,
+the alias precedence, the suggested-merge rule and how the runway is worked out.
+
+**What it reads.** Five core tables, read-only, in `requiredTables`:
+`transactions`, `transaction_splits`, `categories`, `accounts` and `recurring_items`
+(which brings `recurring_item_legs`, `recurring_occurrences` and
+`recurring_occurrence_legs`). That is the widest read surface of a bundled plugin
+(Budgets has the first four). The recurring tables are there to tell which purchases
+are matched to a recurring item. The plugin role can write nothing in `core`, cannot
+read `category_rules` or another plugin's schema, and has full access only to its
+own `plugin_reports` schema; `reports.integration.test.ts` checks each of those
+against the real role.
+
+**Tables** (migration 040, schema `plugin_reports`, forced row-level security,
+`user_id = (SELECT core.current_user_id())`): `report_account_roles` (an account's
+role: `savings`, `emergency_fund` or `sinking_fund`), `report_category_roles` (a
+category's role: `debt_payment`; `spending` is the default and is stored as no row)
+and `report_merchant_aliases` (pattern, `exact` or `contains`, canonical name; at
+most 200 per person). The two role tables use composite `(user_id, id)` keys into
+`core.accounts` and `core.categories`, so a role cannot name another person's
+account or category, with `ON DELETE CASCADE`. While a role is set, a plain delete
+of that account or category is refused with a sentence that names it ("1 report
+role"), the way a budget allowance does (`describeAccountUsage`, `describeUsage`).
+The export includes all three under the pinned keys `accountRoles`, `categoryRoles`
+and `merchantAliases` (there is no plugin-data import to read them yet), and
+`ERASE_PLAN` removes them.
+
+Routes, under `/api/v1/p/wickermoney.reports`: `GET /summary`, `GET /merchants`,
+`GET /largest-purchases`, `GET /roles`, `PUT /account-roles/:id`,
+`PUT /category-roles/:id`, `GET`/`POST /aliases` and `DELETE /aliases/:id`. Reads
+take `preset`, `from` and `to` (custom only; `to` is the day after the last day) and
+`tz`. Money is `numeric(19,4)` and a decimal string everywhere else; the plugin
+runs SQL through `runAsPlugin`, whose statement filter refuses the text `SET role`
+(so the upserts use `SET (role, updated_at) = (...)`).
+
+The browser check is `apps/web/browser-check/reports.ts` (see its README).
+
 ## Writing a plugin
 
 A plugin is a Module Federation remote plus a manifest. Two rules are not
@@ -1104,7 +1152,7 @@ What a bundled plugin still does not get:
 ### Plugin trust model
 
 Every bundled UI plugin (Insights, Spending Trends, Upcoming, Forecast, Debt payoff,
-Budgets, Import CSV) and every third-party plugin runs in a sandboxed frame. **Today**
+Budgets, Import CSV, Reports) and every third-party plugin runs in a sandboxed frame. **Today**
 no bundled plugin runs fully trusted, in the host's origin, and the list that would
 put one there (`IN_REALM_PLUGIN_IDS`) is empty. The code path for it is still in the
 tree: `pluginRuntimeFor` can answer `in-realm` for a bundled plugin whose id is
@@ -1157,8 +1205,8 @@ Consequences for contributors:
   Which plugins run where is decided by the API (`pluginRuntimeFor`): a plugin
   runs in the page only if it is a bundled plugin listed in `IN_REALM_PLUGIN_IDS`
   (`apps/api/src/plugins/bundled.ts`), and in a frame otherwise. `insights`,
-  `spending-trends`, `upcoming`, `forecast`, `debt-payoff`, `budgets` and
-  `import-csv` have been ported and run in frames. The list is empty today; it stays as
+  `spending-trends`, `upcoming`, `forecast`, `debt-payoff`, `budgets`,
+  `import-csv` and `reports` have been ported and run in frames. The list is empty today; it stays as
   the host's one allowlist (a plugin added to it would run fully trusted in the page),
   and the browser checks add an id to it to measure the in-page baseline.
 
@@ -1384,7 +1432,7 @@ sequenceDiagram
   What this costs you: a frame runs the **built** copy of its code, so there is no
   hot reload inside it. After changing the frame (`apps/web/src/frame`), the
   SDK's isolated entry or a plugin that runs in a frame (`insights`,
-  `spending-trends`, `upcoming`, `forecast`, `debt-payoff`, `budgets`), run the `build` line again and reload. Plugins that run in
+  `spending-trends`, `upcoming`, `forecast`, `debt-payoff`, `budgets`, `reports`), run the `build` line again and reload. Plugins that run in
   the page are unchanged: Vite serves them from `apps/web/public/plugins`, which
   their watch builds rewrite. If the frame fails to start, the browser console
   names the likely cause (no built frame, API not running, something other than

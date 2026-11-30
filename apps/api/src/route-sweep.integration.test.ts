@@ -144,6 +144,16 @@ const PROTECTED_ROUTES: readonly string[] = [
   'DELETE /api/v1/p/wickermoney.debt-payoff/lump-sums/:id',
   'GET /api/v1/p/wickermoney.debt-payoff/account-suggestions',
 
+  'GET /api/v1/p/wickermoney.reports/summary',
+  'GET /api/v1/p/wickermoney.reports/merchants',
+  'GET /api/v1/p/wickermoney.reports/largest-purchases',
+  'GET /api/v1/p/wickermoney.reports/roles',
+  'PUT /api/v1/p/wickermoney.reports/account-roles/:id',
+  'PUT /api/v1/p/wickermoney.reports/category-roles/:id',
+  'GET /api/v1/p/wickermoney.reports/aliases',
+  'POST /api/v1/p/wickermoney.reports/aliases',
+  'DELETE /api/v1/p/wickermoney.reports/aliases/:id',
+
   'GET /api/v1/settings/config',
   'GET /api/v1/settings/export',
   'POST /api/v1/settings/export-ticket',

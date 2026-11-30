@@ -13,6 +13,7 @@ import { SettingsService } from './service/SettingsService.js'
 const BUDGETS = 'wickermoney.budgets'
 const IMPORT = 'wickermoney.import-csv'
 const DEBT_PAYOFF = 'wickermoney.debt-payoff'
+const REPORTS = 'wickermoney.reports'
 
 let h: Harness
 
@@ -168,7 +169,7 @@ describe('GET /api/v1/settings/export', () => {
 
   it('includes each bundled plugin\'s own data, and only the caller\'s', async () => {
     const { doc } = await exportFor(alice.user)
-    expect(Object.keys(doc.plugins).sort()).toEqual([BUDGETS, DEBT_PAYOFF, IMPORT].sort())
+    expect(Object.keys(doc.plugins).sort()).toEqual([BUDGETS, DEBT_PAYOFF, IMPORT, REPORTS].sort())
 
     expect(doc.plugins[BUDGETS]?.['budgetLines']).toEqual([
       expect.objectContaining({ category_id: alice.categoryId, period_start: '2026-03-01' }),
@@ -241,6 +242,29 @@ describe('GET /api/v1/settings/export', () => {
     expect(Object.keys(theirExport).sort()).toEqual(['debts', 'lumpSums', 'settings'])
     expect(theirExport['lumpSums']).toEqual([])
     expect(JSON.stringify(theirExport)).not.toContain('Exported refund')
+  })
+
+  it('exports the reports plugin\'s roles and aliases under pinned keys, and only the caller\'s', async () => {
+    const mine = await createUser(h)
+    const url = '/api/v1/p/wickermoney.reports'
+    const account = await send(mine, 'POST', '/api/v1/accounts', { name: 'Exported savings', accountType: 'savings', initialBalance: '0.00' }) as { id: string }
+    const category = await send(mine, 'POST', '/api/v1/categories', { name: 'Exported loan', slug: 'exported-loan' }) as { id: string }
+    await send(mine, 'PUT', `${url}/account-roles/${account.id}`, { role: 'sinking_fund' }, REPORTS)
+    await send(mine, 'PUT', `${url}/category-roles/${category.id}`, { role: 'debt_payment' }, REPORTS)
+    await send(mine, 'POST', `${url}/aliases`, { pattern: 'Exported Pattern', matchType: 'exact', canonical: 'Exported Canonical' }, REPORTS)
+
+    const { doc } = await exportFor(mine)
+    const exported = doc.plugins[REPORTS] as unknown as Record<string, Array<Record<string, unknown>>>
+    // There is no plugin-data import, so these keys are what a future one will read: they must not drift.
+    expect(Object.keys(exported).sort()).toEqual(['accountRoles', 'categoryRoles', 'merchantAliases'])
+    expect(exported['accountRoles']).toEqual([expect.objectContaining({ account_id: account.id, role: 'sinking_fund' })])
+    expect(exported['categoryRoles']).toEqual([expect.objectContaining({ category_id: category.id, role: 'debt_payment' })])
+    expect(exported['merchantAliases']).toEqual([
+      expect.objectContaining({ pattern: 'exported pattern', match_type: 'exact', canonical: 'Exported Canonical' }),
+    ])
+
+    const { doc: theirs } = await exportFor(alice.user)
+    expect(JSON.stringify(theirs.plugins[REPORTS])).not.toContain('Exported')
   })
 
   it('never includes password hashes or sessions', async () => {

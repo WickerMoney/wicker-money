@@ -7,6 +7,8 @@ const FRIENDLY: Record<string, string> = {
   'core.category_rules': 'rule',
   'core.recurring_items': 'recurring item',
   'plugin_budgets.budget_lines': 'budget line',
+  // The reports plugin's Debt payment role (migration 040); clearing it (Spending) removes the row.
+  'plugin_reports.report_category_roles': 'report role',
 }
 
 /**

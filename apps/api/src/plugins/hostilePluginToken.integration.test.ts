@@ -37,6 +37,8 @@ import { PluginService } from './service/PluginService.js'
 const PASSWORD = 'correct-horse-battery-staple'
 const INSIGHTS = 'wickermoney.insights'
 const BUDGETS = 'wickermoney.budgets'
+const REPORTS = 'wickermoney.reports'
+const DEBT_PAYOFF = 'wickermoney.debt-payoff'
 const SOME_UUID = '3f2a9c1e-5b7d-4e8a-9c0b-1d2e3f4a5b6c'
 
 let h: Harness
@@ -450,6 +452,69 @@ describe('tables the plugin was not granted', () => {
     })
     expect((await app.inject({ method: 'GET', url: '/api/v1/core/accounts/summary', headers: bearer(token) })).statusCode).toBe(403)
     expect((await app.inject({ method: 'GET', url: '/api/v1/core/transactions/monthly-summary?months=1', headers: bearer(token) })).statusCode).toBe(200)
+  })
+})
+
+describe('the reports plugin\'s widened grants (five core tables, read only)', () => {
+  it('its token carries exactly the five tables the manifest names, each read-only, and no more', async () => {
+    const token = await mintFor(owner, REPORTS)
+    expect(decodeJwt(token)['tbl']).toEqual({
+      transactions: 'read', transaction_splits: 'read', categories: 'read', accounts: 'read', recurring_items: 'read',
+    })
+  })
+
+  it('reaches the core aggregate reads those grants cover and its own namespace, and nothing that writes', async () => {
+    const token = await mintFor(owner, REPORTS)
+    for (const url of [
+      '/api/v1/core/accounts/summary', '/api/v1/core/transactions/monthly-summary?months=1',
+      '/api/v1/core/recurring-items/forecast', `/api/v1/p/${REPORTS}/roles`,
+    ]) {
+      expect((await app.inject({ method: 'GET', url, headers: bearer(token) })).statusCode, url).toBe(200)
+    }
+    for (const [method, url] of [
+      ['POST', '/api/v1/transactions'], ['DELETE', `/api/v1/transactions/${SOME_UUID}`],
+      ['POST', '/api/v1/category-rules'], ['GET', '/api/v1/category-rules'], ['POST', '/api/v1/accounts'],
+      ['POST', '/api/v1/recurring-items'], ['GET', '/api/v1/transactions'], ['GET', '/api/v1/settings/export'],
+    ] as const) {
+      const res = await app.inject({ method, url, headers: bearer(token), payload: method === 'GET' || method === 'DELETE' ? undefined : {} })
+      expect(res.statusCode, `${method} ${url}`).toBe(403)
+      expect(res.json().code, `${method} ${url}`).toBe('plugin_route_denied')
+    }
+  })
+
+  it('a forged header naming another plugin does not open that plugin\'s namespace to it, nor widen its own', async () => {
+    const token = await mintFor(owner, REPORTS)
+    const forged = { ...bearer(token), 'x-wickermoney-plugin': DEBT_PAYOFF }
+    const other = await app.inject({ method: 'GET', url: `/api/v1/p/${DEBT_PAYOFF}/debts`, headers: forged })
+    expect([other.statusCode, other.json().code]).toEqual([403, 'plugin_route_denied'])
+    const exportRes = await app.inject({ method: 'GET', url: '/api/v1/settings/export', headers: forged })
+    expect(exportRes.statusCode).toBe(403)
+    // And the reverse: the debt-payoff and budgets tokens are not let into the reports namespace.
+    for (const id of [DEBT_PAYOFF, BUDGETS]) {
+      const res = await app.inject({ method: 'GET', url: `/api/v1/p/${REPORTS}/summary`, headers: { ...bearer(await mintFor(owner, id)), 'x-wickermoney-plugin': REPORTS } })
+      expect([res.statusCode, res.json().code], id).toEqual([403, 'plugin_route_denied'])
+    }
+  })
+
+  it('a token signed with wider claims than the manifest has cannot write the ledger or read another person\'s rows', async () => {
+    const { token } = await signPluginToken(h.config, {
+      sub: owner.id, email: owner.email, sid: decodeJwt(owner.accessToken)['sid'] as string,
+      plg: REPORTS, tbl: { transactions: 'write', category_rules: 'write', accounts: 'write', recurring_items: 'write' },
+    })
+    expect((await app.inject({ method: 'POST', url: '/api/v1/transactions', headers: bearer(token), payload: {} })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'DELETE', url: `/api/v1/transactions/${SOME_UUID}`, headers: bearer(token) })).statusCode).toBe(403)
+    const range = 'preset=custom&from=2024-06-01&to=2027-06-01'
+    const read = async (token: string, route: string) =>
+      (await app.inject({ method: 'GET', url: `/api/v1/p/${REPORTS}/${route}?${range}`, headers: bearer(token) })).body
+    const theirs = await mintFor(stranger, REPORTS)
+    // Each household's own names are in its own answers (savings account, merchant) and never in the other's.
+    const mine = await Promise.all([read(token, 'summary'), read(token, 'merchants'), read(token, 'largest-purchases')])
+    const strangers = await Promise.all([read(theirs, 'summary'), read(theirs, 'merchants'), read(theirs, 'largest-purchases')])
+    expect(mine.join()).toContain('hostile ')
+    expect(strangers.join()).toContain('stranger ')
+    expect(mine.join()).not.toContain('stranger')
+    expect(strangers.join()).not.toContain('hostile')
+    expect(strangers.join()).not.toContain(household.checkingId)
   })
 })
 

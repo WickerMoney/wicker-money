@@ -36,7 +36,7 @@ describe('pluginRuntimeFor', () => {
     const byId = (id: string): PluginManifest => BUNDLED_PLUGINS.find((m) => m.id === id)!
     for (const id of [
       'wickermoney.insights', 'wickermoney.spending-trends', 'wickermoney.upcoming', 'wickermoney.forecast',
-      'wickermoney.debt-payoff', 'wickermoney.budgets', IMPORT,
+      'wickermoney.debt-payoff', 'wickermoney.budgets', 'wickermoney.reports', IMPORT,
     ]) {
       expect(pluginRuntimeFor(byId(id), true), id).toBe('isolated')
     }
@@ -48,6 +48,7 @@ describe('pluginRuntimeFor', () => {
     // One plugin id, so the page and its widget move together.
     expect(byId('wickermoney.budgets').contributes.pages).toHaveLength(1)
     expect(byId('wickermoney.budgets').contributes.widgets).toHaveLength(1)
+    expect(byId('wickermoney.reports').contributes.pages).toHaveLength(1)
     expect(byId(IMPORT).contributes.pages).toHaveLength(1)
   })
 

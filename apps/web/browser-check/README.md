@@ -78,6 +78,21 @@ can share a machine. `measure` is the
 alternating before/after as in the Forecast check; its RSS counts every Chromium on the machine, so it is only meaningful on a
 quiet one. The hostile suite's page-frame phase covers what a page that lies about `modal` can do.
 
+## Reports check (`reports.ts`)
+
+`reports.ts` checks the Reports page in a frame against the seeded `hero` persona (same setup and run command as the Forecast
+check: from `apps/api`, `npx tsx --env-file=../../.env ../web/browser-check/reports.ts`; it needs a migrated and seeded
+database and a local `.env` that is never committed). `ONLY=load,keyboard,writes,size,a11y,measure` runs some groups.
+`load` checks the frame (titled, sandboxed, one h1) and that the frame asks only for reads in its own namespace. `keyboard`
+drives the page without a pointer: Tab through the views and the period, Enter and the arrow keys, a custom range typed with a
+refusal on the field and then accepted, and a slow report (a delayed route) to see that the controls are `aria-disabled` and
+not `disabled`, that a second change is cancelled and announced, and that focus never moves. `writes` saves a role and an
+alias through the broker, makes a duplicate be refused, and compares the persona's roles and aliases before and after, so the
+check leaves nothing behind. `size` measures the frame against its content on every view at desktop, laptop, phone and 320 px,
+and the time the host takes to follow a change of view or a resize. `a11y` runs axe on the host and the frame, light and dark,
+on every view, at desktop and phone width, and with field errors showing. `measure` is time to the first figures, requests,
+frame heap and the bytes the plugin loads (there is no in-page run to compare with).
+
 ## Budgets check (`budgets.ts`)
 
 `budgets.ts` checks the Budgets page and its "Budget breakdown" widget in frames (same setup and run command as the Forecast

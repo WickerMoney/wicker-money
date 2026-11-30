@@ -13,6 +13,7 @@ import { auth, type Harness, type TestUser } from './harness.js'
 const BUDGETS = 'wickermoney.budgets'
 const IMPORT = 'wickermoney.import-csv'
 const DEBTS = 'wickermoney.debt-payoff'
+const REPORTS = 'wickermoney.reports'
 
 /** Ids of the main things a {@link seedHousehold} call created. */
 export interface Household {
@@ -40,7 +41,7 @@ async function call(
  * Gives `user` at least one row in every table the schema has for user data:
  * accounts, a category and a child category, a rule with a condition, a split
  * transaction, a recurring bill with an overridden occurrence and a dismissed
- * suggestion, a budget line and an account allowance, a debt and its payoff settings, an import with its saved
+ * suggestion, a budget line and an account allowance, a debt and its payoff settings, a report role for an account and for a category and a merchant alias, an import with its saved
  * mapping and batch, a transaction deleted with Undo (so a live snapshot of it
  * exists), a finished setup wizard and (because the user signed in) a session.
  *
@@ -118,6 +119,12 @@ export async function seedHousehold(h: Harness, user: TestUser, label: string): 
     columns: { date: 'Date', merchant: 'Description', amount: 'Amount', externalId: 'Id' },
     dateFormat: 'MM/DD/YYYY', amountStyle: 'signed', invertAmount: false,
   }, IMPORT)
+
+  // Reports: a role on an account and on a category, and a merchant alias, one row in each of the plugin's three tables.
+  const loans = await call(h, user, 'POST', '/api/v1/categories', { name: `${label} loan`, slug: `loan-${slug}` })
+  await call(h, user, 'PUT', `/api/v1/p/${REPORTS}/account-roles/${savingsId}`, { role: 'emergency_fund' }, REPORTS)
+  await call(h, user, 'PUT', `/api/v1/p/${REPORTS}/category-roles/${loans['id'] as string}`, { role: 'debt_payment' }, REPORTS)
+  await call(h, user, 'POST', `/api/v1/p/${REPORTS}/aliases`, { pattern: `${label} alias`, matchType: 'contains', canonical: `${label} canonical` }, REPORTS)
 
   // A deleted transaction whose Undo is still open: a short-lived copy of ledger rows.
   const doomed = await call(h, user, 'POST', '/api/v1/transactions', {

@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { BUDGETS_PLUGIN_ID, registerBudgetRoutes } from '@wickermoney/plugin-budgets/server'
 import { DEBT_PAYOFF_PLUGIN_ID, registerDebtPayoffRoutes } from '@wickermoney/plugin-debt-payoff/server'
 import { IMPORT_PLUGIN_ID, registerImportRoutes } from '@wickermoney/plugin-import-csv/server'
+import { REPORTS_PLUGIN_ID, registerReportsRoutes } from '@wickermoney/plugin-reports/server'
 import type {
   Query, RegisterRoute, RuleForMatching, RuleSubject, RunAsPlugin,
 } from '@wickermoney/plugin-sdk/server'
@@ -228,6 +229,10 @@ export function registerBundledPluginServers(
   // its own schema plus a read grant on core accounts; it has no grant on the
   // ledger or on another plugin's tables, so the role cannot read them.
   mount(DEBT_PAYOFF_PLUGIN_ID, registerDebtPayoffRoutes)
+  // Reports takes only `route` and `runAsPlugin` too. Its role is granted read on five core tables (the
+  // ledger, its splits, categories, accounts and recurring items) and its own schema; it cannot write
+  // to core or read another plugin's tables.
+  mount(REPORTS_PLUGIN_ID, registerReportsRoutes)
 }
 
 /** Everything the host hands a bundled plugin's `register` function to mount its routes and reach core behaviour. */

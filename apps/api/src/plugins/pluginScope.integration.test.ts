@@ -121,7 +121,7 @@ describe('a valid token and the tables its plugin was granted', () => {
       // The route table says which tables are needed; the handler's own guards
       // must agree. Use real bundled plugins that hold supersets/subsets.
       const needed = rule.needs.map((n) => n.table)
-      const holders = ['wickermoney.insights', 'wickermoney.spending-trends', 'wickermoney.budgets', 'wickermoney.upcoming', 'wickermoney.forecast', 'wickermoney.import-csv']
+      const holders = ['wickermoney.insights', 'wickermoney.spending-trends', 'wickermoney.budgets', 'wickermoney.upcoming', 'wickermoney.forecast', 'wickermoney.import-csv', 'wickermoney.reports']
       let served = 0
       for (const id of holders) {
         const manifest = BUNDLED_PLUGINS.find((m) => m.id === id)
