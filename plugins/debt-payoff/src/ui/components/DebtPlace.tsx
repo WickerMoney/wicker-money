@@ -3,6 +3,7 @@ import { Button } from '@wickermoney/ui-kit'
 import type { PlanDebt, Strategy } from '../../shared/index.js'
 import { STRATEGY_INFO } from '../helpers/STRATEGY_INFO.js'
 import type { Debt } from '../models/index.js'
+import { shownBalance } from '../helpers/shownBalance.js'
 
 /** Props for {@link DebtPlace}. */
 export interface DebtPlaceProps {
@@ -41,7 +42,7 @@ export function DebtPlace({ debt, strategy, planDebt, place, planLoaded, busy, f
     )
   }
   if (!planLoaded || strategy === null) return <p className="dp-muted" role="status">Working out the plan…</p>
-  if (isZeroMoney(debt.balance)) {
+  if (isZeroMoney(shownBalance(debt))) {
     return <p className="dp-muted" data-testid="debt-place">Nothing is owed on this debt, so it takes no part in the plan.</p>
   }
   if (place === null || planDebt === null) return <p className="dp-muted" data-testid="debt-place">This debt is not part of the plan.</p>

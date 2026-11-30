@@ -11,3 +11,7 @@ export type { DebtDraft } from './DebtDraft.js'
 export type { ChartBand } from './ChartBand.js'
 export type { ChartModel } from './ChartModel.js'
 export type { MonthReadout } from './MonthReadout.js'
+export type { CountedPayment, DebtEstimate, EstimateWarning } from './DebtEstimate.js'
+export type {
+  PaymentBillOption, PaymentCategoryOption, PaymentOptions, PaymentSource, PaymentSourceDraft, PaymentSourceUser,
+} from './PaymentOptions.js'

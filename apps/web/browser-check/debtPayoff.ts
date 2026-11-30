@@ -27,6 +27,10 @@
  *             calculator (every month and once, busy with focus kept, announced, past and beyond-limit dates, agreement with
  *             what saving it gives), a debt left out of the plan, archived, deferred, at zero or deleted, the edit dialog on
  *             the second page, Tab order, axe in light and dark, phone widths
+ *  - estimate: a debt's balance worked out from payments in the ledger: the "Estimated from <date>" tag, the disclosure of
+ *             counted payments (opens from the keyboard, frame height follows), Reconcile (busy with focus kept, announced),
+ *             the source picker (keyboard only, a category with a merchant, none), overlap warnings, the table's estimated
+ *             balance, a rename that does not reconcile, a category in use refusing deletion, axe in light and dark, phone widths
  *  - a11y:    landmarks, headings, Tab order, axe on the host and on the page and widget frames
  *  - measure: time to the page's chart, memory and bytes, in-realm against isolated, alternating
  *
@@ -53,7 +57,7 @@ import { buildApp } from '../../api/src/app.js'
 import { loadConfig } from '../../api/src/config.js'
 import { KyselyUnitOfWork } from '../../api/src/data/KyselyUnitOfWork.js'
 import { configureTenantContext } from '../../api/src/db/configureTenantContext.js'
-import { createDb } from '../../api/src/db/client.js'
+import { asPlugin, createDb } from '../../api/src/db/client.js'
 import { BUNDLED_PLUGINS, IN_REALM_PLUGIN_IDS } from '../../api/src/plugins/bundled.js'
 import { PluginService } from '../../api/src/plugins/service/PluginService.js'
 
@@ -508,7 +512,7 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('writes: archive is PUT /debts/:id with archived:true', arch?.method === 'PUT' && (arch.body as Record<string, unknown>)['archived'] === true && arch.status === 200, arch)
     check('writes: the archived debt leaves the list', (await eventually(async () => row('Card B').count(), (c) => c === 0)) === 0)
     await frame.getByRole('checkbox', { name: 'Show archived' }).check()
-    check('writes: and "Show archived" brings it back (GET /debts?includeArchived=true)', (await eventually(async () => row('Card B').count(), (c) => c === 1)) === 1 && calls.some((c) => c.path === '/debts?includeArchived=true' && c.status === 200))
+    check('writes: and "Show archived" brings it back (GET /debts?includeArchived=true)', (await eventually(async () => row('Card B').count(), (c) => c === 1)) === 1 && calls.some((c) => c.path.startsWith('/debts?includeArchived=true') && c.status === 200))
     await frame.getByRole('checkbox', { name: 'Show archived' }).uncheck()
 
     // 9. Delete, with the confirmation inside the dialog.
@@ -1338,7 +1342,9 @@ async function perDebtChecks(pw: typeof Playwright, base: string): Promise<void>
     note('headings on the per-debt page', fm.headings)
     const reads = calls.filter((c) => c.method === 'GET').map((c) => c.path.replace(/\?.*/, ''))
     note('requests at load of the per-debt page', calls.map((c) => `${c.method} ${c.path} ${c.status}`))
-    check('perdebt deep link: it reads settings, debts (with archived), suggestions, lump sums and the plan, and nothing else', JSON.stringify([...new Set(reads)].sort()) === JSON.stringify(['/account-suggestions', '/debts', '/lump-sums', '/plan', '/settings']) && calls.some((c) => c.path === '/debts?includeArchived=true'), reads)
+    // The debt's own answer (with the payments behind its estimate) and the sources the picker lists are the two reads this page adds.
+    const readKinds = [...new Set(reads.map((r) => r.replace(/^\/debts\/[0-9a-f-]{36}$/, '/debts/:id')))].sort()
+    check('perdebt deep link: it reads settings, debts (with archived), the debt itself, suggestions, lump sums, payment sources and the plan, and nothing else', JSON.stringify(readKinds) === JSON.stringify(['/account-suggestions', '/debts', '/debts/:id', '/lump-sums', '/payment-sources', '/plan', '/settings']) && calls.some((c) => c.path.startsWith('/debts?includeArchived=true&tz=')), reads)
     check('perdebt deep link: every request answered 200 and none was a write', calls.every((c) => c.status === 200 && c.method === 'GET'), calls)
     const fit = await debtFit(o.page, frame)
     check('perdebt deep link: the frame is as tall as its content', Math.abs(fit.box - fit.content) <= 2, fit)
@@ -1443,8 +1449,11 @@ async function perDebtChecks(pw: typeof Playwright, base: string): Promise<void>
     const f6 = await waitForDebt(n.page, 'Debt 04')
     note('ms from Next debt to the next debt\'s page', Date.now() - t1)
     check('perdebt next: the address changed and the frame document is the same one (a marker set in it survived)', hostPath(n.page) === `${DEBT_PAGE}/${d4}` && (await f6.evaluate(() => (window as unknown as { __marker?: string }).__marker)) === 'debt')
-    const readsAfter = calls.filter((c) => c.method === 'GET').length
-    check('perdebt next: it did not load anything again (the data is for every debt)', readsAfter === readsBefore, { readsBefore, readsAfter })
+    // The debts, the plan, the lump sums and the sources are for every debt; only the new debt's own answer is read.
+    const readsAfter = (await eventually(async () => calls.filter((c) => c.method === 'GET').length, (n) => n > readsBefore, 3000))
+    await sleep(400)
+    const stepReads = calls.filter((c) => c.method === 'GET').slice(readsBefore).map((c) => c.path.replace(/\?.*/, ''))
+    check('perdebt next: it loaded only the other debt\'s own answer (the rest is for every debt)', stepReads.length === 1 && stepReads[0] === `/debts/${d4}`, { readsBefore, readsAfter, stepReads })
     check('perdebt next: the calculator started afresh for the other debt', (await f6.getByLabel('Extra each month').inputValue()) === '')
     check('perdebt next: the tab title is the same static page title', (await n.page.title()) === 'Debt details - Wicker Money')
     const nextFocus = await focusNow(n.page)
@@ -1806,8 +1815,8 @@ async function perDebtA11yChecks(pw: typeof Playwright, base: string): Promise<v
     const stops: string[] = []
     for (let i = 0; i < 14; i++) { stops.push(await press(o.page, 'Tab', describeDebtFocus)); if (stops.at(-1)?.includes('Skip to content') === true || stops.at(-1) === 'body') break }
     note('Tab from <main> on the per-debt page', stops)
-    const expected = ['button "Back to Debt payoff"', 'button "Previous debt: Debt 02"', 'button "Next debt: Debt 04"', 'button "Edit this debt"', `button "Show ${Math.min(12, total - 12)} more"`, `button "Show all ${total}"`, 'select "How"', 'input "Extra each month"', 'button "Show what it changes"']
-    check('perdebt a11y: Tab from <main> visits these controls in this order: back, previous, next, edit, the schedule\'s two buttons, then the calculator', JSON.stringify(stops.slice(0, expected.length)) === JSON.stringify(expected), { stops, expected })
+    const expected = ['button "Back to Debt payoff"', 'button "Previous debt: Debt 02"', 'button "Next debt: Debt 04"', 'button "Edit this debt"', 'select "Count payments from"', 'button "Save payment source"', `button "Show ${Math.min(12, total - 12)} more"`, `button "Show all ${total}"`, 'select "How"', 'input "Extra each month"', 'button "Show what it changes"']
+    check('perdebt a11y: Tab from <main> visits these controls in this order: back, previous, next, edit, the payment source picker, the schedule\'s two buttons, then the calculator', JSON.stringify(stops.slice(0, expected.length)) === JSON.stringify(expected), { stops, expected })
     check('perdebt a11y: after the last control Tab leaves the page (the skip link: the host\'s ring), it is not trapped', stops.at(expected.length)?.includes('Skip to content') === true || stops.at(expected.length) === 'body', stops.slice(expected.length))
     await o.page.evaluate(() => document.getElementById('main')!.focus())
     for (let i = 0; i < expected.length; i++) await press(o.page, 'Tab', describeDebtFocus)
@@ -1877,6 +1886,262 @@ async function perDebtGroup(pw: typeof Playwright, base: string): Promise<void> 
   if (part('a11y')) await perDebtA11yChecks(pw, base)
   if (part('phone')) await perDebtPhoneChecks(pw, base)
   await clearDebts(base)
+}
+
+// ---------------------------------------------------------------------------
+// estimate (a debt's balance worked out from the payments in the ledger)
+// ---------------------------------------------------------------------------
+
+/** What the frame shows of a debt's balance. */
+async function balanceFacts(frame: Playwright.Frame): Promise<{ balance: string; chip: string[]; summary: string; warnings: string[]; howText: string; open: boolean }> {
+  return frame.evaluate(() => ({
+    balance: document.querySelector('[data-testid="debt-balance"]')?.textContent ?? '',
+    chip: [...document.querySelectorAll('[data-testid="estimated-chip"]')].map((c) => c.textContent ?? ''),
+    summary: document.querySelector('[data-testid="payments-disclosure"] summary')?.textContent ?? '',
+    warnings: [...document.querySelectorAll('[data-testid="estimate-warnings"] li')].map((li) => li.textContent ?? ''),
+    howText: document.querySelector('[data-testid="balance-how"]')?.textContent ?? '',
+    open: (document.querySelector('[data-testid="payments-disclosure"]') as HTMLDetailsElement | null)?.open ?? false,
+  }))
+}
+
+/** Sets the day a debt's balance was true, as the plugin's own database role (the API only ever sets it to today). */
+async function anchorDebt(userId: string, debtId: string, day: string): Promise<void> {
+  const config = loadConfig({ ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'silent' } as NodeJS.ProcessEnv)
+  configureTenantContext(config.AUTH_SECRET)
+  const db = createDb(config.DATABASE_URL, { max: 1, statementTimeoutMillis: config.DB_STATEMENT_TIMEOUT })
+  interface Update { updateTable(t: string): { set(v: Record<string, unknown>): { where(c: string, op: string, v: unknown): { execute(): Promise<unknown> } } } }
+  try {
+    const role = `${new URL(config.DATABASE_URL).username}_plugin_debt_payoff`
+    await asPlugin(db, role, userId, async (trx) => {
+      await (trx.withSchema('plugin_debt_payoff') as unknown as Update).updateTable('debts').set({ balance_as_of: day }).where('id', '=', debtId).execute()
+    })
+  } finally { await db.destroy() }
+}
+
+async function estimateChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await clearDebts(base)
+  const s = await login(base)
+  const userId = (JSON.parse(Buffer.from(s.access.split('.')[1] ?? '', 'base64url').toString()) as { sub: string }).sub
+  const accounts = await ensureAccounts(base)
+  const coreCall = async (method: string, path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> | null }> => {
+    const res = await fetch(`${base}/api/v1${path}`, {
+      method, headers: { authorization: `Bearer ${s.access}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    return { status: res.status, json: (await res.json().catch(() => null)) as Record<string, unknown> | null }
+  }
+  const stamp = String(Date.now())
+  const payCat = (await coreCall('POST', '/categories', { name: `Est pay ${stamp}`, slug: `est-pay-${stamp}`, kind: 'expense' })).json?.['id'] as string
+  const otherCat = (await coreCall('POST', '/categories', { name: `Est other ${stamp}`, slug: `est-other-${stamp}`, kind: 'expense' })).json?.['id'] as string
+  const txIds: string[] = []
+  const tx = async (amount: string, day: string, merchant: string, categoryId: string): Promise<void> => {
+    const r = await coreCall('POST', '/transactions', { accountId: accounts.card, amount, merchant, transactionDate: day, categoryId })
+    if (r.status !== 201) throw new Error(`transaction: ${r.status} ${JSON.stringify(r.json)}`)
+    txIds.push(r.json?.['id'] as string)
+  }
+  const anchorDay = dayFromNow(-20)
+  await tx('-999.00', dayFromNow(-40), 'Before the anchor', payCat)
+  await tx('-400.00', dayFromNow(-10), 'Est lender', payCat)
+  await tx('-300.00', dayFromNow(-4), 'Est lender', payCat)
+  await tx('-50.00', dayFromNow(-3), 'Est groceries', otherCat)
+
+  const made = await plugin(base, s, 'POST', '/debts', { name: 'Est card', balance: '2000', apr: '0', minimumPayment: '50', paymentSource: 'category', paymentCategoryId: payCat, tz: 'UTC' })
+  check('estimate: a debt with a payment category is created', made.status === 200, made)
+  const estId = (made.json as { id: string }).id
+  await anchorDebt(userId, estId, anchorDay)
+  const plain = await plugin(base, s, 'POST', '/debts', { name: 'Est plain', balance: '900', apr: '0', minimumPayment: '30' })
+  check('estimate: a debt with no source is created', plain.status === 200, plain)
+
+  try {
+    const o = await open(pw, base, { width: 1280, height: 900 })
+    try {
+      const calls = trackCalls(o.page)
+      await o.page.goto(`${base}${DEBT_PAGE}/${estId}`)
+      await dismissWizard(o.page)
+      const frame = await waitForDebt(o.page, 'Est card')
+      await eventually(async () => (await balanceFacts(frame)).summary, (v) => v !== '')
+      const f = await balanceFacts(frame)
+      note('balance facts at load', f)
+      check('estimate: the page shows what the debt is estimated to owe (2000 less 700), not the balance that was set', /1,?300/.test(f.balance) && !/2,?000/.test(f.balance), f)
+      check('estimate: it is tagged "Estimated from <date>" in text', f.chip.length === 1 && /^Estimated from /.test(f.chip[0] ?? ''), f.chip)
+      check('estimate: the disclosure says how many payments and their total, and starts closed', /^2 payments since .*: .*700/.test(f.summary) && !f.open, f)
+      check('estimate: it says how the figure was worked out, from the balance that was set', /balance of .*2,?000.* you set on /.test(f.howText), f.howText)
+      check('estimate: every request answered 200, reading the debt itself and the payment sources, and writing nothing', calls.every((c) => c.status === 200 && c.method === 'GET') && calls.some((c) => /^\/debts\/[0-9a-f-]{36}\?tz=/.test(c.path)) && calls.some((c) => c.path === '/payment-sources'), calls.map((c) => `${c.method} ${c.path} ${c.status}`))
+
+      // The disclosure opens from the keyboard, and the frame follows the height.
+      const fit0 = await debtFit(o.page, frame)
+      await frame.locator('[data-testid="payments-disclosure"] summary').focus()
+      await o.page.keyboard.press('Enter')
+      await sleep(300)
+      const opened = await balanceFacts(frame)
+      const rows = await frame.locator('[data-testid="payments-disclosure"] ul[aria-label="Payments counted"] li').allTextContents()
+      const fit1 = await debtFit(o.page, frame)
+      check('estimate: Enter on the summary opens the list of counted payments (the 400 and the 300, not the one before the anchor or the other category)', opened.open && rows.length === 2 && /400/.test(rows[0] ?? '') && /300/.test(rows[1] ?? ''), { opened: opened.open, rows })
+      check('estimate: opening it makes the frame taller to match its content', fit1.box > fit0.box && Math.abs(fit1.box - fit1.content) <= 2, { fit0, fit1 })
+      await shot(o.page, 'estimate-desktop')
+
+      // Reconcile: Enter in the field, busy with focus kept, announced, and the estimate restarts.
+      const rform = frame.getByRole('form', { name: 'Reconcile Est card' })
+      const field = rform.getByLabel('Balance on your statement')
+      await field.fill('lots')
+      await field.press('Enter')
+      check('estimate: a balance that is not an amount is marked invalid on its field, with no request', (await field.getAttribute('aria-invalid')) === 'true' && writes(calls).length === 0, writes(calls))
+      await field.fill('1250.00')
+      const writesBefore = writes(calls).length
+      await field.press('Enter')
+      const during = await frame.evaluate(() => { const b = document.querySelector('form[aria-label="Reconcile Est card"] button') as HTMLButtonElement; return { busy: b.getAttribute('aria-disabled'), disabled: b.disabled } })
+      note('the Reconcile button while it works', during)
+      await landed(calls)
+      await eventually(async () => debtStatus(frame), (v) => /reconciled/.test(v))
+      const put = writes(calls).slice(writesBefore)
+      check('estimate: Reconcile is one PUT with the balance as typed and the time zone, answered 200', put.length === 1 && put[0]?.method === 'PUT' && put[0].path === `/debts/${estId}` && put[0].status === 200 && (put[0].body as Record<string, unknown>)['balance'] === '1250.00' && typeof (put[0].body as Record<string, unknown>)['tz'] === 'string' && Object.keys(put[0].body as object).length === 2, put)
+      check('estimate: the live region says what was reconciled', /^Est card reconciled: .*1,?250.* as of .*Updating the plan\.$/.test(await debtStatus(frame)), await debtStatus(frame))
+      await eventually(async () => (await balanceFacts(frame)).summary, (v) => /^No payments counted since/.test(v))
+      const after = await balanceFacts(frame)
+      check('estimate: after Reconcile the balance is the figure typed, still tagged, with no payments counted yet', /1,?250/.test(after.balance) && after.chip.length === 1 && /^No payments counted since/.test(after.summary), after)
+      check('estimate: focus stayed on the Reconcile field', (await frame.evaluate(() => document.activeElement?.closest('.wm-field')?.querySelector('label')?.textContent ?? '')) === 'Balance on your statement')
+
+      // Source picker: keyboard only, busy with focus kept.
+      const picker = frame.getByRole('form', { name: 'Where Est card counts payments from' })
+      const kind = picker.getByLabel('Count payments from')
+      await kind.focus()
+      await o.page.keyboard.press('ArrowUp')
+      const chosen = await kind.inputValue()
+      // With "Nowhere" chosen the category and merchant fields are gone, so the next stop is the button.
+      await o.page.keyboard.press('Tab')
+      const focusedSave = await frame.evaluate(() => (document.activeElement?.textContent ?? '').trim())
+      check('estimate: ArrowUp in the source list chooses "Nowhere" and one Tab reaches Save payment source', chosen === 'none' && focusedSave === 'Save payment source', { chosen, focusedSave })
+      const w2 = writes(calls).length
+      await o.page.keyboard.press('Enter')
+      await landed(calls)
+      await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n === 0)
+      const stopped = await balanceFacts(frame)
+      const put2 = writes(calls).slice(w2)
+      check('estimate: choosing Nowhere is one PUT of just the source and the time zone', put2.length === 1 && JSON.stringify(Object.keys(put2[0]?.body as object).sort()) === JSON.stringify(['paymentSource', 'tz']) && (put2[0]?.body as Record<string, unknown>)['paymentSource'] === 'none', put2)
+      check('estimate: the debt is then plain: the balance that was set, no tag, no disclosure', /1,?250/.test(stopped.balance) && stopped.chip.length === 0 && stopped.summary === '', stopped)
+      check('estimate: the live region says it no longer counts payments', /^Est card no longer counts payments/.test(await debtStatus(frame)), await debtStatus(frame))
+      check('estimate: focus stayed on the Save button after the change', (await frame.evaluate(() => (document.activeElement?.textContent ?? '').trim())) === 'Save payment source')
+
+      // Back to the category through the picker: lists categories, names who else counts one.
+      await kind.selectOption('category')
+      const cats = await picker.getByLabel('Category').locator('option').allTextContents()
+      check('estimate: the category list has the person\'s categories, with the first option a prompt', cats[0] === 'Choose a category' && cats.some((c) => c.startsWith(`Est pay ${stamp}`)) && cats.length > 3, cats.slice(0, 6))
+      await picker.getByRole('button', { name: 'Save payment source' }).click()
+      check('estimate: saving a category with none chosen is refused on the field, with no request', (await picker.getByLabel('Category').getAttribute('aria-invalid')) === 'true' && (await picker.getByText('Choose the category your payments are in.').count()) === 1)
+      await picker.getByLabel('Category').selectOption(payCat)
+      await picker.getByLabel('Merchant contains (optional)').fill('lender')
+      const w3 = writes(calls).length
+      await picker.getByRole('button', { name: 'Save payment source' }).click()
+      await landed(calls)
+      await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n === 1)
+      const put3 = writes(calls).slice(w3)[0]
+      check('estimate: the category with its merchant is one PUT', (put3?.body as Record<string, unknown>)['paymentCategoryId'] === payCat && (put3?.body as Record<string, unknown>)['paymentMerchantContains'] === 'lender' && put3?.status === 200, put3)
+      const resumed = await balanceFacts(frame)
+      check('estimate: counting resumes from the reconcile date: nothing to count since today, the balance as reconciled', /1,?250/.test(resumed.balance) && /^No payments counted since/.test(resumed.summary), resumed)
+      check('estimate: copy says cards are payoff-only, and that escrow and extra principal outside the source are for Reconcile', await frame.evaluate(() => { const t = document.querySelector('.dp-source__copy')?.textContent ?? ''; return /new charge coded to the payment category/.test(t) && /escrow/.test(t) && /Reconcile/.test(t) }))
+      check('estimate: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+    } finally { await o.browser.close() }
+
+    // Put the anchor back where the ledger has payments, add a second debt on the same category, and look at the list and warnings.
+    await plugin(base, s, 'PUT', `/debts/${estId}`, { balance: '2000', tz: 'UTC' })
+    await anchorDebt(userId, estId, anchorDay)
+    const twin = await plugin(base, s, 'POST', '/debts', { name: 'Est twin', balance: '1500', apr: '0', minimumPayment: '50', paymentSource: 'category', paymentCategoryId: payCat, tz: 'UTC' })
+    const twinId = (twin.json as { id: string }).id
+    await anchorDebt(userId, twinId, anchorDay)
+    await plugin(base, s, 'PUT', `/debts/${estId}`, { paymentSource: 'category', paymentCategoryId: payCat, paymentMerchantContains: null, tz: 'UTC' })
+    await anchorDebt(userId, estId, anchorDay)
+
+    for (const scheme of ['light', 'dark'] as const) {
+      const a = await open(pw, base, { width: 1280, height: 900, scheme })
+      try {
+        await a.page.goto(`${base}${PAGE_PATH}`)
+        await dismissWizard(a.page)
+        const list = await waitForList(a.page)
+        await eventually(async () => list.locator('table.dp-debts, .dp-debts').getByTestId('estimated-chip').count(), (n) => n >= 1)
+        const row = async (name: string) => list.locator('tr', { has: list.getByRole('button', { name: `Open ${name}` }) }).first().textContent()
+        const estRow = (await row('Est card')) ?? ''
+        const plainRow = (await row('Est plain')) ?? ''
+        check(`estimate list ${scheme}: the table shows the estimated balance and the Estimated tag on a debt that counts payments`, /1,?300/.test(estRow) && /Estimated from /.test(estRow) && !/2,?000/.test(estRow), estRow)
+        check(`estimate list ${scheme}: a debt with no source shows its balance and no tag`, /900/.test(plainRow) && !/Estimated/.test(plainRow), plainRow)
+        const fit = await debtFit(a.page, list)
+        check(`estimate list ${scheme}: the frame is as tall as its content`, Math.abs(fit.box - fit.content) <= 2, fit)
+        const inList = await axeRun(list, FRAME_EXCLUDED_RULES)
+        check(`estimate list ${scheme}: axe on the list with estimated balances: 0 violations`, inList.length === 0, inList)
+
+        await a.page.goto(`${base}${DEBT_PAGE}/${estId}`)
+        await dismissWizard(a.page)
+        const frame = await waitForDebt(a.page, 'Est card')
+        await eventually(async () => (await balanceFacts(frame)).warnings.length, (n) => n > 0)
+        const f = await balanceFacts(frame)
+        check(`estimate warnings ${scheme}: the overlap is in words, and the payments are counted once between the two debts`, f.warnings.some((w) => /also match|also matches/.test(w)) && /^(2 payments|No payments)/.test(f.summary), f)
+        const cats = await frame.getByRole('form', { name: 'Where Est card counts payments from' }).getByLabel('Category').locator('option').allTextContents()
+        check(`estimate warnings ${scheme}: the picker names the other debt that counts the category`, cats.some((c) => c.includes(`Est pay ${stamp}`) && c.includes('also counted by Est twin')), cats.filter((c) => c.includes('Est pay')))
+        await frame.locator('[data-testid="payments-disclosure"] summary').click()
+        await sleep(300)
+        const axeFrame = await axeRun(frame, FRAME_EXCLUDED_RULES)
+        check(`estimate a11y ${scheme}: axe in the page frame with the estimate, warnings and the disclosure open: 0 violations`, axeFrame.length === 0, axeFrame)
+        const axeHost = await axeRun(a.page.mainFrame(), ['page-has-heading-one'])
+        check(`estimate a11y ${scheme}: axe on the host document: 0 violations`, axeHost.length === 0, axeHost)
+        await frame.getByRole('form', { name: 'Reconcile Est card' }).getByLabel('Balance on your statement').fill('abc')
+        await frame.getByRole('form', { name: 'Reconcile Est card' }).getByRole('button', { name: 'Reconcile' }).click()
+        await sleep(200)
+        const axeErr = await axeRun(frame, FRAME_EXCLUDED_RULES)
+        check(`estimate a11y ${scheme}: axe with a field error on Reconcile: 0 violations`, axeErr.length === 0, axeErr)
+
+        if (scheme === 'light') {
+          // A rename in the dialog does not reconcile: no balance is sent.
+          await frame.getByRole('button', { name: 'Edit this debt' }).click()
+          const dialog = frame.getByRole('dialog')
+          await dialog.waitFor()
+          const label = await dialog.getByLabel(/^Balance/).first().evaluate((e) => e.closest('.wm-field')?.querySelector('label')?.textContent ?? '')
+          check('estimate dialog: with an estimate the balance field is named as a reconcile', /Balance today \(reconcile\)/.test(label), label)
+          const calls2 = trackCalls(a.page)
+          await dialog.getByLabel('Name', { exact: true }).fill('Est card renamed')
+          await dialog.getByRole('button', { name: /^Save/ }).click()
+          await landed(calls2)
+          const dput = writes(calls2).find((c) => c.path === `/debts/${estId}`)
+          check('estimate dialog: a rename sends no balance (so it does not reconcile) and carries the time zone', dput !== undefined && !('balance' in (dput.body as object)) && typeof (dput.body as Record<string, unknown>)['tz'] === 'string' && dput.status === 200, dput)
+          await plugin(base, s, 'PUT', `/debts/${estId}`, { name: 'Est card' })
+        }
+      } finally { await a.browser.close() }
+    }
+
+    for (const width of [390, 360]) {
+      const m = await open(pw, base, { width, height: 844 })
+      try {
+        await m.page.goto(`${base}${DEBT_PAGE}/${estId}`)
+        await dismissWizard(m.page)
+        const frame = await waitForDebt(m.page, 'Est card')
+        await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n >= 1)
+        await frame.locator('[data-testid="payments-disclosure"] summary').click()
+        await sleep(300)
+        const geo = await frame.evaluate(() => ({
+          sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+          small: [...document.querySelectorAll('.dp-reconcile .wm-btn, .dp-source .wm-btn, .dp-payments summary')].map((b) => `${b.tagName}.${b.className}:${Math.round(b.getBoundingClientRect().height)}`).filter((h) => Number(h.split(':')[1]) < 44),
+        }))
+        const host = await m.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+        check(`estimate phone ${width}: no horizontal overflow in the frame or the host`, geo.sw <= geo.cw && host.sw <= host.cw, { geo, host })
+        check(`estimate phone ${width}: Reconcile, Save payment source and the disclosure are at least 44 px tall`, geo.small.length === 0, geo)
+        const fit = await debtFit(m.page, frame)
+        check(`estimate phone ${width}: the frame is as tall as its content with the disclosure open`, Math.abs(fit.box - fit.content) <= 2, fit)
+        await m.page.goto(`${base}${PAGE_PATH}`)
+        const list = await waitForList(m.page)
+        await eventually(async () => list.getByTestId('estimated-chip').count(), (n) => n >= 1)
+        const lm = await list.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+        check(`estimate phone ${width}: the list of debts with estimated balances has no horizontal overflow`, lm.sw <= lm.cw, lm)
+        await shot(m.page, `estimate-phone-${width}`)
+        check(`estimate phone ${width}: no console error, failed request or CSP violation`, m.problems.length === 0, m.problems)
+      } finally { await m.browser.close() }
+    }
+
+    // Core refuses to delete a category a debt counts, and says so in words.
+    const refused = await coreCall('DELETE', `/categories/${payCat}`)
+    check('estimate: deleting a category a debt counts is refused (409) and names the debt payment source', refused.status === 409 && /debt payment source/.test(String(refused.json?.['message'])), refused)
+  } finally {
+    await clearDebts(base).catch(() => undefined)
+    for (const id of txIds) await coreCall('DELETE', `/transactions/${id}`).catch(() => undefined)
+    for (const id of [payCat, otherCat]) await coreCall('DELETE', `/categories/${id}`).catch(() => undefined)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2276,6 +2541,7 @@ async function main(): Promise<void> {
     if (wants('custom')) await customChecks(pw, isolated.base)
     if (wants('lump')) await lumpChecks(pw, isolated.base)
     if (wants('perdebt')) await perDebtGroup(pw, isolated.base)
+    if (wants('estimate')) await estimateChecks(pw, isolated.base)
     if (wants('a11y')) await a11yChecks(pw, isolated.base)
     if (wants('visual')) await visualChecks(pw, isolated.base)
   } finally {

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { PluginContext, PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
 import { Alert, Button, EmptyState, Spinner, Surface } from '@wickermoney/ui-kit'
 import './styles.js'
+import { BalancePanel } from './components/BalancePanel.js'
 import { DebtDialog } from './components/DebtDialog.js'
 import { DebtFacts } from './components/DebtFacts.js'
 import { DebtLumpSums } from './components/DebtLumpSums.js'
@@ -14,6 +15,7 @@ import { DEBT_PAYOFF_PAGE_PATH } from './helpers/DEBT_PAYOFF_PAGE_PATH.js'
 import { debtIdFromPath } from './helpers/debtIdFromPath.js'
 import { draftFromDebt } from './helpers/draftFromDebt.js'
 import { isZeroBalance } from './helpers/isZeroBalance.js'
+import { shownBalance } from './helpers/shownBalance.js'
 import { useDebtDetail, type DebtDetail } from './hooks/useDebtDetail.js'
 import type { Debt } from './models/index.js'
 
@@ -88,7 +90,7 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
   )
   const outcomes = useMemo(() => new Map((plan?.lumpSums ?? []).map((o) => [o.id, o] as const)), [plan])
   const inPlan = !debt.archived && debt.included
-  const canAsk = inPlan && !isZeroBalance(debt.balance)
+  const canAsk = inPlan && !isZeroBalance(shownBalance(debt))
 
   return (
     <>
@@ -121,6 +123,18 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
         <DebtFacts debt={debt} accountName={accountName} formatMoney={formatMoney} formatDate={formatDate} />
       </Surface>
 
+      <Surface title="Balance and payments">
+        <BalancePanel
+          debt={debt}
+          options={detail.paymentOptions}
+          busy={detail.busy}
+          formatMoney={formatMoney}
+          formatDate={formatDate}
+          onSaveSource={(draft) => detail.saveSource(debt, draft)}
+          onReconcile={(balance) => detail.reconcile(debt, balance)}
+        />
+      </Surface>
+
       <Surface title="Its place in the plan">
         <DebtPlace
           debt={debt}
@@ -135,7 +149,7 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
         />
       </Surface>
 
-      {inPlan && plan !== null && planDebt !== null && !isZeroBalance(debt.balance) ? (
+      {inPlan && plan !== null && planDebt !== null && !isZeroBalance(shownBalance(debt)) ? (
         <Surface title="Payoff">
           <DebtOutcome
             planDebt={planDebt}

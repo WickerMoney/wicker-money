@@ -1,8 +1,14 @@
+import type { DebtEstimate } from './DebtEstimate.js'
+import type { PaymentSource } from './PaymentOptions.js'
+
 /** A debt as the plugin's API returns it. Amounts are decimal strings with four places. */
 export interface Debt {
   readonly id: string
   readonly name: string
-  /** What is owed now. */
+  /**
+   * The balance the person last set, true on `balanceAsOf`. What is owed now is `estimate.estimatedBalance` when
+   * there is an estimate (see `shownBalance`), and this otherwise.
+   */
   readonly balance: string
   /** The annual percentage rate as a percentage: `'24.9900'` is 24.99%. */
   readonly apr: string
@@ -29,4 +35,13 @@ export interface Debt {
   readonly promoInterestBase: 'original' | 'declining'
   /** How interest is worked out each month. */
   readonly compounding: 'monthly' | 'daily' | 'daily_simple'
+  /** The day `balance` was true, `YYYY-MM-DD`. */
+  readonly balanceAsOf: string
+  /** Where payments are counted from; `none` leaves `balance` as the balance. */
+  readonly paymentSource: PaymentSource
+  readonly paymentCategoryId: string | null
+  readonly paymentMerchantContains: string | null
+  readonly paymentRecurringItemId: string | null
+  /** What it is estimated to owe today, or `null` with no source (or an archived debt). */
+  readonly estimate: DebtEstimate | null
 }

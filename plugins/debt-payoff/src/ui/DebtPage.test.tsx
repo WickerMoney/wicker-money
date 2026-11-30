@@ -99,7 +99,8 @@ describe('one debt', () => {
     const backend = makeBackend([visa(), car()])
     await open(backend, '/car')
     expect([...new Set(backend.calls())].sort()).toEqual([
-      'GET /account-suggestions', 'GET /debts?includeArchived=true', 'GET /lump-sums', 'GET /plan?strategy=avalanche&extra=0.0000&tz=UTC', 'GET /settings',
+      'GET /account-suggestions', 'GET /debts/car?tz=UTC', 'GET /debts?includeArchived=true&tz=UTC', 'GET /lump-sums',
+      'GET /payment-sources', 'GET /plan?strategy=avalanche&extra=0.0000&tz=UTC', 'GET /settings',
     ])
   })
 
@@ -326,7 +327,8 @@ describe('moving about', () => {
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Visa'])
     expect(screen.queryByTestId('put-here-result')).toBeNull()
     expect((form().getByLabelText('Extra each month') as HTMLInputElement).value).toBe('')
-    expect(backend.calls().length).toBe(loads)
+    // Only the new debt's own answer is read: the debts, the plan, the lump sums and the sources are the ones in hand.
+    await waitFor(() => expect(backend.calls().slice(loads)).toEqual(['GET /debts/visa?tz=UTC']))
   })
 
   it('is opened from the debt\'s name on the list', async () => {
@@ -351,7 +353,7 @@ describe('changing the debt from its page', () => {
     await user.type(balance, '7000')
     await user.click(within(dialog).getByRole('button', { name: /^Save/ }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await waitFor(() => expect(screen.getByTestId('debt-balance').textContent).toBe('$7000'))
+    await waitFor(() => expect(screen.getByTestId('debt-balance').textContent).toBe('$7000.0000'))
   })
 
   it('leaves for the list when the debt is removed', async () => {

@@ -206,7 +206,7 @@
   .dp-seg__btn { min-height: 40px; padding: 8px 16px; }
   .dp-custom__moves { margin-left: 32px; }
   .dp-custom__moves .wm-btn { min-height: 44px; }
-  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn, .dp-debtbar .wm-btn, .dp-schedule__more .wm-btn { min-height: 44px; }
+  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn, .dp-debtbar .wm-btn, .dp-schedule__more .wm-btn, .dp-reconcile .wm-btn, .dp-source__actions .wm-btn { min-height: 44px; }
   .dp-link { min-height: 24px; }
   .dp-debts .wm-table td { overflow-wrap: anywhere; }
   .dp-whatif { max-width: none; }
@@ -215,3 +215,25 @@
   .dp-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dp-tip { min-width: 130px; max-width: 200px; }
 }
+
+/* An estimated balance: the tag, the working, the payments behind it, the source picker. */
+.dp-chip {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--wm-border); border-radius: 999px;
+  font-size: 11px; font-weight: 600; color: var(--wm-text); background: var(--wm-surface-sunken, transparent); white-space: nowrap;
+  vertical-align: middle;
+}
+.dp-balance { display: grid; gap: 12px; }
+.dp-h4 { margin: 12px 0 6px; font-size: 13px; font-weight: 650; }
+.dp-warnings {
+  margin: 0; padding: 10px 12px 10px 30px; border: 1px solid var(--wm-border); border-left-width: 4px;
+  border-radius: 8px; font-size: 13px; display: grid; gap: 6px; max-width: 78ch;
+}
+.dp-payments { margin: 0; }
+.dp-payments__list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.dp-payments__list li { display: flex; justify-content: space-between; gap: 16px; max-width: 360px; }
+.dp-payments__amount { font-variant-numeric: tabular-nums; }
+.dp-reconcile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; max-width: 520px; }
+.dp-reconcile .wm-field { flex: 1 1 220px; min-width: 0; }
+.dp-source { max-width: 560px; display: grid; gap: 4px; }
+.dp-source__copy { max-width: 70ch; margin: 4px 0 8px; }
+.dp-source__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
