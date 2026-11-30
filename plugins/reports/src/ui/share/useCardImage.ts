@@ -70,7 +70,6 @@ export function useCardImage(view: ShareView, announce: (text: string) => void, 
     }, DRAW_DELAY_MS)
     return () => { alive = false; clearTimeout(timer) }
     // `key` stands for the whole view.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ensure, announce])
 
   const take = useCallback(async (): Promise<ArrayBuffer> => {
