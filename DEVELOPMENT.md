@@ -996,7 +996,17 @@ name another person's account even though foreign key checks bypass
 row-level security. Deleting an account together with its history unlinks the
 debt (`ON DELETE SET NULL (account_id)`); a plain delete is refused while a debt
 is linked. The plugin reads `core.accounts` through an ordinary `requiredTables`
-grant and nothing else of the host's; it never reads another plugin's tables.
+grant; since migration 041 it also reads `core.transactions`, `core.transaction_splits`,
+`core.categories` and `core.recurring_items` (and the recurring item legs and occurrences tables
+that come with it) to count payments, read-only. It never reads another plugin's tables, the
+category rules, users or sessions.
+Migration 041 adds `balance_as_of` (the day `balance` was true), `payment_source`
+(`none`, `category`, `recurring_item`), `payment_category_id`, `payment_merchant_contains` and
+`payment_recurring_item_id` to `debts`, the last two ids as composite `(user_id, id)` keys with
+`ON DELETE SET NULL`. A debt with a source has an *estimated* balance: the stored balance as of
+`balance_as_of`, plus interest, less the payments counted (`src/shared/strategy/estimateBalance.ts`,
+the plan's own interest rules; computed on read, nothing stored). Core's category delete names a
+`debt payment source` when it refuses. See the plugin README, "Balance from payments".
 
 Endpoints, under `/api/v1/p/wickermoney.debt-payoff`:
 
@@ -1007,6 +1017,8 @@ Endpoints, under `/api/v1/p/wickermoney.debt-payoff`:
 | `PUT /debts/order` | Body `{ ids }`: every debt that is not archived, once each, in the new order. One request and one `UPDATE`; numbers them from 0. A list that is not exactly the person's debts is a `400` on `ids` (`duplicate_debt`, `unknown_debt`, `missing_debt`) and changes nothing |
 | `GET /settings`, `PUT /settings` | Saved strategy (`snowball`, `avalanche` or `custom`; default `avalanche`) and extra (default `0`) |
 | `GET /plan?strategy&extra&tz` | The plan; values not given in the query come from the saved settings |
+| `GET /payment-sources` | The categories and recurring bills a debt could count payments from, each with the debts already counting it |
+| `PUT /debts/:id` with `balance` | Reconcile: sets the balance as of today (`tz`) and restarts counting. `paymentSource` (with `paymentCategoryId` and `paymentMerchantContains`, or `paymentRecurringItemId`) replaces the whole source. Debt bodies carry `balanceAsOf`, the source fields and `estimate`; `GET /debts/:id` also lists the counted payments |
 | `GET /account-suggestions` | Loan and credit card accounts, with the debt already tracking each |
 | `GET /lump-sums`, `POST /lump-sums`, `PUT/DELETE /lump-sums/:id` | One-off payments: `{ onDate, amount, note?, allocations?: [{ debtId, amount }] }`. Allocations may name only the caller's own debts, each once, and add up to at most `amount` (`400` on `allocations` with `unknown_debt`, `duplicate_debt` or `allocation_too_large`); at most 200 per person (`409 too_many_lump_sums`). `PUT` replaces the whole lump sum |
 | `POST /plan/what-if` | Body `{ onDate, amount, allocations?, strategy?, extra?, tz? }`. Responds `{ current, withLumpSum, interestSaved, monthsSaved, lumpSum }`; saves nothing |
