@@ -42,7 +42,7 @@ describe('the Share view', () => {
     expect(api.get.mock.calls.some((c) => String(c[0]).includes('/merchants'))).toBe(false)
     expect(screen.getByRole('group', { name: 'Card preview' }).textContent).toContain('% of income')
     expect(screen.getByLabelText('Income')).toHaveProperty('value', 'hidden')
-    expect(screen.getByRole('status').textContent).toBe('Share view for Q3 2026 is ready.')
+    expect(screen.getByRole('status').textContent).toMatch(/^(Share view for Q3 2026 is ready\.|Image ready\.)$/)
   })
 
   it('says "Image ready." once the card is drawn for the settings, and draws once for a run of changes', async () => {
@@ -109,6 +109,15 @@ describe('Save image', () => {
     expect([...new Uint8Array(file.data).slice(0, 8)]).toEqual([...FAKE_PNG.slice(0, 8)])
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved saved.png.'))
     expect(screen.getAllByText(/Saved saved\.png\./).length).toBeGreaterThan(0)
+  })
+
+  it('does not announce "Image ready." over a save that was asked for before the card was ready', async () => {
+    const { user, download } = await openShare()
+    await user.click(screen.getByRole('button', { name: 'Save image' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved saved.png.'))
+    await new Promise((r) => setTimeout(r, DRAW_DELAY_MS + 300))
+    expect(download).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status').textContent).toBe('Saved saved.png.')
   })
 
   it('draws at once when clicked before the delay is over, and still saves', async () => {
@@ -182,7 +191,8 @@ describe('Save image', () => {
     expect(SAVE_WAIT_MS).toBeLessThanOrEqual(4000)
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      const never = (): CardCanvas => ({ width: 0, height: 0, getContext: () => fakeCanvas().make().getContext('2d'), toBlob: () => undefined, toDataURL: () => '' })
+      let finish: (b: Blob | null) => void = () => undefined
+      const never = (): CardCanvas => ({ width: 0, height: 0, getContext: () => fakeCanvas().make().getContext('2d'), toBlob: (cb) => { finish = cb }, toDataURL: () => '' })
       const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
       render(<ReportsPage ctx={makeCtx(backend())} download={vi.fn(png)} createCanvas={never} />)
       await screen.findByText(/Q3 2026, 92 days/)
@@ -190,6 +200,10 @@ describe('Save image', () => {
       await user.click(await screen.findByRole('button', { name: 'Save image' }))
       await vi.advanceTimersByTimeAsync(SAVE_WAIT_MS + 100)
       expect((await screen.findByRole('alert')).textContent).toMatch(/took too long to draw/)
+      // When it is drawn at last, that is announced, so the person knows to click again.
+      finish(new Blob([FAKE_PNG], { type: 'image/png' }))
+      await vi.advanceTimersByTimeAsync(50)
+      await waitFor(() => expect(screen.getAllByRole('status').map((e) => e.textContent)).toContain('Image ready.'))
     } finally { vi.useRealTimers() }
   })
 

@@ -41,6 +41,9 @@ export function useCardImage(view: ShareView, announce: (text: string) => void, 
   const key = JSON.stringify(view)
   const current = useRef<{ key: string; promise: Promise<ArrayBuffer> } | null>(null)
   const latest = useRef({ view, key })
+  // Set when Save asks for the bytes: from then on "Image ready." would only talk over what Save announces.
+  const asked = useRef(false)
+  const drawnOnce = useRef(false)
   latest.current = { view, key }
 
   const ensure = useCallback((): Promise<ArrayBuffer> => {
@@ -56,28 +59,37 @@ export function useCardImage(view: ShareView, announce: (text: string) => void, 
     if (view.empty) { setState('idle'); return undefined }
     setState('drawing')
     setFailure(null)
+    asked.current = false
     let alive = true
+    // The first card is drawn at once (nothing is waiting for a run of changes to end); later ones after the delay.
+    const delay = drawnOnce.current ? DRAW_DELAY_MS : 0
+    drawnOnce.current = true
     const timer = setTimeout(() => {
       ensure().then(() => {
         if (!alive) return
         setState('ready')
-        announce('Image ready.')
+        if (!asked.current) announce('Image ready.')
       }, (e: unknown) => {
         if (!alive) return
         setState('failed')
         setFailure(e instanceof Error ? e.message : 'The image could not be made.')
       })
-    }, DRAW_DELAY_MS)
+    }, delay)
     return () => { alive = false; clearTimeout(timer) }
     // `key` stands for the whole view.
   }, [key, ensure, announce])
 
   const take = useCallback(async (): Promise<ArrayBuffer> => {
+    asked.current = true
     let timer: ReturnType<typeof setTimeout> | undefined
     const wait = new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new Error('timeout')) }, SAVE_WAIT_MS) })
     try {
       const bytes = await Promise.race([ensure(), wait])
       return bytes.slice(0)
+    } catch (e) {
+      // Too slow for this click: the person was told to click again, so let "Image ready." say when it is time to.
+      if (e instanceof Error && e.message === 'timeout') asked.current = false
+      throw e
     } finally { clearTimeout(timer) }
   }, [ensure])
 
