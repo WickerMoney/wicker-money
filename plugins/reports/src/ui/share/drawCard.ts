@@ -45,6 +45,8 @@ function layout(view: ShareView, s: number): { ops: Op[]; bottom: number } {
   text(view.period, CARD_COLORS.ink, SAFE.left, SAFE.top + 120, 76, 700, WIDTH)
   let y = SAFE.top + 200
   const ranks = (heading: string, rows: readonly ShareRank[]): void => {
+    ops.push({ kind: 'rect', color: CARD_COLORS.rule, x: SAFE.left, y, w: WIDTH, h: 2 })
+    y += 44 * s
     text(heading, CARD_COLORS.muted, SAFE.left, y, 30, 600, WIDTH)
     y += 14 * s
     for (const r of rows) {
@@ -70,8 +72,8 @@ function layout(view: ShareView, s: number): { ops: Op[]; bottom: number } {
     }
     y += 30 * s
   }
-  if (view.categories.length > 0) { y += 20 * s; ranks('Top categories', view.categories) }
-  if (view.merchants !== null && view.merchants.length > 0) { y += 8 * s; ranks('Top merchants', view.merchants) }
+  if (view.categories.length > 0) { ranks('Top categories', view.categories) }
+  if (view.merchants !== null && view.merchants.length > 0) { ranks('Top merchants', view.merchants) }
   return { ops, bottom: y }
 }
 

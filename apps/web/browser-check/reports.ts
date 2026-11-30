@@ -866,6 +866,7 @@ async function shareChecks(pw: typeof Playwright, base: string): Promise<void> {
     const html = await frame.evaluate(() => document.documentElement.outerHTML)
     check('share: the changed names and balances are nowhere in the frame (the Share view never held them)', !html.includes('ZZ Hidden') && !/987,?654|123,?456|555,?555|424,?242|31,?415|777,?777/.test(html))
   } finally { await o2.browser.close() }
+  if (SHOTS !== undefined) downloads.forEach((d, i) => { writeFileSync(join(SHOTS, `reports-share-card-${i + 1}.png`), d.buf) })
   report['shareFiles'] = downloads.map((d) => ({ name: d.name, bytes: d.buf.length }))
 }
 
