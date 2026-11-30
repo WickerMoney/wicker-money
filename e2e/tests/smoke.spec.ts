@@ -98,7 +98,9 @@ test.describe('bundled plugins', () => {
     // this file: plugins move between runtimes from release to release.
     const bundled = (await listPlugins(await api('hero'))).filter((p) => p.bundled)
     expect(bundled.filter((p) => p.runtime === 'in-realm').map((p) => p.id), 'bundled plugins in the host page').toEqual([])
-    const pages = bundled.flatMap((p) => p.contributes.pages.map((pg) => ({ plugin: p, page: pg })))
+    // Only pages with a navigation entry: a second page a plugin opens from its own first page (the per-debt page)
+    // is not in the sidebar, and the flow specs cover it by opening it from the list.
+    const pages = bundled.flatMap((p) => p.contributes.pages.filter((pg) => pg.nav !== undefined).map((pg) => ({ plugin: p, page: pg })))
     expect(pages.length, 'bundled plugin pages found').toBeGreaterThan(0)
 
     await signIn('hero')
@@ -139,6 +141,10 @@ test.describe('bundled plugins', () => {
     for (const { plugin, widget } of isolated) {
       // The host titles each frame "<plugin name> · <widget title>".
       const frameTitle = `${plugin.name} · ${widget.title}`
+      // A frame starts only once its card has stayed in view for a moment (useNearViewport), and the loop above
+      // scrolled past every card without waiting, so bring this card back into view and let it start. Scrolling
+      // to the frame itself would wait for an element that does not exist yet.
+      await page.getByRole('heading', { name: widget.title, exact: true }).first().scrollIntoViewIfNeeded()
       const frame = page.locator(`iframe[title="${frameTitle}"]`)
       await frame.scrollIntoViewIfNeeded()
       await expect(frame, `frame for ${plugin.id} "${widget.title}"`).toHaveCount(1)
