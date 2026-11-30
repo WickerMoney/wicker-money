@@ -760,6 +760,76 @@ describe('lump sums', () => {
     expect(anon.statusCode).toBe(401)
   })
 
+  it('says what putting an amount on one debt would change, every month or once, and saves nothing', async () => {
+    const who = await createUser(h)
+    await debt(who, { name: 'Card', balance: '5000', apr: '24', minimumPayment: '150' })
+    const loan = await debt(who, { name: 'Loan', balance: '8000', apr: '6', minimumPayment: '200' })
+    const on = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10)
+    type Answer = {
+      kind: string; current: { debtFreeDate: string; totalInterest: string }; withChange: { debtFreeDate: string; totalInterest: string }
+      interestSaved: string; monthsSaved: number; debt: { current: string; withChange: string }; lumpSum: { status: string; paid: string } | null
+    }
+
+    const monthly = await req('POST', '/plan/put-here', who, { mode: 'monthly', debtId: loan.id, amount: '100', strategy: 'avalanche', extra: '50', tz: 'UTC' })
+    expect(monthly.statusCode).toBe(200)
+    const m = monthly.json() as Answer
+    expect(m.kind).toBe('monthly')
+    expect(m.lumpSum).toBeNull()
+    expect(Number(m.interestSaved)).toBeGreaterThan(0)
+    expect(m.debt.withChange < m.debt.current).toBe(true)
+
+    const once = await req('POST', '/plan/put-here', who, { mode: 'once', debtId: loan.id, amount: '2000', onDate: on, strategy: 'avalanche', extra: '50', tz: 'UTC' })
+    expect(once.statusCode).toBe(200)
+    const o = once.json() as Answer
+    expect(o.lumpSum).toMatchObject({ status: 'applied', paid: '2000.0000' })
+
+    // Nothing was saved, and saving each gives the plan the answer promised.
+    expect(await asRole(who.id, 'SELECT id FROM plugin_debt_payoff.lump_sums')).toEqual([])
+    expect((await asRole(who.id, 'SELECT extra_payment FROM plugin_debt_payoff.debts WHERE id = ?::uuid', loan.id))[0]).toMatchObject({ extra_payment: '0.0000' })
+    const save = await req('PUT', `/debts/${loan.id}`, who, { extraPayment: '100' })
+    expect(save.statusCode).toBe(200)
+    const plan = (await req('GET', '/plan?strategy=avalanche&extra=50&tz=UTC', who)).json() as { totalInterest: string; debtFreeDate: string }
+    expect(plan.totalInterest).toBe(m.withChange.totalInterest)
+    expect(plan.debtFreeDate).toBe(m.withChange.debtFreeDate)
+  })
+
+  it('refuses a bad put-here body, a debt that is not in the plan, another person\'s debt, and no sign-in', async () => {
+    const who = await createUser(h)
+    const rival = await createUser(h)
+    const mine = await debt(who, { name: 'Mine' })
+    const archived = await debt(who, { name: 'Old' })
+    const out = await debt(who, { name: 'Out' })
+    const theirs = await debt(rival, { name: 'Theirs' })
+    await req('PUT', `/debts/${archived.id}`, who, { archived: true })
+    await req('PUT', `/debts/${out.id}`, who, { included: false })
+
+    for (const payload of [
+      {}, { mode: 'monthly' }, { mode: 'monthly', debtId: mine.id }, { mode: 'monthly', debtId: mine.id, amount: 5 },
+      { mode: 'monthly', debtId: mine.id, amount: '0' }, { mode: 'monthly', debtId: mine.id, amount: '-5' },
+      { mode: 'monthly', debtId: 'nope', amount: '5' }, { mode: 'monthly', debtId: mine.id, amount: '5', onDate: '2099-01-15' },
+      { mode: 'once', debtId: mine.id, amount: '5' }, { mode: 'once', debtId: mine.id, amount: '5', onDate: '2099-02-30' },
+      { mode: 'sideways', debtId: mine.id, amount: '5' }, { debtId: mine.id, amount: '5' },
+      { mode: 'monthly', debtId: mine.id, amount: '5', strategy: 'chaos' }, { mode: 'monthly', debtId: mine.id, amount: '5', tz: 'Mars/Olympus' },
+      { mode: 'monthly', debtId: mine.id, amount: '5', userId: rival.id }, { mode: 'monthly', debtId: mine.id, amount: '1e3' },
+    ]) {
+      const res = await req('POST', '/plan/put-here', who, payload)
+      expect(res.statusCode, JSON.stringify(payload)).toBe(400)
+    }
+    const code = async (debtId: string) => {
+      const res = await req('POST', '/plan/put-here', who, { mode: 'monthly', debtId, amount: '5' })
+      return { status: res.statusCode, code: (res.json() as { code?: string }).code }
+    }
+    expect(await code(archived.id)).toEqual({ status: 409, code: 'debt_archived' })
+    expect(await code(out.id)).toEqual({ status: 409, code: 'debt_not_in_plan' })
+    // Another person's debt answers exactly as one that does not exist.
+    const forged = await code(theirs.id)
+    expect(forged).toEqual({ status: 404, code: 'not_found' })
+    expect(await code('00000000-0000-4000-8000-000000000000')).toEqual(forged)
+    expect(await asRole(rival.id, 'SELECT extra_payment FROM plugin_debt_payoff.debts WHERE id = ?::uuid', theirs.id)).toHaveLength(1)
+    const anon = await h.app.inject({ method: 'POST', url: `${BASE}/plan/put-here`, payload: { mode: 'monthly', debtId: mine.id, amount: '5' } })
+    expect(anon.statusCode).toBe(401)
+  })
+
   it('refuses a lump sum past the limit', async () => {
     const who = await createUser(h)
     await asPlugin(h.db, ROLE, who.id, async (trx) => {

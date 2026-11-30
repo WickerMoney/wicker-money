@@ -214,9 +214,11 @@ would not be held to them. See [Trust model](#trust-model).
 
 ### Themes (`contributes.themes`)
 
-A manifest may declare colour themes. This is **manifest only**: `parseManifest`
-validates the field and keeps it; the web app does not register or apply themes
-yet.
+A manifest may declare colour themes. `parseManifest` validates the field and keeps it. The web app
+reads it from each enabled plugin, validates every theme again with `parseManifest` (never only the
+API's copy), lists the valid ones in the account menu's theme switcher marked with the plugin's name, and
+applies one by setting its tokens as custom properties on the page. A theme that fails a minimum-contrast
+rule is still listed, flagged. There is no bundled theme plugin yet.
 
 ```ts
 contributes: {

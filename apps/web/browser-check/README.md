@@ -70,7 +70,11 @@ settings, a field error from the server, the 50-debt limit) and records each req
 `dialog` opens the dialog with the window scrolled down a 2 900 px frame and checks that the window does not move, that the
 dialog fills the window and the page stays where it was, scroll lock, Tab and Shift+Tab, Escape, a click on the backdrop,
 focus return, the theme switch, a resize and leaving with the dialog open, then the same at phone width. `a11y` runs axe on the
-host and the frame (and with the dialog open), the Tab order against the in-realm page, and the live regions. `measure` is the
+host and the frame (and with the dialog open), the Tab order against the in-realm page, and the live regions. `perdebt` drives the per-debt page: arriving from "Your debts" (focus on `<main>`, tab title, frame height, one frame document per
+visit), back and forward, a deep link, an unknown or malformed id, an archived and a deferred debt, the "Put $X here" calculator
+(monthly and one-time, a past date, a date past the limit, the `busy` button, the live region), the edit and remove dialogs from
+this page, Tab order, axe and phone width. `BROWSER_CHECK_PORT` sets the first API port (it takes the next free one up) so two runs
+can share a machine. `measure` is the
 alternating before/after as in the Forecast check; its RSS counts every Chromium on the machine, so it is only meaningful on a
 quiet one. The hostile suite's page-frame phase covers what a page that lies about `modal` can do.
 
@@ -121,6 +125,30 @@ frame height against the document at 1440, 1024 and 390 px, `a11y` runs axe (lig
 ADR 0014's three rules), and `measure` alternates the page as it shipped (`BASE_DIST_DIR`, a build of the earlier tree), the new
 page in the page and the new page in a frame for the time to the review and to the import being done, API heap, and frame
 memory. Run it from `apps/api` on a freshly migrated and seeded database, with `NODE_OPTIONS=--expose-gc`.
+
+## Themes check (`themes.ts`)
+
+`themes.ts` checks the plugin themes in the account menu's switcher (`contributes.themes`) in Chromium against the real API
+and the built web app. There is no bundled theme plugin, so it starts the API with `BUNDLED_PLUGINS` plus two **fixture**
+manifests (`pluginOptions.bundled`, as the hostile suite does) that declare themes and nothing else: four themes in one
+(light, dark, lengths only, and one that fails the contrast rule) and one in the other (same theme id as the first plugin's,
+with a `var()` token). It signs in as a fresh person, promoted to owner through the admin connection so it can disable a plugin.
+
+```
+pnpm build
+cd apps/api
+TEST_ADMIN_DATABASE_URL=... TEST_DATABASE_URL=... AXE_PATH=/path/to/axe.min.js npx tsx ../web/browser-check/themes.ts
+```
+
+It checks the list and its marking, what an applied theme writes to the page (the root's `style` holds the tokens and
+nothing else; no `<style>`, no stylesheet), that a plugin frame receives the theme, System with the OS in dark mode, a reload,
+disabling the plugin on an open page (the list loses its themes at once, the app returns to the previous Light, Dark or
+System choice; it waits 31 s for the registry's refetch interval), a hostile `GET /plugins` body (a theme with `url()` is
+refused, nothing reaches the attacker's host), the keyboard (Tab order, Enter, Space, Escape, focus ring) and a 390 px phone
+(the menu stays inside the window, buttons are at least 44 px tall). It runs axe in every state: System with the OS light and
+dark, Light, Dark and each fixture theme, at desktop and phone width. The one theme that fails the contrast rule must show
+colour-contrast findings and no other kind, and the menu must say so. `SHOTS_DIR` keeps screenshots, `BROWSER_CHECK_OUT` the report.
+Run with `NODE_ENV` unset. The test database keeps the people it registers.
 
 ## Toast check
 

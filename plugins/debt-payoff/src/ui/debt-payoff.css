@@ -121,6 +121,21 @@
 .dp-whatif__actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin-top: 4px; }
 .dp-whatif__result { margin: 12px 0 0; font-size: 14px; max-width: 78ch; overflow-wrap: anywhere; }
 
+/* The per-debt page. */
+.dp-debtbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.dp-debtbar__step { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.dp-link {
+  font: inherit; padding: 0; margin: 0; border: 0; background: none; color: var(--wm-accent);
+  text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere;
+}
+.dp-link:hover { text-decoration-thickness: 2px; }
+.dp-link:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; border-radius: 2px; }
+.dp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin: 0; }
+.dp-facts > div { min-width: 0; }
+.dp-facts dt { font-size: 12px; font-weight: 600; color: var(--wm-text-muted); }
+.dp-facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.dp-puthere { max-width: 520px; }
+
 /* The assumptions. */
 .dp-assume { margin: 0; padding-left: 18px; font-size: 13px; color: var(--wm-text); }
 .dp-assume li { margin: 0 0 6px; max-width: 78ch; }
@@ -191,7 +206,8 @@
   .dp-seg__btn { min-height: 40px; padding: 8px 16px; }
   .dp-custom__moves { margin-left: 32px; }
   .dp-custom__moves .wm-btn { min-height: 44px; }
-  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn { min-height: 44px; }
+  .dp-lump-actions .wm-btn, .dp-whatif .wm-btn, .dp-debtbar .wm-btn, .dp-schedule__more .wm-btn { min-height: 44px; }
+  .dp-link { min-height: 24px; }
   .dp-debts .wm-table td { overflow-wrap: anywhere; }
   .dp-whatif { max-width: none; }
   .dp-extra__action { padding-top: 0; }

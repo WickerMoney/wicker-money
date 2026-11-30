@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react'
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
 import { IconButton, Table, type Column } from '@wickermoney/ui-kit'
+import { rateText } from '../helpers/rateText.js'
 import type { Debt } from '../models/index.js'
 
 /** Props for {@link DebtsTable}. */
@@ -17,13 +18,10 @@ export interface DebtsTableProps {
   /** Whether a change is already being saved; the "In plan" boxes wait for it. */
   readonly busy: boolean
   readonly onEdit: (debt: Debt) => void
+  /** Opens the debt's own page. */
+  readonly onOpen: (debt: Debt) => void
   /** Switches a debt into or out of the plan. */
   readonly onToggleIncluded: (debt: Debt, included: boolean) => void
-}
-
-/** A percentage with its trailing zeros trimmed: `24.9900` is `24.99%`. */
-function rate(apr: string): string {
-  return `${apr.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}%`
 }
 
 /**
@@ -35,7 +33,7 @@ function rate(apr: string): string {
  * name, never the only one.
  */
 export const DebtsTable = memo(function DebtsTable({
-  debts, colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onToggleIncluded,
+  debts, colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded,
 }: DebtsTableProps) {
   const columns = useMemo<readonly Column<Debt>[]>(() => [
     {
@@ -49,7 +47,7 @@ export const DebtsTable = memo(function DebtsTable({
             style={{ background: d.archived || !d.included ? 'transparent' : (colors.get(d.id) ?? 'var(--wm-chart-other)') }}
           />
           <span>
-            {d.name}
+            <button type="button" className="dp-link" aria-label={`Open ${d.name}`} onClick={() => onOpen(d)}>{d.name}</button>
             {d.archived ? <span className="dp-tag">Archived</span> : null}
             {!d.archived && !d.included ? <span className="dp-tag">Not in plan</span> : null}
             {d.accountId !== null ? (
@@ -60,7 +58,7 @@ export const DebtsTable = memo(function DebtsTable({
             ) : null}
             {d.promoApr !== null && d.promoEndsOn !== null ? (
               <span className="dp-sub">
-                {rate(d.promoApr)} until {formatDate(d.promoEndsOn)}
+                {rateText(d.promoApr)} until {formatDate(d.promoEndsOn)}
                 {d.promoDeferredInterest ? ', interest charged back if not paid off' : ''}
               </span>
             ) : null}
@@ -72,7 +70,7 @@ export const DebtsTable = memo(function DebtsTable({
       ),
     },
     { key: 'balance', header: 'Balance', numeric: true, render: (d) => formatMoney(d.balance) },
-    { key: 'apr', header: 'Rate', numeric: true, render: (d) => rate(d.apr) },
+    { key: 'apr', header: 'Rate', numeric: true, render: (d) => rateText(d.apr) },
     { key: 'minimum', header: 'Minimum', numeric: true, render: (d) => formatMoney(d.minimumPayment) },
     {
       key: 'extra',
@@ -117,7 +115,7 @@ export const DebtsTable = memo(function DebtsTable({
       header: '',
       render: (d) => <IconButton icon="edit" label={`Edit ${d.name}`} onClick={() => onEdit(d)} />,
     },
-  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onToggleIncluded])
+  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded])
 
   return <Table columns={columns} rows={debts} rowKey={(d) => d.id} className="dp-debts" caption="Your debts" />
 })

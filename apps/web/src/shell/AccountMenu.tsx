@@ -2,7 +2,7 @@ import { useCallback, useId, useEffect, useRef, useState, type ComponentType } f
 import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/index.js'
 import { useEscapeKey } from '../hooks/useEscapeKey.js'
-import { THEME_PREFERENCES, useTheme, type ThemePreference } from '../theme/index.js'
+import { THEME_PREFERENCES, useTheme, type PluginTheme, type ThemePreference } from '../theme/index.js'
 import { MonitorIcon } from './icons/MonitorIcon.js'
 import { MoonIcon } from './icons/MoonIcon.js'
 import { SunIcon } from './icons/SunIcon.js'
@@ -16,7 +16,8 @@ const THEME_OPTIONS: Record<ThemePreference, { readonly label: string; readonly 
 
 /**
  * The signed-in user's entry at the foot of the sidebar: their email, opening a
- * panel with the theme choice (three icon buttons) and sign out.
+ * panel with the theme choice (three icon buttons, then any themes the enabled
+ * plugins contribute, each marked with the plugin's name) and sign out.
  *
  * A disclosure, not an ARIA menu: the trigger carries `aria-expanded` and the
  * panel holds ordinary buttons reached with Tab, so no arrow-key handling is
@@ -29,7 +30,7 @@ const THEME_OPTIONS: Record<ThemePreference, { readonly label: string; readonly 
 export function AccountMenu() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
-  const { preference, setPreference } = useTheme()
+  const { preference, setPreference, pluginThemes, activePluginTheme, setPluginTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -80,7 +81,7 @@ export function AccountMenu() {
                   <button
                     key={option}
                     type="button"
-                    aria-pressed={option === preference}
+                    aria-pressed={activePluginTheme === null && option === preference}
                     aria-label={label}
                     title={label}
                     className="account__segment"
@@ -92,6 +93,23 @@ export function AccountMenu() {
               })}
             </div>
           </div>
+          {pluginThemes.length > 0 ? (
+            <div className="account__plugin-themes" role="group" aria-label="Plugin themes">
+              <span className="account__menu-label" aria-hidden="true">Plugin themes</span>
+              <ul className="account__plugin-list">
+                {pluginThemes.map((theme) => (
+                  <li key={theme.key}>
+                    <PluginThemeButton
+                      theme={theme}
+                      pressed={activePluginTheme?.key === theme.key}
+                      onChoose={setPluginTheme}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="account__theme-note" role="status">{contrastNote(activePluginTheme)}</p>
+            </div>
+          ) : null}
           <div className="account__menu-divider" aria-hidden="true" />
           <button
             type="button"
@@ -103,5 +121,39 @@ export function AccountMenu() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** Most failing pairs the note names; the rest are counted. */
+const NOTE_PAIRS = 3
+
+/** The sentence the page shows while a theme that fails the contrast rule is in use; empty otherwise. */
+function contrastNote(theme: PluginTheme | null): string {
+  if (theme === null || theme.contrast.ok) return ''
+  const shown = theme.contrast.failures.slice(0, NOTE_PAIRS).map((f) => (
+    f.ratio === null ? `${f.pair}: could not be measured` : `${f.pair}: ${f.ratio}:1, needs ${f.needed}:1`
+  ))
+  const more = theme.contrast.failures.length - shown.length
+  return `This theme has low contrast, so some text may be hard to read. ${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}. Pick Light, Dark or System to go back.`
+}
+
+/** One plugin theme: its label, whose it is, and a flag when it fails the contrast rule. */
+function PluginThemeButton({ theme, pressed, onChoose }: {
+  readonly theme: PluginTheme
+  readonly pressed: boolean
+  readonly onChoose: (theme: PluginTheme) => void
+}) {
+  return (
+    <button
+      type="button"
+      className="account__plugin-theme"
+      aria-pressed={pressed}
+      title={`${theme.label} (plugin: ${theme.pluginName})`}
+      onClick={() => { onChoose(theme) }}
+    >
+      <span className="account__plugin-label">{theme.label}</span>
+      <span className="account__plugin-name">Plugin: {theme.pluginName}</span>
+      {theme.contrast.ok ? null : <span className="account__plugin-flag">Low contrast</span>}
+    </button>
   )
 }

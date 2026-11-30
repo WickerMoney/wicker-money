@@ -340,6 +340,14 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
           nav: { label: 'Debt payoff', section: 'main', order: 27 },
           module: './DebtPayoffPage',
         },
+        {
+          // The per-debt page, reached from "Your debts". It sits under the first page's address, with the debt's id
+          // after it (`/p/<id>/debt-payoff/debt/<debt id>`), and has no `nav`, so it is not in the sidebar: a
+          // page without `nav` is routed and titled but never listed (navEntriesFor).
+          path: 'debt-payoff/debt',
+          title: 'Debt details',
+          module: './DebtPage',
+        },
       ],
       widgets: [
         {

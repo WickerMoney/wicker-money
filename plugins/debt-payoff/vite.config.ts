@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 /**
  * The browser half, built as a Module Federation remote.
  *
- * Two exposed modules: a page and a dashboard widget. The server half and the
+ * Three exposed modules: the page, the per-debt page (its second page) and a dashboard widget. The server half and the
  * shared planner are compiled separately by tsc (`tsconfig.server.json`) and
  * are not part of this bundle, apart from the few constants and types the page
  * imports.
@@ -18,6 +18,7 @@ export default defineConfig({
       filename: 'remoteEntry.js',
       exposes: {
         './DebtPayoffPage': './src/ui/DebtPayoffPage.tsx',
+        './DebtPage': './src/ui/DebtPage.tsx',
         './DebtFreeWidget': './src/ui/DebtFreeWidget.tsx',
       },
       shared: {
