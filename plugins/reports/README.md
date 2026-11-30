@@ -163,9 +163,10 @@ State this on the docs site; it is not an amount, but it is information:
   and work; the canvas is not tainted. The saved file is about 0.2 MB, far under the host's 5 MiB limit.
 - **Save image** is a real, visible button; it calls `download({ filename, mime: 'image/png', data })` from its click
   handler (a real click or Enter is the gesture the host requires). The wait between the click and the request is kept
-  short: the PNG is drawn in the background 300 ms after you stop changing settings, so a click only hands the bytes over;
+  short: the PNG is drawn in the background (at once when the view opens, then 300 ms after you stop changing settings), so a click only hands the bytes over;
   if you click first, it draws then and waits at most 4 seconds (the host's activation lasts about 5), and otherwise says
-  to click Save again. Each save passes a fresh copy of the bytes because the host takes them.
+  to click Save again and announces "Image ready." when it is drawn (a cold canvas took about a second to encode; on a loaded
+  machine it once took longer than four). Each save passes a fresh copy of the bytes because the host takes them.
 - **The file name** is `wicker-money-<period>-share.png` ("wicker-money-october-2026-share"): the period's name and
   nothing else, never a figure or a name you hid. The host adds the extension from the checked type.
 - **Refusals, in words:** not counted as a click ("Click Save again"), one file every few seconds, too large, not a

@@ -551,10 +551,13 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
         // The Share view with its description open and a refusal showing (a second save inside the host's 5 seconds).
         await chooseView(frame, 'Share')
         await frame.locator('details summary').click()
+        await eventually(async () => (await status(frame)) === 'Image ready.', 20_000)
         await frame.getByRole('button', { name: 'Save image' }).click()
-        await sleep(1200)
+        // The first save may draw the card on the click (a cold canvas can take a second); a click while it is in flight is
+        // ignored as busy, so wait for "Saved" and then click inside the host's 5 seconds.
+        check(`a11y ${scheme} ${width}px: the first save is announced as saved (and "Image ready." does not talk over it)`, await eventually(async () => (await status(frame)).startsWith('Saved'), 10_000))
         await frame.getByRole('button', { name: 'Save image' }).click()
-        check(`a11y ${scheme} ${width}px: a refused save shows an alert in the Share view`, await eventually(async () => (await frame.getByRole('alert').count()) >= 1, 5000))
+        check(`a11y ${scheme} ${width}px: a refused save shows an alert in the Share view, and it stays the last thing announced`, await eventually(async () => (await frame.getByRole('alert').count()) >= 1 && (await status(frame)).includes('one file every few seconds'), 5000), { status: await status(frame), alerts: await frame.getByRole('alert').allTextContents(), focus: await describeFocus(o.page) })
         const shareErrs = await axeRun(frame, FRAME_EXCLUDED_RULES)
         check(`a11y ${scheme} ${width}px: axe on the Share view with the description open and an error showing: 0 violations`, shareErrs.length === 0, shareErrs)
       } finally { await o.browser.close() }
@@ -672,7 +675,7 @@ async function shareChecks(pw: typeof Playwright, base: string): Promise<void> {
 
     // The frame: the Share view, with the page's own canvas calls logged from the start.
     const frame = pageFrame(o.page)!
-    await chooseView(frame, 'Share')
+    // The canvas calls are logged from before the Share view opens, because the first card is drawn as it opens.
     await frame.evaluate(() => {
       const w = window as unknown as { __fill: string[]; __strokes: string[] }
       w.__fill = []; w.__strokes = []
@@ -682,6 +685,7 @@ async function shareChecks(pw: typeof Playwright, base: string): Promise<void> {
       proto.fillText = function (this: CanvasRenderingContext2D, text: string, ...rest: number[]) { w.__fill.push(text); return fill.call(this, text, ...(rest as [number, number])) }
       proto.strokeText = function (this: CanvasRenderingContext2D, text: string, ...rest: number[]) { w.__strokes.push(text); return stroke.call(this, text, ...(rest as [number, number])) }
     })
+    await chooseView(frame, 'Share')
     check('share: the view opens with the period in its title and one h1', (await frame.locator('.wm-surface__title').first().textContent()) === `Share ${label}` && (await frame.locator('h1').count()) === 1)
     check('share: "Image ready." is announced once the card is drawn', await eventually(async () => (await status(frame)) === 'Image ready.', 8000), await status(frame))
     await settled(frame)
