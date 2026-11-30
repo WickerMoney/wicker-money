@@ -41,7 +41,9 @@ describe('pluginRuntimeFor', () => {
       expect(pluginRuntimeFor(byId(id), true), id).toBe('isolated')
     }
     expect(byId('wickermoney.forecast').contributes.pages).toHaveLength(1)
-    expect(byId('wickermoney.debt-payoff').contributes.pages).toHaveLength(1)
+    // The page and the per-debt page; only the first is in the navigation.
+    expect(byId('wickermoney.debt-payoff').contributes.pages.map((p) => p.path)).toEqual(['debt-payoff', 'debt-payoff/debt'])
+    expect(byId('wickermoney.debt-payoff').contributes.pages.filter((p) => p.nav !== undefined)).toHaveLength(1)
     expect(byId('wickermoney.debt-payoff').contributes.widgets).toHaveLength(1)
     // One plugin id, so the page and its widget move together.
     expect(byId('wickermoney.budgets').contributes.pages).toHaveLength(1)

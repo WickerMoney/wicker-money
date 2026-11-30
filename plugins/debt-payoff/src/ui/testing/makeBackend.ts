@@ -1,4 +1,4 @@
-import { buildPayoffPlan, whatIfLumpSum, type PlanResponse, type Strategy } from '../../shared/index.js'
+import { buildPayoffPlan, whatIfLumpSum, whatIfPutHere, type PlanResponse, type Strategy } from '../../shared/index.js'
 import { DEBT_PAYOFF_API_BASE } from '../../server/constants.js'
 import type { AccountSuggestion, Debt, LumpSum, PlanSettings } from '../models/index.js'
 import { makeApi } from './makeApi.js'
@@ -93,6 +93,26 @@ export function makeBackend(
           lumpSums: state.lumpSums.map(toInput),
         },
         toInput(candidate),
+      )
+    }
+    if (strip(path) === '/plan/put-here') {
+      const b = body as Record<string, string>
+      const target = state.debts.find((d) => d.id === b['debtId'])
+      if (target === undefined) throw new Error('That debt was not found.')
+      if (target.archived) throw new Error('An archived debt is not in any plan.')
+      if (!target.included) throw new Error('That debt is left out of the plan.')
+      const options = {
+        strategy: (b['strategy'] ?? state.settings.strategy) as Strategy,
+        extraPayment: String(b['extra'] ?? state.settings.extraPayment),
+        startDate: TODAY,
+        lumpSums: state.lumpSums.map(toInput),
+      }
+      return whatIfPutHere(
+        inputs(),
+        options,
+        b['mode'] === 'once'
+          ? { kind: 'once', debtId: target.id, amount: money(b['amount']), onDate: String(b['onDate']) }
+          : { kind: 'monthly', debtId: target.id, amount: money(b['amount']) },
       )
     }
     const b = body as Record<string, string | boolean | null>

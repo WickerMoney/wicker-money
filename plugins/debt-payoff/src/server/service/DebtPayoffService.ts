@@ -1,5 +1,5 @@
 import { unitsToMoney } from '@wickermoney/plugin-sdk/money'
-import { buildPayoffPlan, STRATEGIES, whatIfLumpSum, type PlanResponse, type Strategy, type WhatIfResult } from '../../shared/index.js'
+import { buildPayoffPlan, STRATEGIES, whatIfLumpSum, whatIfPutHere, type PlanResponse, type PutHereResult, type Strategy, type WhatIfResult } from '../../shared/index.js'
 import { MAX_ACTIVE_DEBTS, MAX_LUMP_SUMS } from '../constants.js'
 import type { DebtRepositories } from '../repository/DebtRepositories.js'
 import type { DebtRow } from '../repository/DebtRow.js'
@@ -16,6 +16,7 @@ import { isConstraintError } from './isConstraintError.js'
 import type { LumpSum } from './LumpSum.js'
 import type { LumpSumFields } from './LumpSumFields.js'
 import type { PlanRequest } from './PlanRequest.js'
+import type { PutHereRequest } from './PutHereRequest.js'
 import type { Settings, SettingsChanges } from './Settings.js'
 import { todayIn } from './todayIn.js'
 import { toDebt } from './toDebt.js'
@@ -390,6 +391,54 @@ export class DebtPayoffService {
           allocations: request.candidate.allocations ?? [],
         },
       )
+    })
+  }
+
+  /**
+   * Works out what putting an amount on one debt would change, every month or
+   * once, without saving it.
+   *
+   * The plan is the one {@link getPlan} would build, and the comparison is
+   * {@link whatIfPutHere}'s over it, so the answer is what saving the same
+   * thing would give. The debt must be one the plan contains: an archived debt
+   * or one switched out of the plan has no plan to compare against.
+   *
+   * @param userId - The signed-in user.
+   * @param request - The debt, the amount and how it is paid, and optionally the strategy, extra and time zone to plan with.
+   * @returns The two scenarios, the difference and when the debt is cleared in each.
+   * @throws {DebtPayoffError} `404 not_found` if the user has no such debt (another user's included);
+   *   `409 debt_archived` or `409 debt_not_in_plan`; `400 invalid_amount` for an amount the engine cannot take.
+   */
+  putHere(userId: string, request: PutHereRequest): Promise<PutHereResult> {
+    return this.uow.run(userId, async ({ debts, lumpSums, settings }) => {
+      const owned = await debts.list(true)
+      const target = owned.find((row) => row.id === request.debtId)
+      if (target === undefined) throw DebtPayoffError.debtNotFound()
+      if (target.archived) {
+        throw new DebtPayoffError('An archived debt is not in any plan, so there is nothing to compare with.', 409, 'debt_archived')
+      }
+      if (!target.included) {
+        throw new DebtPayoffError('That debt is left out of the plan. Put it back in the plan to see what this would change.', 409, 'debt_not_in_plan')
+      }
+      const lumps = await lumpSums.list()
+      const needsSettings = request.strategy === undefined || request.extraPayment === undefined
+      const saved = needsSettings ? await this.currentSettings(settings) : undefined
+      const options = {
+        strategy: request.strategy ?? saved?.strategy ?? DEFAULT_STRATEGY,
+        extraPayment: request.extraPayment ?? saved?.extraPayment ?? NO_EXTRA,
+        startDate: todayIn(request.timezone, this.now()),
+        lumpSums: lumps.map(toLumpSumInput),
+      }
+      const inPlan = owned.filter((row) => !row.archived && row.included).map(toDebtInput)
+      try {
+        return whatIfPutHere(inPlan, options, request.mode === 'once'
+          ? { kind: 'once', debtId: request.debtId, amount: request.amount, onDate: request.onDate }
+          : { kind: 'monthly', debtId: request.debtId, amount: request.amount })
+      } catch (error) {
+        // The only input the schema cannot bound is the sum of the debt's own extra and this amount.
+        if (error instanceof RangeError) throw DebtPayoffError.field('amount', 'That amount is too large.', 'invalid_amount')
+        throw error
+      }
     })
   }
 

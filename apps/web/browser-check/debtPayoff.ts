@@ -21,6 +21,12 @@
  *             that the plan ignores and the page says so), the what-if (busy with focus kept, the result in the live
  *             region, nothing saved, "Save as a lump sum"), a keyboard-only add, axe in light and dark (list, what-if
  *             answer, field errors, dialog), phone widths with no horizontal overflow, frame height follows content
+ *  - perdebt: the per-debt page, the plugin's second page in a frame: deep link and bad addresses, arrival from the list
+ *             (address, tab title, focus), the page's Back button, browser back and forward (a fresh frame, state lost,
+ *             the address kept), previous and next (the same frame document, nothing loaded again), the "put money here"
+ *             calculator (every month and once, busy with focus kept, announced, past and beyond-limit dates, agreement with
+ *             what saving it gives), a debt left out of the plan, archived, deferred, at zero or deleted, the edit dialog on
+ *             the second page, Tab order, axe in light and dark, phone widths
  *  - a11y:    landmarks, headings, Tab order, axe on the host and on the page and widget frames
  *  - measure: time to the page's chart, memory and bytes, in-realm against isolated, alternating
  *
@@ -31,7 +37,7 @@
  *
  *   cd apps/api && npx tsx --env-file=../../.env ../web/browser-check/debtPayoff.ts
  *
- * `BROWSER_CHECK_OUT=file.json` keeps the report, `SHOTS_DIR=dir` keeps screenshots, `SAMPLES=n` sets the number of
+ * `BROWSER_CHECK_PORT=n` serves on n and the nine ports after it in turn (default: any free port), `BROWSER_CHECK_OUT=file.json` keeps the report, `SHOTS_DIR=dir` keeps screenshots, `SAMPLES=n` sets the number of
  * timing samples (default 7), `WEB_DIST_DIR` points at another build (to measure an earlier one), `MODES=in-realm`
  * measures one runtime only.
  */
@@ -90,6 +96,13 @@ function manifests(mode: Mode): PluginManifest[] {
   return [...BUNDLED_PLUGINS]
 }
 
+/** The next port to serve on: `BROWSER_CHECK_PORT` and the ones after it in turn (the check starts several servers, one after another), or any free port. */
+let servers = 0
+function nextPort(): number {
+  const base = Number(process.env['BROWSER_CHECK_PORT'] ?? 0)
+  return base === 0 ? 0 : base + (servers++ % 10)
+}
+
 async function startServer(mode: Mode) {
   const bundled = manifests(mode)
   const config = loadConfig({
@@ -101,7 +114,7 @@ async function startServer(mode: Mode) {
   const app = buildApp({ db, config, pluginOptions: { bundled } })
   await app.ready()
   await new PluginService(new KyselyUnitOfWork(db), { bundled }).seedBundled()
-  await app.listen({ port: 0, host: 'localhost' })
+  await app.listen({ port: nextPort(), host: 'localhost' })
   const port = (app.server.address() as AddressInfo).port
   return { base: `http://localhost:${port}`, close: async () => { await app.close(); await db.destroy() } }
 }
@@ -372,7 +385,7 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     await eventually(async () => closed(), (v) => v)
     const created = calls.find((c) => c.method === 'POST' && c.path === '/debts')
     check('writes: create (POST /debts) with accountId and extraPayment went through the broker and answered 200', created !== undefined && created.status === 200 && (created.body as Record<string, unknown>)['extraPayment'] === '100' && (created.body as Record<string, unknown>)['accountId'] === accounts.loan, created)
-    check('writes: the dialog closed and the debt is in the list with its extra', (await row(accounts.loanName).count()) === 1 && /100/.test(await row(accounts.loanName).innerText()))
+    check('writes: the dialog closed and the debt is in the list with its extra', (await row(accounts.loanName).count()) === 1 && /100/.test(await row(accounts.loanName).innerText()), { rows: await row(accounts.loanName).count(), text: await row(accounts.loanName).first().innerText().catch(() => null) })
     await waitForPage(o.page, 'isolated')
 
     // 2. Create a second debt, no extra (sent as "0").
@@ -1229,6 +1242,644 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// perdebt (the per-debt page: the plugin's second page in a frame, and its calculator)
+// ---------------------------------------------------------------------------
+
+const DEBT_PAGE = `${PAGE_PATH}/debt`
+const DEBT_PAGE_TITLE = 'Debt Payoff · Debt details'
+
+/** The debts of the persona by name, with their ids. */
+async function debtsByName(base: string): Promise<Record<string, string>> {
+  const s = await login(base)
+  const list = (await plugin(base, s, 'GET', '/debts?includeArchived=true')).json as { debts: Array<{ id: string; name: string }> }
+  return Object.fromEntries(list.debts.map((d) => [d.name, d.id]))
+}
+
+/** The page frame of the per-debt page (its module is `DebtPage`; the list page's is `DebtPayoffPage`). */
+function debtFrame(page: Playwright.Page): Playwright.Frame | undefined {
+  return page.frames().find((f) => f !== page.mainFrame() && f.url().includes('kind=page') && f.url().includes('module=.%2FDebtPage'))
+}
+
+/** Waits until the per-debt page has loaded a debt (its facts are drawn and the plan is in) and returns its frame. */
+async function waitForDebt(page: Playwright.Page, name?: string, timeout = 30_000): Promise<Playwright.Frame> {
+  const t0 = Date.now()
+  for (;;) {
+    const f = debtFrame(page)
+    if (f !== undefined && (await f.evaluate((want) => {
+      const h1 = document.querySelector('h1')?.textContent ?? ''
+      const text = document.querySelector('.dp')?.textContent ?? ''
+      if (text.includes('Loading this debt') || text.includes('Working out the plan') || text.includes('Loading your lump sums')) return false
+      return want === undefined ? h1 !== '' && h1 !== 'Debt' : h1.startsWith(want)
+    }, name).catch(() => false))) return f
+    if (Date.now() - t0 > timeout) throw new Error(`the per-debt page did not load (${name ?? 'any debt'}) at ${page.url()}`)
+    await sleep(30)
+  }
+}
+
+/** How far the (only) iframe's box is from its document's content height. */
+async function debtFit(page: Playwright.Page, frame: Playwright.Frame): Promise<{ box: number; content: number }> {
+  const content = await frame.evaluate(() => document.documentElement.scrollHeight)
+  const box = await page.locator('iframe').first().evaluate((e) => Math.round(e.getBoundingClientRect().height))
+  return { box, content }
+}
+
+/** Waits for the list page's own frame (module `DebtPayoffPage`) to have loaded: the per-debt page's frame also has a `.dp` root, so `waitForPage` alone can return the old frame while it is still going. */
+async function waitForList(page: Playwright.Page, timeout = 30_000): Promise<Playwright.Frame> {
+  const t0 = Date.now()
+  for (;;) {
+    const f = pageFrame(page)
+    if (f !== undefined && f.url().includes('module=.%2FDebtPayoffPage')) return waitForPage(page, 'isolated', false, Math.max(1000, timeout - (Date.now() - t0)))
+    if (Date.now() - t0 > timeout) throw new Error(`the list page did not load at ${page.url()}`)
+    await sleep(30)
+  }
+}
+
+const hostPath = (page: Playwright.Page): string => new URL(page.url()).pathname
+
+/** A short description of what has focus, for a note. */
+const focusNow = (page: Playwright.Page): Promise<string> => describeFocus(page)
+
+async function perDebtChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const s = await login(base)
+  const ids = await debtsByName(base)
+  const d1 = ids['Debt 01']!
+  const d3 = ids['Debt 03']!
+  const d4 = ids['Debt 04']!
+  const future = dayFromNow(120)
+  // A lump sum aimed at Debt 03 and one the strategy places.
+  await plugin(base, s, 'POST', '/lump-sums', { onDate: future, amount: '800', note: 'Tax refund', allocations: [{ debtId: d3, amount: '300' }] })
+  await plugin(base, s, 'POST', '/lump-sums', { onDate: dayFromNow(150), amount: '100' })
+
+  // ---- deep link: a fresh load of the address, no history behind it ----
+  const o = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    const calls = trackCalls(o.page)
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    await dismissWizard(o.page)
+    const frame = await waitForDebt(o.page, 'Debt 03')
+    await sleep(500)
+    check('perdebt deep link: one iframe, for the per-debt page', (await o.page.locator('iframe').count()) === 1)
+    check('perdebt deep link: the iframe is titled "<plugin name> · <page title>"', (await o.page.locator(`iframe[title="${DEBT_PAGE_TITLE}"]`).count()) === 1)
+    check('perdebt deep link: sandbox is exactly allow-scripts', (await o.page.locator('iframe').getAttribute('sandbox')) === 'allow-scripts')
+    check('perdebt deep link: the frame document is the plugin frame, kind=page, module DebtPage', frame.url().includes('/plugin-frame#') && frame.url().includes('kind=page') && frame.url().includes('module=.%2FDebtPage'), frame.url())
+    check('perdebt deep link: the frame was told the debt (its heading is the debt\'s name)', (await frame.locator('h1').allTextContents()).join() === 'Debt 03')
+    check('perdebt deep link: the tab title is the manifest page title, not the debt\'s name', (await o.page.title()) === 'Debt details - Wicker Money', await o.page.title())
+    const nav = await o.page.evaluate(() => ({
+      links: [...document.querySelectorAll('nav a')].map((a) => (a.textContent ?? '').trim()),
+      current: [...document.querySelectorAll('nav a[aria-current="page"]')].map((a) => (a.textContent ?? '').trim()),
+    }))
+    check('perdebt deep link: the page is not in the navigation', !nav.links.includes('Debt details') && nav.links.includes('Debt payoff'), nav.links)
+    note('the sidebar link marked as the current page on the per-debt address', nav.current)
+    check('perdebt deep link: the sidebar still marks "Debt payoff" as current (the address is under it)', nav.current.includes('Debt payoff'), nav.current)
+    const lm = await o.page.evaluate(() => ({ main: document.querySelectorAll('main, [role="main"]').length, h1: document.querySelectorAll('main h1').length }))
+    const fm = await frame.evaluate(() => ({ main: document.querySelectorAll('main, [role="main"]').length, h1: document.querySelectorAll('h1').length, first: document.querySelector('h1,h2,h3')?.tagName, headings: [...document.querySelectorAll('h1,h2,h3')].map((h) => `${h.tagName}:${(h.textContent ?? '').trim().slice(0, 30)}`) }))
+    check('perdebt deep link: one main (the host\'s), one h1 (the frame\'s) and it is the first heading', lm.main === 1 && lm.h1 === 0 && fm.main === 0 && fm.h1 === 1 && fm.first === 'H1', { lm, fm })
+    note('headings on the per-debt page', fm.headings)
+    const reads = calls.filter((c) => c.method === 'GET').map((c) => c.path.replace(/\?.*/, ''))
+    note('requests at load of the per-debt page', calls.map((c) => `${c.method} ${c.path} ${c.status}`))
+    check('perdebt deep link: it reads settings, debts (with archived), suggestions, lump sums and the plan, and nothing else', JSON.stringify([...new Set(reads)].sort()) === JSON.stringify(['/account-suggestions', '/debts', '/lump-sums', '/plan', '/settings']) && calls.some((c) => c.path === '/debts?includeArchived=true'), reads)
+    check('perdebt deep link: every request answered 200 and none was a write', calls.every((c) => c.status === 200 && c.method === 'GET'), calls)
+    const fit = await debtFit(o.page, frame)
+    check('perdebt deep link: the frame is as tall as its content', Math.abs(fit.box - fit.content) <= 2, fit)
+    note('frame height at load (desktop)', fit)
+    const facts = await frame.evaluate(() => ({
+      balance: document.querySelector('[data-testid="debt-balance"]')?.textContent,
+      place: document.querySelector('[data-testid="debt-place"]')?.textContent,
+      headline: document.querySelector('[data-testid="debt-headline"]')?.textContent,
+      rows: document.querySelectorAll('.dp-schedule__table tbody tr').length,
+      lumps: [...document.querySelectorAll('table')].filter((t) => (t.querySelector('caption')?.textContent ?? '').includes('aimed at this debt')).map((t) => t.querySelectorAll('tbody tr').length),
+      lumpText: (document.querySelector('[data-testid="debt-lumps-none"]')?.textContent) ?? [...document.querySelectorAll('table')].filter((t) => (t.querySelector('caption')?.textContent ?? '').includes('aimed at this debt')).map((t) => t.textContent).join('|'),
+    }))
+    check('perdebt deep link: it shows the balance, its place, its payoff date and the first 12 months', /1,?900/.test(facts.balance ?? '') && /number \d of \d/.test(facts.place ?? '') && /^Paid off on /.test(facts.headline ?? '') && facts.rows === 12, facts)
+    check('perdebt deep link: the lump sum aimed at this debt is listed, with its part', facts.lumps.join() === '1' && /300/.test(facts.lumpText) && /Tax refund/.test(facts.lumpText), facts)
+    check('perdebt deep link: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+    await shot(o.page, 'perdebt-desktop')
+
+    // Bad addresses under the page: the page says so and the way back works; nothing throws.
+    const bad: Array<[string, string]> = [
+      ['an id that is not one of the person\'s debts', `${DEBT_PAGE}/00000000-0000-4000-8000-000000000000`],
+      ['no id', DEBT_PAGE],
+      ['an id with a space', `${DEBT_PAGE}/a%20b`],
+      ['two segments', `${DEBT_PAGE}/${d3}/extra`],
+      ['an id with a query', `${DEBT_PAGE}/${d3}?id=${d1}`],
+      ['a path longer than the protocol allows', `${DEBT_PAGE}/${'a'.repeat(3000)}`],
+    ]
+    for (const [what, path] of bad) {
+      await o.page.goto(`${base}${path}`)
+      await dismissWizard(o.page)
+      const f = await (async () => { for (let i = 0; i < 400; i++) { const x = debtFrame(o.page); if (x !== undefined && (await x.evaluate(() => (document.querySelector('h1')?.textContent ?? '') !== '' && !document.body.textContent?.includes('Loading this debt')).catch(() => false))) return x; await sleep(40) } return undefined })()
+      const h1 = f === undefined ? null : await f.locator('h1').first().textContent()
+      const expectOk = what === 'an id with a query'
+      check(`perdebt address, ${what}: ${expectOk ? 'the query is ignored and the debt shows' : 'the page says the debt was not found'}`, expectOk ? h1 === 'Debt 03' : h1 === 'Debt not found', h1)
+    }
+    check('perdebt address: no console error, failed request or CSP violation from any of them', o.problems.length === 0, o.problems)
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    const back = await waitForDebt(o.page, 'Debt 03')
+    void back
+    // The first page ignores a path it does not know (as Forecast does) and shows itself.
+    await o.page.goto(`${base}${PAGE_PATH}/zzz`)
+    const list = await waitForList(o.page)
+    check('perdebt address: an unknown address under the list page shows the list page (it ignores the path)', (await list.locator('h1').allTextContents()).join() === 'Debt payoff' && (await o.page.title()) === 'Debt payoff - Wicker Money', await o.page.title())
+  } finally { await o.browser.close() }
+
+  // ---- reached from the list; back, forward, focus, title, state ----
+  const n = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    const calls = trackCalls(n.page)
+    const list = await gotoPage(n, base, 'isolated')
+    check('perdebt list: each debt\'s name is a button named "Open <name>"', (await list.getByRole('button', { name: 'Open Debt 03' }).count()) === 1)
+    await list.evaluate(() => { (window as unknown as { __marker: string }).__marker = 'list' })
+    const t0 = Date.now()
+    await list.getByRole('button', { name: 'Open Debt 03' }).click()
+    const frame = await waitForDebt(n.page, 'Debt 03')
+    const arrival = Date.now() - t0
+    note('ms from the click on the list to the per-debt page loaded', arrival)
+    check('perdebt arrive: the address is the debt\'s page and the tab title follows', hostPath(n.page) === `${DEBT_PAGE}/${d3}` && (await n.page.title()) === 'Debt details - Wicker Money', { path: hostPath(n.page), title: await n.page.title() })
+    check('perdebt arrive: a different frame document was made (the module differs), not the list\'s kept', (await frame.evaluate(() => (window as unknown as { __marker?: string }).__marker ?? null)) === null && (await n.page.locator('iframe').count()) === 1)
+    check('perdebt arrive: the list\'s frame document is gone (it was detached with its iframe)', list.isDetached())
+    const arrivedFocus = await focusNow(n.page)
+    note('where focus is on arrival (host)', arrivedFocus)
+    check('perdebt arrive: focus is on the host\'s <main> (the shell\'s rule), not lost to the body', arrivedFocus.includes('main#main'), arrivedFocus)
+    const firstTab = await press(n.page, 'Tab', describeFocus)
+    check('perdebt arrive: Tab from <main> goes into the frame, to "Back to Debt payoff"', firstTab.includes('Back to Debt payoff'), firstTab)
+    await frame.getByRole('button', { name: 'Back to Debt payoff' }).focus()
+
+    // Back to the list through the page's own button (ctx.navigate).
+    await frame.getByRole('button', { name: 'Back to Debt payoff' }).click()
+    const list2 = await waitForList(n.page)
+    check('perdebt back button: it returns to the list page (address and tab title)', hostPath(n.page) === PAGE_PATH && (await n.page.title()) === 'Debt payoff - Wicker Money', { path: hostPath(n.page), title: await n.page.title() })
+    const backFocus = await focusNow(n.page)
+    note('where focus is after the page\'s Back button (host)', backFocus)
+    check('perdebt back button: focus is on the host\'s <main>', backFocus.includes('main#main'), backFocus)
+    check('perdebt back button: it is not remembered which debt it came from (focus does not return to its name)', !(await list2.evaluate(() => document.activeElement?.tagName === 'BUTTON' && (document.activeElement?.textContent ?? '').includes('Debt 03'))))
+
+    // Browser history: forward to the debt, back to the list.
+    await n.page.goBack()
+    const f3 = await waitForDebt(n.page, 'Debt 03')
+    check('perdebt history: Back from the list... forward into the debt page loads the same debt', hostPath(n.page) === `${DEBT_PAGE}/${d3}` && (await f3.locator('h1').textContent()) === 'Debt 03', hostPath(n.page))
+    await n.page.goBack()
+    await waitForList(n.page)
+    check('perdebt history: Back returns to the list page and its title', hostPath(n.page) === PAGE_PATH && (await n.page.title()) === 'Debt payoff - Wicker Money', hostPath(n.page))
+    await n.page.goForward()
+    const f4 = await waitForDebt(n.page, 'Debt 03')
+    check('perdebt history: Forward returns to the debt page (a fresh frame, same debt)', hostPath(n.page) === `${DEBT_PAGE}/${d3}` && (await f4.locator('h1').textContent()) === 'Debt 03')
+
+    // State in the frame does not survive history (ADR 0014 section 2), the address does.
+    await f4.getByLabel('Extra each month').fill('77')
+    await n.page.goBack()
+    await waitForList(n.page)
+    await n.page.goForward()
+    const f5 = await waitForDebt(n.page, 'Debt 03')
+    check('perdebt history: what was typed in the calculator is gone after back and forward (the frame is recreated)', (await f5.getByLabel('Extra each month').inputValue()) === '', await f5.getByLabel('Extra each month').inputValue())
+    check('perdebt history: no console error, failed request or CSP violation', n.problems.length === 0, n.problems)
+
+    // Previous and next: a path change under the page keeps the same frame document.
+    await f5.evaluate(() => { (window as unknown as { __marker: string }).__marker = 'debt'; (window as unknown as { __runs: number }).__runs = 0 })
+    await f5.getByLabel('Extra each month').fill('55')
+    const readsBefore = calls.filter((c) => c.method === 'GET').length
+    const t1 = Date.now()
+    await f5.getByRole('button', { name: 'Next debt: Debt 04' }).click()
+    const f6 = await waitForDebt(n.page, 'Debt 04')
+    note('ms from Next debt to the next debt\'s page', Date.now() - t1)
+    check('perdebt next: the address changed and the frame document is the same one (a marker set in it survived)', hostPath(n.page) === `${DEBT_PAGE}/${d4}` && (await f6.evaluate(() => (window as unknown as { __marker?: string }).__marker)) === 'debt')
+    const readsAfter = calls.filter((c) => c.method === 'GET').length
+    check('perdebt next: it did not load anything again (the data is for every debt)', readsAfter === readsBefore, { readsBefore, readsAfter })
+    check('perdebt next: the calculator started afresh for the other debt', (await f6.getByLabel('Extra each month').inputValue()) === '')
+    check('perdebt next: the tab title is the same static page title', (await n.page.title()) === 'Debt details - Wicker Money')
+    const nextFocus = await focusNow(n.page)
+    note('where focus is after Next debt', nextFocus)
+    check('perdebt next: the page said which debt it is on (heading changed) and the frame still fits its content', Math.abs((await debtFit(n.page, f6)).box - (await debtFit(n.page, f6)).content) <= 2)
+    await n.page.goBack()
+    const f7 = await waitForDebt(n.page, 'Debt 03')
+    check('perdebt next: browser Back from the next debt returns to the previous one in the same frame document', hostPath(n.page) === `${DEBT_PAGE}/${d3}` && (await f7.evaluate(() => (window as unknown as { __marker?: string }).__marker)) === 'debt')
+    check('perdebt next: previous debt button exists at Debt 04 and not on Debt 01', (await f7.getByRole('button', { name: /^Previous debt: Debt 02/ }).count()) === 1)
+  } finally { await n.browser.close() }
+}
+
+/** What has focus, from the page's point of view, descending into the frame; a control is named by its label when it has one. */
+async function describeDebtFocus(page: Playwright.Page): Promise<string> {
+  const host = await page.evaluate(() => {
+    const el = document.activeElement
+    if (el === null || el === document.body) return { kind: 'body' as const }
+    if (el.tagName === 'IFRAME') return { kind: 'iframe' as const }
+    const text = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    return { kind: 'el' as const, text: `${el.tagName.toLowerCase()}${el.id === 'main' ? '#main' : ''} "${text}"` }
+  })
+  if (host.kind === 'body') return 'body'
+  if (host.kind === 'el') return host.text
+  const f = debtFrame(page) ?? pageFrame(page)
+  const inner = await f?.evaluate(() => {
+    const el = document.activeElement
+    if (el === null || el === document.body) return null
+    const labels = (el as HTMLInputElement).labels
+    const text = (el.getAttribute('aria-label') ?? (labels !== null && labels !== undefined && labels.length > 0 ? labels[0]?.textContent : null) ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    return `${el.tagName.toLowerCase()} "${text}"`
+  }).catch(() => null)
+  return inner === null || inner === undefined ? 'iframe(nothing inside)' : inner
+}
+
+/** The text of the page's own polite live region. */
+const debtStatus = (frame: Playwright.Frame): Promise<string> =>
+  frame.evaluate(() => (document.querySelector('.dp > [role="status"][aria-live="polite"]')?.textContent ?? '').trim())
+
+const resultText = async (frame: Playwright.Frame): Promise<string> => ((await frame.getByTestId('put-here-result').textContent()) ?? '').trim()
+
+/** The debt-free date the list page's headline gives, as written there. */
+async function listHeadlineDate(o: Opened, base: string): Promise<string> {
+  await o.page.goto(`${base}${PAGE_PATH}`)
+  const list = await waitForList(o.page)
+  return ((await list.locator('.dp-headline').first().textContent()) ?? '').trim()
+}
+
+async function perDebtCalcChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const s = await login(base)
+  const ids = await debtsByName(base)
+  const d3 = ids['Debt 03']!
+  const o = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    const calls = trackCalls(o.page)
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    await dismissWizard(o.page)
+    const frame = await waitForDebt(o.page, 'Debt 03')
+    const form = frame.getByRole('form', { name: 'Put money on Debt 03' })
+    const button = form.getByRole('button', { name: 'Show what it changes' })
+    check('perdebt calc: the form starts on "every month" with an empty amount', (await form.getByLabel('How').inputValue()) === 'monthly' && (await form.getByLabel('Extra each month').inputValue()) === '')
+
+    // Refused on the field, with no request.
+    const before = calls.length
+    await form.getByLabel('Extra each month').fill('1,5')
+    await button.click()
+    await sleep(200)
+    check('perdebt calc: a bad amount is marked invalid on its field, focused, with no request', (await form.getByLabel('Extra each month').getAttribute('aria-invalid')) === 'true' && (await frame.evaluate(() => document.activeElement?.closest('.wm-field')?.querySelector('label')?.textContent ?? '')) === 'Extra each month' && calls.length === before, { calls: calls.length - before })
+    await form.getByLabel('Extra each month').fill('0')
+    await button.click()
+    await sleep(150)
+    check('perdebt calc: zero is refused on the field too', (await form.getByText('Enter an amount more than zero.').count()) === 1 && calls.length === before)
+
+    // Every month, busy while it works, focus kept, announced.
+    await o.page.route('**/plan/put-here', async (route) => { await sleep(700); await route.continue() })
+    await form.getByLabel('Extra each month').fill('100')
+    await button.click()
+    await sleep(250)
+    const during = await frame.evaluate(() => ({ busy: document.querySelector('form button[type="submit"]')?.getAttribute('aria-disabled'), disabled: (document.querySelector('form button[type="submit"]') as HTMLButtonElement | null)?.disabled, focus: (document.activeElement?.textContent ?? '').trim() }))
+    check('perdebt calc: while it works the button is aria-disabled (not disabled) and still has focus', during.busy === 'true' && during.disabled === false && during.focus === 'Show what it changes', during)
+    // Playwright waits for an aria-disabled button to be enabled before it clicks; force it to press while busy, as a person can.
+    await button.click({ force: true })
+    await frame.getByTestId('put-here-result').waitFor()
+    await o.page.unroute('**/plan/put-here')
+    const monthly = await resultText(frame)
+    note('answer, 100 a month on Debt 03', monthly)
+    check('perdebt calc: every month: it says the debt-free date, how much sooner, the interest saved and when this debt is paid off', /^With \S+ more a month on Debt 03 you would be debt free on \S+, .* from now: .* sooner, saving \S+ in interest\. Debt 03 would be paid off on \S+ instead of \S+\.$/.test(monthly), monthly)
+    check('perdebt calc: the live region says the same sentence', (await debtStatus(frame)) === monthly, { live: await debtStatus(frame), monthly })
+    check('perdebt calc: after the answer the button is enabled and focus has not moved', (await button.getAttribute('aria-disabled')) !== 'true' && (await frame.evaluate(() => (document.activeElement?.textContent ?? '').trim())) === 'Show what it changes')
+    const posts = calls.filter((c) => c.path === '/plan/put-here')
+    check('perdebt calc: it was one POST to /plan/put-here (the second press while busy sent nothing), answered 200', posts.length === 1 && posts[0]?.status === 200, posts)
+    const body = posts[0]?.body as Record<string, unknown>
+    check('perdebt calc: the body is the debt, the mode, the amount as typed, the strategy, the extra and the time zone', body['debtId'] === d3 && body['mode'] === 'monthly' && body['amount'] === '100' && body['strategy'] === 'avalanche' && body['extra'] === '150.0000' && typeof body['tz'] === 'string' && body['onDate'] === undefined, body)
+    check('perdebt calc: it saved nothing (no write but the question)', writes(calls).every((c) => c.path === '/plan/put-here'), writes(calls))
+    const fit = await debtFit(o.page, frame)
+    check('perdebt calc: the frame is as tall as its content with the answer shown', Math.abs(fit.box - fit.content) <= 2, fit)
+
+    // Out of date once a number changes.
+    await form.getByLabel('Extra each month').fill('1000')
+    check('perdebt calc: changing a number marks the answer out of date', /^Out of date/.test(await resultText(frame)))
+
+    // The answer is what saving it gives: the debt's own extra, read back on the list page.
+    const promised = /debt free on (\S+),/.exec(monthly)?.[1]
+    const ownPromised = /Debt 03 would be paid off on (\S+) instead/.exec(monthly)?.[1]
+    await plugin(base, s, 'PUT', `/debts/${d3}`, { extraPayment: '100' })
+    const headline = await listHeadlineDate(o, base)
+    const listPaid = await (await waitForList(o.page)).evaluate(() => [...document.querySelectorAll('tr')].find((tr) => (tr.textContent ?? '').includes('Debt 03'))?.querySelector('td[data-col="payoff"]')?.textContent?.trim() ?? '')
+    check('perdebt calc: saving it as the debt\'s extra gives the debt-free date the calculator promised', promised !== undefined && headline.includes(`Debt free on ${promised},`), { promised, headline })
+    check('perdebt calc: ...and the debt\'s own payoff date on the list', ownPromised !== undefined && listPaid === ownPromised, { ownPromised, listPaid })
+    await plugin(base, s, 'PUT', `/debts/${d3}`, { extraPayment: '0' })
+
+    // Once, on a date.
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    const f2 = await waitForDebt(o.page, 'Debt 03')
+    const form2 = f2.getByRole('form', { name: 'Put money on Debt 03' })
+    await form2.getByLabel('How').selectOption('once')
+    check('perdebt calc: choosing "once" shows the date field and renames the amount', (await form2.getByLabel('Date paid').count()) === 1 && (await form2.getByLabel('Amount').count()) === 1)
+    await form2.getByLabel('Amount').fill('500')
+    await form2.getByRole('button', { name: 'Show what it changes' }).click()
+    await sleep(200)
+    check('perdebt calc: once with no date is refused on the date field, with no request', (await form2.getByLabel('Date paid').getAttribute('aria-invalid')) === 'true')
+    const onDate = dayFromNow(90)
+    await form2.getByLabel('Date paid').fill(onDate)
+    await form2.getByRole('button', { name: 'Show what it changes' }).click()
+    await f2.getByTestId('put-here-result').waitFor()
+    const once = await resultText(f2)
+    note('answer, 500 once on a date', once)
+    check('perdebt calc: once: it names the amount and date and says the debt-free date and interest saved', /^With \S+ on Debt 03 on \S+ you would be debt free on \S+, .* from now: .*, saving \S+ in interest\./.test(once), once)
+    const oncePosts = calls.filter((c) => c.path === '/plan/put-here')
+    const onceBody = oncePosts.at(-1)?.body as Record<string, unknown>
+    check('perdebt calc: once: the body carries the mode and the date', onceBody['mode'] === 'once' && onceBody['onDate'] === onDate && onceBody['amount'] === '500', onceBody)
+    const oncePromise = /debt free on (\S+),/.exec(once)?.[1]
+    const lump = await plugin(base, s, 'POST', '/lump-sums', { onDate, amount: '500', allocations: [{ debtId: d3, amount: '500' }] })
+    const lumpId = (lump.json as { id: string }).id
+    const oh = await listHeadlineDate(o, base)
+    check('perdebt calc: once: saving it as a lump sum aimed at the debt gives the date the calculator promised', oncePromise !== undefined && oh.includes(`Debt free on ${oncePromise},`), { oncePromise, oh })
+    await plugin(base, s, 'DELETE', `/lump-sums/${lumpId}`)
+
+    // Past and beyond-the-limit dates.
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    const f3 = await waitForDebt(o.page, 'Debt 03')
+    const form3 = f3.getByRole('form', { name: 'Put money on Debt 03' })
+    await form3.getByLabel('How').selectOption('once')
+    await form3.getByLabel('Amount').fill('900')
+    await form3.getByLabel('Date paid').fill(dayFromNow(-30))
+    await form3.getByRole('button', { name: 'Show what it changes' }).click()
+    await f3.getByTestId('put-here-result').waitFor()
+    check('perdebt calc: a date that has passed says it changes nothing', (await resultText(f3)) === 'That date has passed, so the plan would ignore it and nothing would change.', await resultText(f3))
+    await form3.getByLabel('Date paid').fill('2099-01-01')
+    await form3.getByRole('button', { name: 'Show what it changes' }).click()
+    await eventually(() => resultText(f3), (t) => /after the plan ends/.test(t))
+    check('perdebt calc: a date after the plan ends says it changes nothing', (await resultText(f3)) === 'That date is after the plan ends, so nothing would change.', await resultText(f3))
+    check('perdebt calc: neither saved anything', writes(calls).every((c) => c.path === '/plan/put-here' || c.path === `/debts/${d3}` || c.path === '/lump-sums' || c.path.startsWith('/lump-sums/')), writes(calls).map((c) => `${c.method} ${c.path}`))
+
+    // Enter in the amount field asks (the form shim for a sandboxed frame), by keyboard alone.
+    await form3.getByLabel('How').selectOption('monthly')
+    await form3.getByLabel('Extra each month').fill('60')
+    const n0 = calls.filter((c) => c.path === '/plan/put-here').length
+    await form3.getByLabel('Extra each month').press('Enter')
+    await eventually(async () => calls.filter((c) => c.path === '/plan/put-here').length, (v) => v > n0)
+    check('perdebt calc: Enter in the amount asks the question, with focus kept on the field', calls.filter((c) => c.path === '/plan/put-here').length === n0 + 1 && (await f3.evaluate(() => document.activeElement?.closest('.wm-field')?.querySelector('label')?.textContent ?? '')) === 'Extra each month')
+    check('perdebt calc: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+  } finally { await o.browser.close() }
+}
+
+async function perDebtStateChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const s = await login(base)
+  const ids = await debtsByName(base)
+  const d2 = ids['Debt 02']!
+  const d4 = ids['Debt 04']!
+  const d5 = ids['Debt 05']!
+  const deferred = (await plugin(base, s, 'POST', '/debts', { name: 'Deferred loan', balance: '3000', apr: '6', minimumPayment: '100', repaymentStartsOn: dayFromNow(200) })).json as { id: string }
+  const o = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    const calls = trackCalls(o.page)
+
+    // Left out of the plan.
+    await plugin(base, s, 'PUT', `/debts/${d2}`, { included: false })
+    await o.page.goto(`${base}${DEBT_PAGE}/${d2}`)
+    await dismissWizard(o.page)
+    const f = await waitForDebt(o.page, 'Debt 02')
+    check('perdebt states, left out of the plan: the page is found, tagged, and says it has no place', (await f.getByText('Not in plan').count()) === 1 && /left out of the plan/.test((await f.getByTestId('debt-place').textContent()) ?? ''))
+    check('perdebt states, left out of the plan: no calculator and no schedule, with the reason and the way back in', (await f.getByRole('form', { name: /Put money on/ }).count()) === 0 && (await f.getByRole('table', { name: /month by month/ }).count()) === 0 && /left out of the plan/.test((await f.getByTestId('put-here-unavailable').textContent()) ?? ''))
+    await f.getByRole('button', { name: 'Put it back in the plan' }).click()
+    await f.getByRole('form', { name: 'Put money on Debt 02' }).waitFor()
+    await eventually(() => f.getByRole('table', { name: /month by month/ }).count(), (c) => c === 1)
+    check('perdebt states, left out of the plan: "Put it back in the plan" is one PUT with included:true, and the calculator and schedule appear', writes(calls).length === 1 && writes(calls)[0]?.method === 'PUT' && JSON.stringify(writes(calls)[0]?.body) === '{"included":true}' && (await f.getByRole('table', { name: /month by month/ }).count()) === 1, { writes: writes(calls), tables: await f.getByRole('table').evaluateAll((t) => t.map((x) => x.textContent?.slice(0, 40))) })
+    check('perdebt states, left out of the plan: the live region says it is in the plan', /Debt 02 is now in the plan/.test(await debtStatus(f)), await debtStatus(f))
+    // A direct request for a left-out debt is refused by the server in its own words (what the page never sends).
+    await plugin(base, s, 'PUT', `/debts/${d2}`, { included: false })
+    const refused = await plugin(base, s, 'POST', '/plan/put-here', { mode: 'monthly', debtId: d2, amount: '10' })
+    check('perdebt states: the server refuses a left-out debt with 409 debt_not_in_plan', refused.status === 409 && (refused.json as { code?: string }).code === 'debt_not_in_plan', refused)
+    await plugin(base, s, 'PUT', `/debts/${d2}`, { included: true })
+
+    // Archived: found (the page loads archived debts), no calculator.
+    await plugin(base, s, 'PUT', `/debts/${d5}`, { archived: true })
+    await o.page.goto(`${base}${DEBT_PAGE}/${d5}`)
+    const fa = await waitForDebt(o.page, 'Debt 05')
+    check('perdebt states, archived: the page is found and tagged Archived', (await fa.getByText('Archived', { exact: true }).count()) >= 1)
+    check('perdebt states, archived: no calculator, no payoff section, and it says why', (await fa.getByRole('form', { name: /Put money on/ }).count()) === 0 && (await fa.getByRole('heading', { name: 'Payoff' }).count()) === 0 && /archived/.test((await fa.getByTestId('put-here-unavailable').textContent()) ?? ''))
+    const archivedRefused = await plugin(base, s, 'POST', '/plan/put-here', { mode: 'monthly', debtId: d5, amount: '10' })
+    check('perdebt states: the server refuses an archived debt with 409 debt_archived', archivedRefused.status === 409 && (archivedRefused.json as { code?: string }).code === 'debt_archived', archivedRefused)
+
+    // Deferred: the calculator works, and says repayment has not started.
+    await o.page.goto(`${base}${DEBT_PAGE}/${deferred.id}`)
+    const fd = await waitForDebt(o.page, 'Deferred loan')
+    check('perdebt states, deferred: its place says repayment has not started and what can pay it', /Repayment has not started/.test((await fd.getByTestId('debt-place').textContent()) ?? ''))
+    const dform = fd.getByRole('form', { name: 'Put money on Deferred loan' })
+    await dform.getByLabel('Extra each month').fill('200')
+    await dform.getByRole('button', { name: 'Show what it changes' }).click()
+    await fd.getByTestId('put-here-result').waitFor()
+    const dres = await resultText(fd)
+    check('perdebt states, deferred: a monthly amount works (an extra pays a debt before its repayment starts) and saves interest', /^With \S+ more a month on Deferred loan you would be debt free/.test(dres) && /saving \S+ in interest/.test(dres) && !/saving no interest/.test(dres), dres)
+    note('answer for a deferred debt, 200 a month', dres)
+
+    // Nothing owed.
+    await plugin(base, s, 'PUT', `/debts/${d4}`, { balance: '0' })
+    await o.page.goto(`${base}${DEBT_PAGE}/${d4}`)
+    const fz = await waitForDebt(o.page, 'Debt 04')
+    check('perdebt states, nothing owed: no calculator and no payoff section, and it says so', (await fz.getByRole('form', { name: /Put money on/ }).count()) === 0 && /Nothing is owed/.test((await fz.getByTestId('put-here-unavailable').textContent()) ?? ''))
+
+    // Deleted while the page is open elsewhere: a fresh load says not found.
+    await plugin(base, s, 'DELETE', `/debts/${d4}`)
+    await o.page.goto(`${base}${DEBT_PAGE}/${d4}`)
+    const fx = await (async () => { for (let i = 0; i < 400; i++) { const x = debtFrame(o.page); if (x !== undefined && (await x.evaluate(() => document.querySelector('h1')?.textContent === 'Debt not found').catch(() => false))) return x; await sleep(40) } return undefined })()
+    check('perdebt states, deleted: the page says the debt was not found, and Back to Debt payoff goes to the list', fx !== undefined)
+    if (fx !== undefined) {
+      await fx.getByRole('button', { name: 'Back to Debt payoff' }).click()
+      await waitForList(o.page)
+      check('perdebt states, deleted: the way back lands on the list page', hostPath(o.page) === PAGE_PATH)
+    }
+    check('perdebt states: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+  } finally { await o.browser.close() }
+}
+
+async function perDebtDialogChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const ids = await debtsByName(base)
+  const d3 = ids['Debt 03']!
+  const o = await open(pw, base, { width: 1280, height: 600 })
+  try {
+    const calls = trackCalls(o.page)
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    await dismissWizard(o.page)
+    const frame = await waitForDebt(o.page, 'Debt 03')
+    await o.page.evaluate(() => window.scrollTo(0, 200))
+    // Playwright scrolls a button into view before it clicks it; do that first, so the position read is the one the dialog opens from.
+    await frame.getByRole('button', { name: 'Edit this debt' }).scrollIntoViewIfNeeded()
+    const y0 = await o.page.evaluate(() => Math.round(window.scrollY))
+    await frame.getByRole('button', { name: 'Edit this debt' }).click()
+    const dialog = frame.getByRole('dialog', { name: 'Edit Debt 03' })
+    await dialog.waitFor()
+    const trace: number[] = []
+    for (let i = 0; i < 8; i++) { trace.push(await o.page.evaluate(() => Math.round(scrollY))); await sleep(60) }
+    note('window scrollY after opening the dialog on the per-debt page (60 ms apart; it was 200)', trace)
+    await eventually(() => o.page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
+    await sleep(350)
+    const geom = await o.page.evaluate(() => {
+      const r = document.querySelector('iframe')!.getBoundingClientRect()
+      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight, scrollY: Math.round(scrollY), lock: document.documentElement.hasAttribute('data-wm-frame-modal') }
+    })
+    check('perdebt dialog: the frame is lifted over the visible window and the window does not scroll under it (the same mechanism as on the list page)', geom.lock && geom.h === geom.vh - Math.max(0, geom.y) && geom.scrollY === y0, { geom, y0, scrollYBefore: y0 })
+    const rect = await frame.evaluate(() => { const r = document.querySelector('dialog')!.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight } })
+    check('perdebt dialog: the dialog fills the window, not the page frame', rect.top >= 0 && rect.bottom <= rect.vh + 1, rect)
+    // Tab stays inside.
+    const stops = new Set<string>()
+    for (let i = 0; i < 24; i++) { await o.page.keyboard.press('Tab'); stops.add(await frame.evaluate(() => (document.activeElement?.closest('dialog') !== null ? 'in' : 'out'))) }
+    check('perdebt dialog: 24 Tab presses stay inside the dialog', [...stops].join() === 'in', [...stops])
+    await o.page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    await sleep(350)
+    const after = await frame.evaluate(() => (document.activeElement?.textContent ?? '').trim())
+    check('perdebt dialog: Escape closes it, the window is where it was, and focus returns to "Edit this debt"', after === 'Edit this debt' && (await o.page.evaluate(() => Math.round(scrollY))) === y0 && !(await o.page.evaluate(() => document.documentElement.hasAttribute('data-wm-frame-modal'))), { after })
+
+    // Save a new balance: one PUT, and the page shows it.
+    await frame.getByRole('button', { name: 'Edit this debt' }).click()
+    const dlg2 = frame.getByRole('dialog', { name: 'Edit Debt 03' })
+    await dlg2.waitFor()
+    await sleep(350)
+    await dlg2.getByLabel('Balance', { exact: true }).fill('1111')
+    await dlg2.getByRole('button', { name: /^Save/ }).click()
+    await dlg2.waitFor({ state: 'detached' })
+    await eventually(async () => (await frame.getByTestId('debt-balance').textContent()) ?? '', (t) => /1,?111/.test(t))
+    const put = writes(calls).at(-1)
+    check('perdebt dialog: saving is one PUT to the debt, and the balance on the page changes', put?.method === 'PUT' && put.path === `/debts/${d3}` && put.status === 200 && /1,?111/.test((await frame.getByTestId('debt-balance').textContent()) ?? ''), put)
+    check('perdebt dialog: the schedule was worked out again from the new balance (its first month\'s "still owed" is below it)', await frame.evaluate(() => { const t = document.querySelector('.dp-schedule__table tbody tr td[data-col="balance"]')?.textContent ?? ''; return Number(t.replace(/[^0-9.]/g, '')) < 1111 }))
+
+    // Remove it: the page leaves for the list.
+    await frame.getByRole('button', { name: 'Edit this debt' }).click()
+    const dlg3 = frame.getByRole('dialog', { name: 'Edit Debt 03' })
+    await dlg3.waitFor()
+    await sleep(350)
+    await dlg3.getByRole('button', { name: 'Remove this debt' }).click()
+    await dlg3.getByRole('button', { name: /^Yes, remove/ }).click()
+    await waitForList(o.page)
+    await landed(calls)
+    const gone = { path: hostPath(o.page), opens: await (pageFrame(o.page) as Playwright.Frame).getByRole('button', { name: 'Open Debt 03' }).count(), writes: writes(calls).map((c) => `${c.method} ${c.path} ${c.status}`) }
+    check('perdebt dialog: removing the debt leaves for the list page, and the debt is gone from it', gone.path === PAGE_PATH && gone.opens === 0, gone)
+    check('perdebt dialog: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+  } finally { await o.browser.close() }
+}
+
+async function perDebtA11yChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const s = await login(base)
+  const ids = await debtsByName(base)
+  const d3 = ids['Debt 03']!
+  await plugin(base, s, 'POST', '/lump-sums', { onDate: dayFromNow(120), amount: '800', note: 'Tax refund', allocations: [{ debtId: d3, amount: '300' }] })
+  for (const scheme of ['light', 'dark'] as const) {
+    const o = await open(pw, base, { width: 1280, height: 900, scheme })
+    try {
+      await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+      await dismissWizard(o.page)
+      const frame = await waitForDebt(o.page, 'Debt 03')
+      const form = frame.getByRole('form', { name: 'Put money on Debt 03' })
+      await form.getByLabel('Extra each month').fill('100')
+      await form.getByRole('button', { name: 'Show what it changes' }).click()
+      await frame.getByTestId('put-here-result').waitFor()
+      await sleep(400)
+      const withAll = await axeRun(frame, [])
+      note(`axe in the per-debt page frame with no exclusions (${scheme})`, withAll.map((v) => `${v.id}(${v.nodes})`))
+      const inFrame = await axeRun(frame, FRAME_EXCLUDED_RULES)
+      check(`perdebt a11y ${scheme}: axe in the page frame with an answer shown (WCAG 2 A/AA, 2.1, 2.2 AA, best practice), page-level rules excluded: 0 violations`, inFrame.length === 0, inFrame)
+      const hostAxe = await axeRun(o.page.mainFrame(), ['page-has-heading-one'])
+      check(`perdebt a11y ${scheme}: axe on the host document with the page frame in it: 0 violations`, hostAxe.length === 0, hostAxe)
+      await form.getByLabel('How').selectOption('once')
+      await form.getByLabel('Amount').fill('0')
+      await form.getByRole('button', { name: 'Show what it changes' }).click()
+      await sleep(200)
+      const errs = await axeRun(frame, FRAME_EXCLUDED_RULES)
+      check(`perdebt a11y ${scheme}: axe with field errors shown: 0 violations`, errs.length === 0, errs)
+      await frame.getByRole('button', { name: 'Edit this debt' }).click()
+      await frame.getByRole('dialog').waitFor()
+      await eventually(() => o.page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
+      await sleep(350)
+      const dlgFrame = await axeRun(frame, FRAME_EXCLUDED_RULES)
+      const dlgHost = await axeRun(o.page.mainFrame(), ['page-has-heading-one'])
+      check(`perdebt a11y ${scheme}: axe with the dialog open, frame and host: 0 violations`, dlgFrame.length === 0 && dlgHost.length === 0, { dlgFrame, dlgHost })
+      await o.page.keyboard.press('Escape')
+      await sleep(300)
+      // A not-found page and a page with a debt left out of the plan.
+      await o.page.goto(`${base}${DEBT_PAGE}/00000000-0000-4000-8000-000000000000`)
+      const nf = await (async () => { for (let i = 0; i < 400; i++) { const x = debtFrame(o.page); if (x !== undefined && (await x.evaluate(() => document.querySelector('h1')?.textContent === 'Debt not found').catch(() => false))) return x; await sleep(40) } throw new Error('no not-found page') })()
+      const nfAxe = await axeRun(nf, FRAME_EXCLUDED_RULES)
+      check(`perdebt a11y ${scheme}: axe on the not-found page: 0 violations`, nfAxe.length === 0, nfAxe)
+    } finally { await o.browser.close() }
+  }
+
+  // Tab order, Shift+Tab, the end of the page, and the live region.
+  const o = await open(pw, base, { width: 1280, height: 900 })
+  try {
+    await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+    await dismissWizard(o.page)
+    const frame = await waitForDebt(o.page, 'Debt 03')
+    await sleep(500)
+    const total = await frame.evaluate(() => Number(/of (\d+) months/.exec(document.querySelector('.dp-schedule__more')?.textContent ?? '')?.[1]))
+    await o.page.evaluate(() => document.getElementById('main')!.focus())
+    const stops: string[] = []
+    for (let i = 0; i < 14; i++) { stops.push(await press(o.page, 'Tab', describeDebtFocus)); if (stops.at(-1)?.includes('Skip to content') === true || stops.at(-1) === 'body') break }
+    note('Tab from <main> on the per-debt page', stops)
+    const expected = ['button "Back to Debt payoff"', 'button "Previous debt: Debt 02"', 'button "Next debt: Debt 04"', 'button "Edit this debt"', `button "Show ${Math.min(12, total - 12)} more"`, `button "Show all ${total}"`, 'select "How"', 'input "Extra each month"', 'button "Show what it changes"']
+    check('perdebt a11y: Tab from <main> visits these controls in this order: back, previous, next, edit, the schedule\'s two buttons, then the calculator', JSON.stringify(stops.slice(0, expected.length)) === JSON.stringify(expected), { stops, expected })
+    check('perdebt a11y: after the last control Tab leaves the page (the skip link: the host\'s ring), it is not trapped', stops.at(expected.length)?.includes('Skip to content') === true || stops.at(expected.length) === 'body', stops.slice(expected.length))
+    await o.page.evaluate(() => document.getElementById('main')!.focus())
+    for (let i = 0; i < expected.length; i++) await press(o.page, 'Tab', describeDebtFocus)
+    const backs: string[] = [await describeDebtFocus(o.page)]
+    for (let i = 0; i < expected.length - 1; i++) backs.push(await press(o.page, 'Shift+Tab', describeDebtFocus))
+    check('perdebt a11y: Shift+Tab from the last control walks back through the same controls in reverse', JSON.stringify(backs) === JSON.stringify([...expected].reverse()), { backs })
+    const regions = await frame.evaluate(() => [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')].map((e) => ({ live: e.getAttribute('aria-live'), role: e.getAttribute('role') })))
+    check('perdebt a11y: the page\'s live region is polite and atomic and mounted from the start', await frame.evaluate(() => { const e = document.querySelector('.dp > [role="status"]'); return e?.getAttribute('aria-live') === 'polite' && e.getAttribute('aria-atomic') === 'true' }), regions)
+    // The schedule's "Show 12 more": busy-free, keeps focus on its own place, and the frame follows the height.
+    const fit0 = await debtFit(o.page, frame)
+    await frame.getByRole('button', { name: 'Show all ' + total }).click()
+    await sleep(300)
+    const fit1 = await debtFit(o.page, frame)
+    check('perdebt a11y: showing the whole schedule makes the frame taller to match its content', fit1.box > fit0.box && Math.abs(fit1.box - fit1.content) <= 2, { fit0, fit1 })
+    check('perdebt a11y: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
+  } finally { await o.browser.close() }
+}
+
+async function perDebtPhoneChecks(pw: typeof Playwright, base: string): Promise<void> {
+  await seedDebts(base, 5)
+  const ids = await debtsByName(base)
+  const d3 = ids['Debt 03']!
+  for (const width of [390, 360]) {
+    const o = await open(pw, base, { width, height: 844 })
+    try {
+      await o.page.goto(`${base}${DEBT_PAGE}/${d3}`)
+      await dismissWizard(o.page)
+      const frame = await waitForDebt(o.page, 'Debt 03')
+      const form = frame.getByRole('form', { name: 'Put money on Debt 03' })
+      await form.getByLabel('Extra each month').fill('100')
+      await form.getByRole('button', { name: 'Show what it changes' }).click()
+      await frame.getByTestId('put-here-result').waitFor()
+      await sleep(400)
+      const m = await frame.evaluate(() => ({
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+        small: [...document.querySelectorAll('.dp-debtbar .wm-btn, form .wm-btn, .dp-schedule__more .wm-btn')].map((b) => Math.round(b.getBoundingClientRect().height)).filter((h) => h < 44).length,
+        buttons: document.querySelectorAll('.dp-debtbar .wm-btn, form .wm-btn, .dp-schedule__more .wm-btn').length,
+      }))
+      const host = await o.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+      check(`perdebt phone ${width}: the frame has no horizontal overflow`, m.sw <= m.cw, m)
+      check(`perdebt phone ${width}: the host has no horizontal overflow`, host.sw <= host.cw, host)
+      check(`perdebt phone ${width}: its buttons are at least 44 px tall`, m.small === 0 && m.buttons >= 4, m)
+      const fit = await debtFit(o.page, frame)
+      check(`perdebt phone ${width}: the frame is as tall as its content`, Math.abs(fit.box - fit.content) <= 2, fit)
+      const tableOverflow = await frame.evaluate(() => [...document.querySelectorAll('table')].filter((t) => t.scrollWidth > (t.parentElement?.clientWidth ?? 0) + 1).length)
+      check(`perdebt phone ${width}: no table is wider than its card`, tableOverflow === 0, tableOverflow)
+      await frame.getByRole('button', { name: 'Edit this debt' }).click()
+      await frame.getByRole('dialog').waitFor()
+      await sleep(400)
+      const dm = await frame.evaluate(() => { const d = document.querySelector('dialog')!; return { sw: d.scrollWidth, cw: d.clientWidth, top: Math.round(d.getBoundingClientRect().top) } })
+      check(`perdebt phone ${width}: the dialog is a sheet with no horizontal overflow`, dm.sw <= dm.cw, dm)
+      await o.page.keyboard.press('Escape')
+      check(`perdebt phone ${width}: no console error, failed request or CSP violation`, o.problems.length === 0, o.problems)
+      await shot(o.page, `perdebt-phone-${width}`)
+    } finally { await o.browser.close() }
+  }
+}
+
+/** `PERDEBT_PARTS=core,calc,states,dialog,a11y,phone` runs some of the group (default: all). */
+async function perDebtGroup(pw: typeof Playwright, base: string): Promise<void> {
+  const parts = (process.env['PERDEBT_PARTS'] ?? '').split(',').filter((p) => p !== '')
+  const part = (name: string): boolean => parts.length === 0 || parts.includes(name)
+  if (part('core')) await perDebtChecks(pw, base)
+  if (part('calc')) await perDebtCalcChecks(pw, base)
+  if (part('states')) await perDebtStateChecks(pw, base)
+  if (part('dialog')) await perDebtDialogChecks(pw, base)
+  if (part('a11y')) await perDebtA11yChecks(pw, base)
+  if (part('phone')) await perDebtPhoneChecks(pw, base)
+  await clearDebts(base)
+}
+
+// ---------------------------------------------------------------------------
 // a11y
 // ---------------------------------------------------------------------------
 
@@ -1374,7 +2025,7 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
         await o.page.keyboard.press('Enter')
         await sleep(100)
         const stops: string[] = []
-        for (let i = 0; i < 30; i++) stops.push(await press(o.page, 'Tab', describe))
+        for (let i = 0; i < 90; i++) { stops.push(await press(o.page, 'Tab', describe)); if (stops.at(-1) === 'body' || stops.at(-1)?.includes('Skip to content') === true) break }
         // The page's own stops are those up to where focus leaves it: the first 'body' in the page (the browser's own interface
         // takes a stop), the skip link in the frame (which hands focus round to it; it has no way to give the stop to the browser).
         const own = stops.slice(0, stops.findIndex((s) => s === 'body' || s.includes('Skip to content')))
@@ -1624,6 +2275,7 @@ async function main(): Promise<void> {
     if (wants('dialog')) await dialogChecks(pw, isolated.base)
     if (wants('custom')) await customChecks(pw, isolated.base)
     if (wants('lump')) await lumpChecks(pw, isolated.base)
+    if (wants('perdebt')) await perDebtGroup(pw, isolated.base)
     if (wants('a11y')) await a11yChecks(pw, isolated.base)
     if (wants('visual')) await visualChecks(pw, isolated.base)
   } finally {

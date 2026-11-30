@@ -137,6 +137,7 @@ const PROTECTED_ROUTES: readonly string[] = [
   'PUT /api/v1/p/wickermoney.debt-payoff/settings',
   'GET /api/v1/p/wickermoney.debt-payoff/plan',
   'POST /api/v1/p/wickermoney.debt-payoff/plan/what-if',
+  'POST /api/v1/p/wickermoney.debt-payoff/plan/put-here',
   'GET /api/v1/p/wickermoney.debt-payoff/lump-sums',
   'POST /api/v1/p/wickermoney.debt-payoff/lump-sums',
   'PUT /api/v1/p/wickermoney.debt-payoff/lump-sums/:id',

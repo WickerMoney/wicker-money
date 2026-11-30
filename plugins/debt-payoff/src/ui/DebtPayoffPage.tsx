@@ -14,6 +14,7 @@ import { PayoffOrderTable } from './components/PayoffOrderTable.js'
 import { PlanNotices } from './components/PlanNotices.js'
 import { PlanTotals } from './components/PlanTotals.js'
 import { StrategyToggle } from './components/StrategyToggle.js'
+import { debtPagePath } from './helpers/DEBT_PAGE_PATH.js'
 import { EMPTY_DRAFT } from './helpers/EMPTY_DRAFT.js'
 import { EMPTY_LUMP_DRAFT } from './helpers/EMPTY_LUMP_DRAFT.js'
 import { draftFromLumpSum } from './helpers/draftFromLumpSum.js'
@@ -73,6 +74,7 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
   const { setIncluded } = payoff
   // Stable, so the memoised debt list is not redrawn when something else on the page changes.
   const toggleIncluded = useCallback((debt: Debt, included: boolean) => { void setIncluded(debt, included) }, [setIncluded])
+  const open = useCallback((debt: Debt) => ctx.navigate(debtPagePath(debt.id)), [ctx])
   const edit = useCallback((debt: Debt) => setDialog({ editing: debt, initial: draftFromDebt(debt) }), [])
   const add = (from?: AccountSuggestion) => setDialog({
     editing: null,
@@ -144,6 +146,7 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
             formatDate={formatDate}
             busy={payoff.busy}
             onEdit={edit}
+            onOpen={open}
             onToggleIncluded={toggleIncluded}
           />
         )}

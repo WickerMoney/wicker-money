@@ -421,6 +421,19 @@ describe('two users', () => {
     expect((await asToken(forAlice, 'GET', `/api/v1/p/${DEBT}/debts/${id}`)).statusCode).toBe(200)
   })
 
+  it('keeps one user’s debts out of another user’s put-here, and the plugin token answers as the user', async () => {
+    const forAlice = await mint(alice, DEBT)
+    const forBob = await mint(bob, DEBT)
+    const created = await asToken(forAlice, 'POST', `/api/v1/p/${DEBT}/debts`, {},
+      { name: 'Alice Visa', balance: '500.00', apr: '10', minimumPayment: '25.00' })
+    const id = (created.json() as { id: string }).id
+    const body = { mode: 'monthly', debtId: id, amount: '10' }
+    expect((await asToken(forAlice, 'POST', `/api/v1/p/${DEBT}/plan/put-here`, {}, body)).statusCode).toBe(200)
+    const bobs = await asToken(forBob, 'POST', `/api/v1/p/${DEBT}/plan/put-here`, {}, body)
+    expect(bobs.statusCode).toBe(404)
+    expect(bobs.json()).toMatchObject({ code: 'not_found' })
+  })
+
   it('cannot be pointed at another user by editing the subject, because the signature covers it', async () => {
     const real = await mint(alice, BUDGETS)
     const [header, , signature] = real.split('.') as [string, string, string]
