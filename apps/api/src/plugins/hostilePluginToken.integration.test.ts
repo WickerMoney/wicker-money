@@ -496,6 +496,29 @@ describe('the reports plugin\'s widened grants (five core tables, read only)', (
     }
   })
 
+  it('the debt payoff token reaches its payment-sources route and no ledger route its new read grants might suggest', async () => {
+    const token = await mintFor(owner, DEBT_PAYOFF)
+    const sources = await app.inject({ method: 'GET', url: `/api/v1/p/${DEBT_PAYOFF}/payment-sources`, headers: bearer(token) })
+    expect(sources.statusCode, sources.body).toBe(200)
+    for (const [method, url] of [
+      ['GET', '/api/v1/transactions'], ['GET', '/api/v1/categories'], ['GET', '/api/v1/recurring-items'],
+      ['POST', '/api/v1/transactions'], ['DELETE', `/api/v1/categories/${SOME_UUID}`],
+      ['POST', '/api/v1/recurring-items'], ['GET', '/api/v1/category-rules'], ['GET', '/api/v1/settings/export'],
+    ] as const) {
+      const res = await app.inject({ method, url, headers: bearer(token), payload: method === 'GET' || method === 'DELETE' ? undefined : {} })
+      expect(res.statusCode, `${method} ${url}`).toBe(403)
+      expect(['plugin_route_denied', 'grant_denied'], `${method} ${url}`).toContain(res.json().code)
+    }
+    // Nobody else's token, however it is dressed, reaches the new route.
+    for (const id of [INSIGHTS, BUDGETS, REPORTS]) {
+      const other = await mintFor(owner, id)
+      for (const headers of [bearer(other), { ...bearer(other), 'x-wickermoney-plugin': DEBT_PAYOFF }]) {
+        const res = await app.inject({ method: 'GET', url: `/api/v1/p/${DEBT_PAYOFF}/payment-sources`, headers })
+        expect([res.statusCode, res.json().code], id).toEqual([403, 'plugin_route_denied'])
+      }
+    }
+  })
+
   it('a token signed with wider claims than the manifest has cannot write the ledger or read another person\'s rows', async () => {
     const { token } = await signPluginToken(h.config, {
       sub: owner.id, email: owner.email, sid: decodeJwt(owner.accessToken)['sid'] as string,

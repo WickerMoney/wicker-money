@@ -1,6 +1,7 @@
 import { buildPayoffPlan, whatIfLumpSum, whatIfPutHere, type PlanResponse, type Strategy } from '../../shared/index.js'
 import { DEBT_PAYOFF_API_BASE } from '../../server/constants.js'
-import type { AccountSuggestion, Debt, LumpSum, PlanSettings } from '../models/index.js'
+import { shownBalance } from '../helpers/shownBalance.js'
+import type { AccountSuggestion, Debt, LumpSum, PaymentOptions, PlanSettings } from '../models/index.js'
 import { makeApi } from './makeApi.js'
 import type { MockApi } from './MockApi.js'
 
@@ -10,7 +11,11 @@ export const TODAY = '2026-10-10'
 /** An in-memory stand-in for the plugin's API, honouring the same routes and shapes. */
 export interface Backend {
   readonly api: MockApi
-  readonly state: { debts: Debt[]; settings: PlanSettings; suggestions: AccountSuggestion[]; lumpSums: LumpSum[] }
+  readonly state: {
+    debts: Debt[]; settings: PlanSettings; suggestions: AccountSuggestion[]; lumpSums: LumpSum[]
+    /** The categories and bills the source picker lists. */
+    options: PaymentOptions
+  }
   /** The requests made, as `METHOD path`. */
   readonly calls: () => string[]
 }
@@ -32,13 +37,14 @@ export function makeBackend(
     debts: [...debts],
     suggestions: [...suggestions],
     lumpSums: [...lumpSums],
+    options: { categories: [], bills: [] } as PaymentOptions,
     settings: { strategy: 'avalanche', extraPayment: '0.0000', saved: false } as PlanSettings,
   }
   const api = makeApi()
   const log: string[] = []
   const active = () => state.debts.filter((d) => !d.archived)
   const inputs = () => active().filter((d) => d.included).map((d) => ({
-    id: d.id, name: d.name, balance: d.balance, apr: d.apr, minimumPayment: d.minimumPayment,
+    id: d.id, name: d.name, balance: shownBalance(d), apr: d.apr, minimumPayment: d.minimumPayment,
     extraPayment: d.extraPayment, repaymentStartsOn: d.repaymentStartsOn, promoApr: d.promoApr,
     promoEndsOn: d.promoEndsOn, promoDeferredInterest: d.promoDeferredInterest,
     promoInterestBase: d.promoInterestBase, compounding: d.compounding,
@@ -51,6 +57,12 @@ export function makeBackend(
     const params = new URLSearchParams(query)
     if (route === '/debts') {
       return { debts: params.get('includeArchived') === 'true' ? state.debts : state.debts.filter((d) => !d.archived) }
+    }
+    if (route === '/payment-sources') return state.options
+    if (route.startsWith('/debts/')) {
+      const found = state.debts.find((d) => d.id === route.replace('/debts/', ''))
+      if (found === undefined) throw new Error('That debt was not found.')
+      return found
     }
     if (route === '/settings') return state.settings
     if (route === '/account-suggestions') return { accounts: state.suggestions }
@@ -133,6 +145,12 @@ export function makeBackend(
       promoDeferredInterest: b['promoDeferredInterest'] === true,
       promoInterestBase: (b['promoInterestBase'] ?? 'original') as Debt['promoInterestBase'],
       compounding: (b['compounding'] ?? 'monthly') as Debt['compounding'],
+      balanceAsOf: TODAY,
+      paymentSource: 'none',
+      paymentCategoryId: null,
+      paymentMerchantContains: null,
+      paymentRecurringItemId: null,
+      estimate: null,
     }
     state.debts.push(debt)
     return debt
@@ -167,7 +185,33 @@ export function makeBackend(
       return updated
     }
     const id = route.replace('/debts/', '')
-    state.debts = state.debts.map((d) => (d.id === id ? { ...d, ...(b as Partial<Debt>) } : d))
+    // As the server does: `tz` is only the day's reckoning; a balance is a Reconcile (as of today, estimate restarted);
+    // a source replaces the whole source, and any source but none has an estimate.
+    const { balance, paymentSource, ...withTz } = b as Record<string, unknown> & Partial<Debt>
+    const rest = Object.fromEntries(Object.entries(withTz).filter(([k]) => k !== 'tz' && !k.startsWith('payment')))
+    state.debts = state.debts.map((d) => {
+      if (d.id !== id) return d
+      let next: Debt = { ...d, ...(rest as Partial<Debt>) }
+      if (balance !== undefined) {
+        const set = money(balance)
+        next = { ...next, balance: set, balanceAsOf: TODAY, estimate: next.estimate === null ? null : { ...next.estimate, balanceAsOf: TODAY, estimatedBalance: set, paymentsCount: 0, paymentsTotal: '0.0000', paymentsCounted: [], warnings: [] } }
+      }
+      if (paymentSource !== undefined) {
+        const source = paymentSource as Debt['paymentSource']
+        next = {
+          ...next,
+          paymentSource: source,
+          paymentCategoryId: source === 'category' ? ((b['paymentCategoryId'] as string | undefined) ?? null) : null,
+          paymentMerchantContains: source === 'category' ? ((b['paymentMerchantContains'] as string | null | undefined) ?? null) : null,
+          paymentRecurringItemId: source === 'recurring_item' ? ((b['paymentRecurringItemId'] as string | undefined) ?? null) : null,
+          estimate: source === 'none' ? null : {
+            estimated: true, estimatedBalance: next.balance, balanceAsOf: next.balanceAsOf, interestAccrued: '0.0000',
+            paymentsTotal: '0.0000', paymentsCount: 0, paymentsCounted: [], unmatchedCount: 0, unmatchedExpected: [], warnings: [],
+          },
+        }
+      }
+      return next
+    })
     return state.debts.find((d) => d.id === id)
   })
   api.del.mockImplementation(async (path: string) => {

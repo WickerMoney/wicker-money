@@ -1,4 +1,4 @@
-import type { Compounding, PromoInterestBase } from '../../shared/index.js'
+import type { Compounding, PaymentSource, PromoInterestBase } from '../../shared/index.js'
 
 /** A debt row as the data export writes it, timestamps included. */
 export interface ExportedDebt {
@@ -18,6 +18,11 @@ export interface ExportedDebt {
   promo_deferred_interest: boolean
   promo_interest_base: PromoInterestBase
   compounding: Compounding
+  balance_as_of: string
+  payment_source: PaymentSource
+  payment_category_id: string | null
+  payment_merchant_contains: string | null
+  payment_recurring_item_id: string | null
   created_at: Date
   updated_at: Date
 }

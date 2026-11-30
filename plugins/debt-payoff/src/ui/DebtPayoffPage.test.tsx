@@ -380,7 +380,7 @@ describe('adding and editing a debt', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(backend.api.post).toHaveBeenCalledWith(expect.stringContaining('/debts'), {
       name: 'Dentist', balance: '640', apr: '9.9', minimumPayment: '40', accountId: null, included: true, extraPayment: '0',
-      repaymentStartsOn: null, promoApr: null, promoEndsOn: null, promoDeferredInterest: false, promoInterestBase: 'original', compounding: 'monthly',
+      repaymentStartsOn: null, promoApr: null, promoEndsOn: null, promoDeferredInterest: false, promoInterestBase: 'original', compounding: 'monthly', tz: 'UTC',
     })
     expect(await within(screen.getByRole('table', { name: 'Your debts' })).findByText('Dentist')).not.toBeNull()
     expect(document.querySelector('[aria-live="polite"].wm-visually-hidden')?.textContent).toBe('Dentist added. Updating the plan.')
@@ -639,7 +639,7 @@ describe('Custom order', () => {
     await user.keyboard('{Enter}')
 
     await waitFor(() => expect(names()).toEqual(['Visa', 'Store card', 'Car loan']))
-    expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/order'), { ids: ['visa', 'store', 'car'] })
+    expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/order'), { ids: ['visa', 'store', 'car'], tz: 'UTC' })
     expect(backend.api.put.mock.calls.filter((c) => String(c[0]).includes('/debts/order'))).toHaveLength(1)
     // Focus is on the moved row's button, not on the page.
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move up Store card' })))
@@ -737,7 +737,7 @@ describe('Custom order', () => {
     const { user } = await choose(backend)
     expect(names()).toEqual(['Visa', 'Car loan'])
     await user.click(screen.getByRole('button', { name: 'Move up Car loan' }))
-    await waitFor(() => expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/order'), { ids: ['car', 'visa'] }))
+    await waitFor(() => expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/order'), { ids: ['car', 'visa'], tz: 'UTC' }))
   })
 
   it('marks a debt that is skipped: out of the plan, or already at zero', async () => {

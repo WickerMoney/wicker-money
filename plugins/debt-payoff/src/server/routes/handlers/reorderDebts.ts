@@ -12,7 +12,9 @@ import { reorderDebtsBody } from '../schemas/reorderDebtsBody.js'
  * order, and first in the list). Archived debts are left as they are.
  *
  * Responds `200` with `{ debts }`, the active debts in their new order, each
- * with its `sortOrder` (0, 1, 2, ...). Responds `400` (`validation_failed`,
+ * with its `sortOrder` (0, 1, 2, ...) and, if it has a payment source, its
+ * estimate (`tz` decides what today is; default `UTC`). Order matters for which
+ * of two debts that match one payment counts it, so the estimates can change. Responds `400` (`validation_failed`,
  * `bad_body`) for a malformed body, or on the `ids` field for a list that is
  * not exactly the person's debts: `duplicate_debt` (an id twice),
  * `unknown_debt` (not one of their debts, which includes another person's) or
@@ -25,7 +27,8 @@ import { reorderDebtsBody } from '../schemas/reorderDebtsBody.js'
  * @param service - The debt payoff service.
  */
 export function registerReorderDebts({ route }: Pick<DebtPayoffRouteDeps, 'route'>, service: DebtPayoffService): void {
-  route('PUT', '/debts/order', async ({ userId, body }) => ({
-    debts: await service.reorderDebts(userId, parseBody(reorderDebtsBody, body).ids),
-  }))
+  route('PUT', '/debts/order', async ({ userId, body }) => {
+    const { ids, tz } = parseBody(reorderDebtsBody, body)
+    return { debts: await service.reorderDebts(userId, ids, tz ?? 'UTC') }
+  })
 }

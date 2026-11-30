@@ -1,5 +1,5 @@
 import { unitsToMoney } from '@wickermoney/plugin-sdk/money'
-import { buildPayoffPlan, STRATEGIES, whatIfLumpSum, whatIfPutHere, type PlanResponse, type PutHereResult, type Strategy, type WhatIfResult } from '../../shared/index.js'
+import { buildPayoffPlan, STRATEGIES, whatIfLumpSum, whatIfPutHere, type DebtInput, type EstimatedBalanceNote, type PlanResponse, type PutHereResult, type Strategy, type WhatIfResult } from '../../shared/index.js'
 import { MAX_ACTIVE_DEBTS, MAX_LUMP_SUMS } from '../constants.js'
 import type { DebtRepositories } from '../repository/DebtRepositories.js'
 import type { DebtRow } from '../repository/DebtRow.js'
@@ -8,6 +8,10 @@ import type { NewLumpSum } from '../repository/NewLumpSum.js'
 import type { AccountSuggestion } from './AccountSuggestion.js'
 import type { Clock } from './Clock.js'
 import type { Debt } from './Debt.js'
+import type { DebtEstimate } from './DebtEstimate.js'
+import { checkPaymentSource } from './checkPaymentSource.js'
+import { estimateDebts } from './estimateDebts.js'
+import type { PaymentOptions } from './PaymentOptions.js'
 import { checkLumpSum } from './checkLumpSum.js'
 import { checkTimeline } from './checkTimeline.js'
 import { DebtPayoffError } from './DebtPayoffError.js'
@@ -54,27 +58,65 @@ export class DebtPayoffService {
   ) {}
 
   /**
-   * Lists the user's debts in their own order.
+   * Lists the user's debts in their own order, each with its estimate when it has a payment source.
    *
    * @param userId - The signed-in user.
-   * @param includeArchived - Whether archived debts are listed too.
-   * @returns The debts.
+   * @param includeArchived - Whether archived debts are listed too (they have no estimate).
+   * @param timezone - The IANA zone that decides what today is, which the estimate counts up to.
+   * @returns The debts. The estimates carry counts but not the payments themselves; see {@link getDebt}.
    */
-  listDebts(userId: string, includeArchived: boolean): Promise<Debt[]> {
-    return this.uow.run(userId, async ({ debts }) => (await debts.list(includeArchived)).map(toDebt))
+  listDebts(userId: string, includeArchived: boolean, timezone: string = 'UTC'): Promise<Debt[]> {
+    return this.uow.run(userId, async ({ debts, payments }) => {
+      const rows = await debts.list(includeArchived)
+      const estimates = await estimateDebts(payments, rows.filter((row) => !row.archived), todayIn(timezone, this.now()), false)
+      return rows.map((row) => toDebt(row, estimates.get(row.id) ?? null))
+    })
   }
 
   /**
    * @param userId - The signed-in user.
    * @param id - The debt's id.
-   * @returns The debt.
+   * @param timezone - The IANA zone that decides what today is.
+   * @returns The debt, with its estimate in full (every payment counted, the occurrences nobody settled) when it has a payment source.
    * @throws {DebtPayoffError} `404 not_found` if the user has no such debt, which includes another user's.
    */
-  getDebt(userId: string, id: string): Promise<Debt> {
-    return this.uow.run(userId, async ({ debts }) => {
-      const row = await debts.find(id)
+  getDebt(userId: string, id: string, timezone: string = 'UTC'): Promise<Debt> {
+    return this.uow.run(userId, async (repos) => {
+      const row = await repos.debts.find(id)
       if (row === undefined) throw DebtPayoffError.debtNotFound()
-      return toDebt(row)
+      return this.withEstimate(repos, row, timezone)
+    })
+  }
+
+  /**
+   * What the person can choose as a payment source: their enabled expense
+   * categories and their recurring bills, each with the debts that already use it.
+   *
+   * @param userId - The signed-in user.
+   * @returns The categories (by name, a child after its parent) and the bills (by name).
+   */
+  paymentOptions(userId: string): Promise<PaymentOptions> {
+    return this.uow.run(userId, async ({ debts, payments }) => {
+      const active = (await debts.list(false)).filter((row) => row.payment_source !== 'none')
+      const users = (pick: (row: DebtRow) => string | null): Map<string, Array<{ debtId: string; name: string }>> => {
+        const map = new Map<string, Array<{ debtId: string; name: string }>>()
+        for (const row of active) {
+          const id = pick(row)
+          if (id !== null) map.set(id, [...(map.get(id) ?? []), { debtId: row.id, name: row.name }])
+        }
+        return map
+      }
+      const byCategory = users((row) => (row.payment_source === 'category' ? row.payment_category_id : null))
+      const byBill = users((row) => (row.payment_source === 'recurring_item' ? row.payment_recurring_item_id : null))
+      return {
+        categories: (await payments.listCategories()).map((c) => ({
+          id: c.id, name: c.name, parentName: c.parent_name, usedBy: byCategory.get(c.id) ?? [],
+        })),
+        bills: (await payments.listBills()).map((b) => ({
+          id: b.id, name: b.name, frequency: b.frequency, amount: b.amount, categoryName: b.category_name,
+          endDate: b.end_date, usedBy: byBill.get(b.id) ?? [],
+        })),
+      }
     })
   }
 
@@ -83,12 +125,14 @@ export class DebtPayoffService {
    *
    * @param userId - The signed-in user.
    * @param input - The debt. Amounts are validated decimal strings.
+   * @param timezone - The IANA zone that decides what today is: the date the balance is true as of.
    * @returns The debt as saved.
    * @throws {DebtPayoffError} `400 bad_account` if `accountId` is not one of
-   *   the user's loan or credit card accounts, `409 account_already_linked` if
+   *   the user's loan or credit card accounts, `400` on a payment source field
+   *   (see {@link checkPaymentSource}), `409 account_already_linked` if
    *   another active debt already tracks it, `409 too_many_debts` at the limit.
    */
-  createDebt(userId: string, input: NewDebtInput): Promise<Debt> {
+  createDebt(userId: string, input: NewDebtInput, timezone: string = 'UTC'): Promise<Debt> {
     return this.uow.run(userId, async (repos) => {
       const archived = input.archived ?? false
       if (!archived) await this.requireRoom(repos)
@@ -103,6 +147,12 @@ export class DebtPayoffService {
         compounding: input.compounding ?? 'monthly',
       } as const
       checkTimeline(timeline)
+      const source = await checkPaymentSource(repos.payments, {
+        paymentSource: input.paymentSource ?? 'none',
+        paymentCategoryId: input.paymentCategoryId ?? null,
+        paymentMerchantContains: input.paymentMerchantContains ?? null,
+        paymentRecurringItemId: input.paymentRecurringItemId ?? null,
+      })
 
       const row = await this.linking(() =>
         repos.debts.insert({
@@ -116,23 +166,32 @@ export class DebtPayoffService {
           included: input.included ?? true,
           extraPayment: input.extraPayment ?? NO_EXTRA,
           ...timeline,
+          ...source,
+          balanceAsOf: todayIn(timezone, this.now()),
         }),
       )
       if (row === undefined) throw new DebtPayoffError('The debt could not be saved.', 500, 'not_saved')
-      return toDebt(row)
+      return this.withEstimate(repos, row, timezone)
     })
   }
 
   /**
    * Changes a debt. Fields not sent keep their value; `accountId: null` removes the link.
    *
+   * **Sending `balance` is Reconcile.** It writes the balance and sets the date
+   * it is true as of to the person's today, which is the anchor the estimate
+   * counts forward from, so the estimate restarts from what the person just
+   * said. A change that leaves `balance` out keeps the balance and its date.
+   * `paymentSource` replaces the whole source, with the fields it needs.
+   *
    * @param userId - The signed-in user.
    * @param id - The debt's id.
    * @param changes - What to change.
+   * @param timezone - The IANA zone that decides what today is, for a Reconcile.
    * @returns The debt as saved.
-   * @throws {DebtPayoffError} `404 not_found`, and as {@link createDebt} for the account and the limit (the limit applies when un-archiving).
+   * @throws {DebtPayoffError} `404 not_found`, and as {@link createDebt} for the account, the payment source and the limit (the limit applies when un-archiving).
    */
-  updateDebt(userId: string, id: string, changes: DebtChanges): Promise<Debt> {
+  updateDebt(userId: string, id: string, changes: DebtChanges, timezone: string = 'UTC'): Promise<Debt> {
     return this.uow.run(userId, async (repos) => {
       const current = await repos.debts.findForUpdate(id)
       if (current === undefined) throw DebtPayoffError.debtNotFound()
@@ -152,6 +211,17 @@ export class DebtPayoffService {
         compounding: changes.compounding ?? current.compounding,
       } as const
       checkTimeline(timeline)
+      const source = changes.paymentSource === undefined
+        ? {
+            paymentSource: current.payment_source, paymentCategoryId: current.payment_category_id,
+            paymentMerchantContains: current.payment_merchant_contains, paymentRecurringItemId: current.payment_recurring_item_id,
+          }
+        : await checkPaymentSource(repos.payments, {
+            paymentSource: changes.paymentSource,
+            paymentCategoryId: changes.paymentCategoryId ?? null,
+            paymentMerchantContains: changes.paymentMerchantContains ?? null,
+            paymentRecurringItemId: changes.paymentRecurringItemId ?? null,
+          })
 
       const row = await this.linking(() =>
         repos.debts.replace(id, {
@@ -165,10 +235,12 @@ export class DebtPayoffService {
           included: changes.included ?? current.included,
           extraPayment: changes.extraPayment ?? current.extra_payment,
           ...timeline,
+          ...source,
+          balanceAsOf: changes.balance === undefined ? current.balance_as_of : todayIn(timezone, this.now()),
         }),
       )
       if (row === undefined) throw DebtPayoffError.debtNotFound()
-      return toDebt(row)
+      return this.withEstimate(repos, row, timezone)
     })
   }
 
@@ -184,12 +256,13 @@ export class DebtPayoffService {
    *
    * @param userId - The signed-in user.
    * @param ids - The debts' ids, first in line first.
-   * @returns The user's debts that are not archived, in their new order.
+   * @param timezone - The IANA zone that decides what today is, for the estimates in the answer.
+   * @returns The user's debts that are not archived, in their new order, with their estimates.
    * @throws {DebtPayoffError} `400` on the `ids` field: `duplicate_debt`,
    *   `unknown_debt` or `missing_debt`.
    */
-  reorderDebts(userId: string, ids: readonly string[]): Promise<Debt[]> {
-    return this.uow.run(userId, async ({ debts }) => {
+  reorderDebts(userId: string, ids: readonly string[], timezone: string = 'UTC'): Promise<Debt[]> {
+    return this.uow.run(userId, async ({ debts, payments }) => {
       const mine = await debts.list(false)
       const known = new Set(mine.map((row) => row.id))
       const seen = new Set<string>()
@@ -201,7 +274,9 @@ export class DebtPayoffService {
       if (seen.size !== known.size) throw DebtPayoffError.field('ids', 'Send every debt that is not archived.', 'missing_debt')
 
       if (ids.length > 0) await debts.reorder(ids)
-      return (await debts.list(false)).map(toDebt)
+      const rows = await debts.list(false)
+      const estimates = await estimateDebts(payments, rows, todayIn(timezone, this.now()), false)
+      return rows.map((row) => toDebt(row, estimates.get(row.id) ?? null))
     })
   }
 
@@ -326,32 +401,49 @@ export class DebtPayoffService {
    * are applied on their dates; a past-dated one is ignored and reported in
    * the plan's `lumpSums`, which is absent when the person has none.
    *
-   * Three reads at most, in one transaction, however many debts and lump sums
-   * there are: the debts, the lump sums with their allocations, and the saved
-   * settings only when the request leaves out the strategy or the extra.
+   * A debt with a payment source starts from its estimated balance (see
+   * {@link estimateDebts}), and the plan lists those in `estimatedBalances`;
+   * every other debt starts from its stored balance, so a person with no
+   * payment source gets the plan they always got, byte for byte.
+   *
+   * Three reads at most for such a person, in one transaction, however many
+   * debts and lump sums there are: the debts, the lump sums with their
+   * allocations, and the saved settings only when the request leaves out the
+   * strategy or the extra. A payment source adds at most four more, however
+   * many debts have one.
    *
    * @param userId - The signed-in user.
    * @param request - What the plan is asked for; anything left out comes from the saved settings.
    * @returns The plan, dated from today in the request's time zone.
    */
   getPlan(userId: string, request: PlanRequest): Promise<PlanResponse> {
-    return this.uow.run(userId, async ({ debts, lumpSums, settings }) => {
+    return this.uow.run(userId, async ({ debts, lumpSums, settings, payments }) => {
       const rows = await debts.list(false)
+      const today = todayIn(request.timezone, this.now())
+      const estimates = await estimateDebts(payments, rows, today, false)
       const lumps = await lumpSums.list()
       const needsSettings = request.strategy === undefined || request.extraPayment === undefined
       const saved = needsSettings ? await this.currentSettings(settings) : undefined
+      const included = rows.filter((row) => row.included)
       const plan = buildPayoffPlan(
-        rows.filter((row) => row.included).map(toDebtInput),
+        included.map((row) => toDebtInput(row, estimates.get(row.id))),
         {
           strategy: request.strategy ?? saved?.strategy ?? DEFAULT_STRATEGY,
           extraPayment: request.extraPayment ?? saved?.extraPayment ?? NO_EXTRA,
-          startDate: todayIn(request.timezone, this.now()),
+          startDate: today,
           ...(lumps.length === 0 ? {} : { lumpSums: lumps.map(toLumpSumInput) }),
         },
       )
+      const notes: EstimatedBalanceNote[] = included.flatMap((row) => {
+        const estimate = estimates.get(row.id)
+        return estimate?.estimated === true
+          ? [{ debtId: row.id, storedBalance: row.balance, estimatedBalance: estimate.estimatedBalance, balanceAsOf: estimate.balanceAsOf }]
+          : []
+      })
       return {
         ...plan,
         excludedDebts: rows.filter((row) => !row.included).map((row) => ({ id: row.id, name: row.name })),
+        ...(notes.length === 0 ? {} : { estimatedBalances: notes }),
       }
     })
   }
@@ -370,18 +462,20 @@ export class DebtPayoffService {
    * @throws {DebtPayoffError} `400` on `allocations` (see {@link checkLumpSum}).
    */
   whatIf(userId: string, request: WhatIfRequest): Promise<WhatIfResult> {
-    return this.uow.run(userId, async ({ debts, lumpSums, settings }) => {
+    return this.uow.run(userId, async ({ debts, lumpSums, settings, payments }) => {
       const owned = await debts.list(true)
       checkLumpSum(request.candidate, new Set(owned.map((row) => row.id)))
+      const today = todayIn(request.timezone, this.now())
+      const estimates = await estimateDebts(payments, owned.filter((row) => !row.archived), today, false)
       const lumps = await lumpSums.list()
       const needsSettings = request.strategy === undefined || request.extraPayment === undefined
       const saved = needsSettings ? await this.currentSettings(settings) : undefined
       return whatIfLumpSum(
-        owned.filter((row) => !row.archived && row.included).map(toDebtInput),
+        owned.filter((row) => !row.archived && row.included).map((row) => toDebtInput(row, estimates.get(row.id))),
         {
           strategy: request.strategy ?? saved?.strategy ?? DEFAULT_STRATEGY,
           extraPayment: request.extraPayment ?? saved?.extraPayment ?? NO_EXTRA,
-          startDate: todayIn(request.timezone, this.now()),
+          startDate: today,
           lumpSums: lumps.map(toLumpSumInput),
         },
         {
@@ -410,7 +504,7 @@ export class DebtPayoffService {
    *   `409 debt_archived` or `409 debt_not_in_plan`; `400 invalid_amount` for an amount the engine cannot take.
    */
   putHere(userId: string, request: PutHereRequest): Promise<PutHereResult> {
-    return this.uow.run(userId, async ({ debts, lumpSums, settings }) => {
+    return this.uow.run(userId, async ({ debts, lumpSums, settings, payments }) => {
       const owned = await debts.list(true)
       const target = owned.find((row) => row.id === request.debtId)
       if (target === undefined) throw DebtPayoffError.debtNotFound()
@@ -420,16 +514,18 @@ export class DebtPayoffService {
       if (!target.included) {
         throw new DebtPayoffError('That debt is left out of the plan. Put it back in the plan to see what this would change.', 409, 'debt_not_in_plan')
       }
+      const today = todayIn(request.timezone, this.now())
+      const estimates = await estimateDebts(payments, owned.filter((row) => !row.archived), today, false)
       const lumps = await lumpSums.list()
       const needsSettings = request.strategy === undefined || request.extraPayment === undefined
       const saved = needsSettings ? await this.currentSettings(settings) : undefined
       const options = {
         strategy: request.strategy ?? saved?.strategy ?? DEFAULT_STRATEGY,
         extraPayment: request.extraPayment ?? saved?.extraPayment ?? NO_EXTRA,
-        startDate: todayIn(request.timezone, this.now()),
+        startDate: today,
         lumpSums: lumps.map(toLumpSumInput),
       }
-      const inPlan = owned.filter((row) => !row.archived && row.included).map(toDebtInput)
+      const inPlan = owned.filter((row) => !row.archived && row.included).map((row) => toDebtInput(row, estimates.get(row.id)))
       try {
         return whatIfPutHere(inPlan, options, request.mode === 'once'
           ? { kind: 'once', debtId: request.debtId, amount: request.amount, onDate: request.onDate }
@@ -454,6 +550,18 @@ export class DebtPayoffService {
         id: a.id, name: a.name, accountType: a.account_type, debtId: a.debt_id,
       })),
     )
+  }
+
+  /**
+   * A debt with its estimate in full. The overlap between debts is decided
+   * across every active debt, so the others are read too; an archived debt has
+   * no estimate and reads nothing more.
+   */
+  private async withEstimate(repos: DebtRepositories, row: DebtRow, timezone: string): Promise<Debt> {
+    if (row.archived) return toDebt(row)
+    const active = await repos.debts.list(false)
+    const estimates = await estimateDebts(repos.payments, active, todayIn(timezone, this.now()), true)
+    return toDebt(row, estimates.get(row.id) ?? null)
   }
 
   /** The saved settings, or the defaults. */
@@ -527,12 +635,15 @@ function asStrategy(value: string): Strategy {
   return found
 }
 
-/** A debt row as the strategy engine's input. */
-function toDebtInput(row: DebtRow) {
+/**
+ * A debt row as the strategy engine's input. A debt with an estimate starts
+ * from it; every other debt starts from its stored balance.
+ */
+function toDebtInput(row: DebtRow, estimate?: DebtEstimate): DebtInput {
   return {
     id: row.id,
     name: row.name,
-    balance: row.balance,
+    balance: estimate?.estimated === true ? estimate.estimatedBalance : row.balance,
     apr: row.apr,
     minimumPayment: row.minimum_payment,
     extraPayment: row.extra_payment,

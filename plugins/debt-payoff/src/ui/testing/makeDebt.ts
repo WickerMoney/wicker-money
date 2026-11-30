@@ -1,4 +1,4 @@
-import type { Debt } from '../models/index.js'
+import type { Debt, DebtEstimate } from '../models/index.js'
 
 let counter = 0
 
@@ -22,6 +22,30 @@ export function makeDebt(over: Partial<Debt> = {}): Debt {
     promoDeferredInterest: false,
     promoInterestBase: 'original',
     compounding: 'monthly',
+    balanceAsOf: '2026-10-10',
+    paymentSource: 'none',
+    paymentCategoryId: null,
+    paymentMerchantContains: null,
+    paymentRecurringItemId: null,
+    estimate: null,
+    ...over,
+  }
+}
+
+/** An estimate for a debt, for a test; the total is whatever the test says it is (there is no arithmetic here). */
+export function makeEstimate(over: Partial<DebtEstimate> = {}): DebtEstimate {
+  const payments = over.paymentsCounted ?? []
+  return {
+    estimated: true,
+    estimatedBalance: '800.0000',
+    balanceAsOf: '2026-10-01',
+    interestAccrued: '0.0000',
+    paymentsTotal: '0.0000',
+    paymentsCount: payments.length,
+    paymentsCounted: payments,
+    unmatchedCount: 0,
+    unmatchedExpected: [],
+    warnings: [],
     ...over,
   }
 }

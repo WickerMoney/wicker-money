@@ -1,4 +1,4 @@
-import type { Compounding, PromoInterestBase } from '../../shared/index.js'
+import type { Compounding, PaymentSource, PromoInterestBase } from '../../shared/index.js'
 
 /** What a debt is created with. Amounts are already validated, normalised decimal strings. */
 export interface NewDebtInput {
@@ -25,6 +25,11 @@ export interface NewDebtInput {
   readonly promoInterestBase?: PromoInterestBase
   /** Defaults to `'monthly'`. */
   readonly compounding?: Compounding
+  /** Where payments come from; defaults to `'none'`. The fields a source needs are sent with it. */
+  readonly paymentSource?: PaymentSource
+  readonly paymentCategoryId?: string | null
+  readonly paymentMerchantContains?: string | null
+  readonly paymentRecurringItemId?: string | null
 }
 
 /** The fields of a debt that can be changed; any not sent keep their value. */
@@ -44,4 +49,13 @@ export interface DebtChanges {
   readonly promoDeferredInterest?: boolean
   readonly promoInterestBase?: PromoInterestBase
   readonly compounding?: Compounding
+  /**
+   * Replaces the whole payment source when sent, with the fields the source
+   * needs; left out, the source is kept. Sending the fields without it is
+   * refused by the route.
+   */
+  readonly paymentSource?: PaymentSource
+  readonly paymentCategoryId?: string | null
+  readonly paymentMerchantContains?: string | null
+  readonly paymentRecurringItemId?: string | null
 }

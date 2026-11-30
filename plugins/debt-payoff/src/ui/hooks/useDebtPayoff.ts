@@ -2,21 +2,30 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PluginContext } from '@wickermoney/plugin-sdk/runtime'
 import { NO_FORM_ERRORS, formErrorsFrom, hasFormErrors, type FormErrors } from '@wickermoney/ui-kit'
 import { DEBT_PAYOFF_API_BASE } from '../../server/constants.js'
+import { editableMoney } from '@wickermoney/plugin-sdk/money'
 import type { PlanResponse, Strategy, WhatIfResult } from '../../shared/index.js'
 import { STRATEGY_INFO } from '../helpers/STRATEGY_INFO.js'
 import { checkDraft } from '../helpers/checkDraft.js'
 import { colorFor } from '../helpers/colorFor.js'
 import { draftBody } from '../helpers/draftBody.js'
+import { shownBalance } from '../helpers/shownBalance.js'
+import { sourceBody } from '../helpers/sourceDraft.js'
 import { checkLumpSumDraft, partField } from '../helpers/checkLumpSumDraft.js'
 import { lumpSumBody, whatIfBody } from '../helpers/lumpSumBody.js'
 import { whatIfSentence } from '../helpers/whatIfSentence.js'
 import { moneyProblem } from '../helpers/moneyProblem.js'
 import type {
   AccountSuggestion, AccountSuggestionsResponse, Debt, DebtDraft, DebtsResponse, LumpSum, LumpSumDraft, LumpSumsResponse,
-  PlanSettings,
+  PaymentSourceDraft, PlanSettings,
 } from '../models/index.js'
 
 const DEBT_FIELDS = ['name', 'balance', 'apr', 'minimumPayment', 'accountId', 'archived', 'included', 'extraPayment'] as const
+/** Where a server problem on a payment source goes in the picker. */
+const PICKER_FIELDS: Readonly<Record<string, string | undefined>> = {
+  paymentCategoryId: 'categoryId',
+  paymentRecurringItemId: 'billId',
+  paymentMerchantContains: 'merchant',
+}
 const LUMP_FIELDS = ['onDate', 'amount', 'note'] as const
 const SETTINGS_FIELDS = ['extraPayment', 'strategy'] as const
 
@@ -59,6 +68,18 @@ export interface DebtPayoff {
   readonly saveDebt: (id: string | null, draft: DebtDraft) => Promise<FormErrors>
   /** Removes a debt for good. Resolves to whether it went. */
   readonly removeDebt: (debt: Debt) => Promise<boolean>
+  /**
+   * Reconciles a debt: sets its balance to what the statement says, as of today, and counts payments from today on.
+   *
+   * @returns The problem to show on the field, or no errors once saved.
+   */
+  readonly reconcile: (debt: Debt, balance: string) => Promise<FormErrors>
+  /**
+   * Saves where a debt's payments are counted from (or that they are not).
+   *
+   * @returns The problems by picker field, or no errors once saved.
+   */
+  readonly saveSource: (debt: Debt, draft: PaymentSourceDraft) => Promise<FormErrors>
   /** Switches a debt into or out of the plan, saved at once. */
   readonly setIncluded: (debt: Debt, included: boolean) => Promise<void>
   /**
@@ -132,7 +153,8 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    const query = showArchived ? '?includeArchived=true' : ''
+    // The person's time zone decides what "today" is, which the estimate counts up to.
+    const query = `?${showArchived ? 'includeArchived=true&' : ''}tz=${encodeURIComponent(timezone)}`
     api.get<DebtsResponse>(`${DEBT_PAYOFF_API_BASE}/debts${query}`, { signal })
       .then((r) => { if (!signal.aborted) { setDebts(r.debts); setMessage(null) } })
       .catch((e: unknown) => {
@@ -145,7 +167,7 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
       // Suggestions are a convenience; the page works without them.
       .catch(() => { if (!signal.aborted) setSuggestions([]) })
     return () => controller.abort()
-  }, [api, showArchived, version])
+  }, [api, showArchived, timezone, version])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -225,7 +247,11 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
     if (problems.form !== null || Object.keys(problems.fields).length > 0) return problems
     setBusy(true)
     try {
-      const body = draftBody(draft, id !== null)
+      // A balance the person did not touch is not sent: sending one is a Reconcile, which would restart the count
+      // from today and drop the payments since the last one.
+      const current = id === null ? undefined : debts?.find((d) => d.id === id)
+      const balanceTouched = current === undefined || draft.balance.trim() !== editableMoney(shownBalance(current))
+      const body = { ...draftBody(draft, id !== null, balanceTouched), tz: timezone }
       if (id === null) await api.post<Debt>(`${DEBT_PAYOFF_API_BASE}/debts`, body)
       else await api.put<Debt>(`${DEBT_PAYOFF_API_BASE}/debts/${id}`, body)
       setVersion((v) => v + 1)
@@ -237,7 +263,47 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
     } finally {
       setBusy(false)
     }
-  }, [api])
+  }, [api, debts, timezone])
+
+  const reconcile = useCallback(async (debt: Debt, balance: string): Promise<FormErrors> => {
+    const problem = moneyProblem(balance)
+    if (problem !== null) return { fields: { balance: problem }, form: null }
+    setBusy(true)
+    try {
+      const saved = await api.put<Debt>(`${DEBT_PAYOFF_API_BASE}/debts/${debt.id}`, { balance: balance.trim(), tz: timezone })
+      setVersion((v) => v + 1)
+      setMessage(null)
+      setStatus(`${debt.name} reconciled: ${ctx.formatMoney(saved.balance)} as of ${ctx.formatDate(saved.balanceAsOf)}. Updating the plan.`)
+      return NO_FORM_ERRORS
+    } catch (e: unknown) {
+      return formErrorsFrom(e, (path) => (path === 'balance' ? 'balance' : undefined), 'Could not reconcile that balance.')
+    } finally {
+      setBusy(false)
+    }
+  }, [api, ctx, timezone])
+
+  const saveSource = useCallback(async (debt: Debt, draft: PaymentSourceDraft): Promise<FormErrors> => {
+    setBusy(true)
+    try {
+      const saved = await api.put<Debt>(`${DEBT_PAYOFF_API_BASE}/debts/${debt.id}`, { ...sourceBody(draft), tz: timezone })
+      setVersion((v) => v + 1)
+      setMessage(null)
+      setStatus(
+        saved.paymentSource === 'none'
+          ? `${debt.name} no longer counts payments. Its balance is the one you set. Updating the plan.`
+          : `${debt.name} now counts payments from ${saved.paymentSource === 'category' ? 'a category' : 'a recurring bill'}. Updating the plan.`,
+      )
+      return NO_FORM_ERRORS
+    } catch (e: unknown) {
+      return formErrorsFrom(
+        e,
+        (path) => (PICKER_FIELDS[path]),
+        'Could not save that payment source.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }, [api, timezone])
 
   const setIncluded = useCallback(async (debt: Debt, included: boolean): Promise<void> => {
     setBusy(true)
@@ -261,7 +327,7 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
     ;[ids[from], ids[to]] = [ids[to] as string, ids[from] as string]
     setBusy(true)
     try {
-      const saved = await api.put<DebtsResponse>(`${DEBT_PAYOFF_API_BASE}/debts/order`, { ids })
+      const saved = await api.put<DebtsResponse>(`${DEBT_PAYOFF_API_BASE}/debts/order`, { ids, tz: timezone })
       // Show the saved order at once; the read that follows settles anything else (archived debts' places, the plan).
       setDebts((current) => current === null ? current : [...saved.debts, ...current.filter((d) => d.archived)])
       setVersion((v) => v + 1)
@@ -276,7 +342,7 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
     } finally {
       setBusy(false)
     }
-  }, [api, debts])
+  }, [api, debts, timezone])
 
   const removeDebt = useCallback(async (debt: Debt): Promise<boolean> => {
     setBusy(true)
@@ -372,7 +438,7 @@ export function useDebtPayoff(ctx: PluginContext, options: { readonly includeArc
 
   return {
     debts, colors, settings, plan, planLoading, suggestions, showArchived, setShowArchived,
-    message, status, busy, chooseStrategy, applyExtra, saveDebt, removeDebt, setIncluded, moveDebt,
+    message, status, busy, chooseStrategy, applyExtra, saveDebt, removeDebt, setIncluded, moveDebt, reconcile, saveSource,
     lumpSums, saveLumpSum, removeLumpSum, previewLumpSum,
   }
 }

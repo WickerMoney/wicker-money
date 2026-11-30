@@ -16,6 +16,8 @@ const row = (d: StoredDebt): DebtRow => ({
   included: d.included, extra_payment: d.extra_payment,
   repayment_starts_on: d.repayment_starts_on, promo_apr: d.promo_apr, promo_ends_on: d.promo_ends_on,
   promo_deferred_interest: d.promo_deferred_interest, promo_interest_base: d.promo_interest_base, compounding: d.compounding,
+  balance_as_of: d.balance_as_of, payment_source: d.payment_source, payment_category_id: d.payment_category_id,
+  payment_merchant_contains: d.payment_merchant_contains, payment_recurring_item_id: d.payment_recurring_item_id,
 })
 
 /** {@link DebtRepository} over an {@link InMemoryDebtStore}, scoped to one user the way row-level security is. */
@@ -57,6 +59,8 @@ export class InMemoryDebtRepository implements DebtRepository {
       repayment_starts_on: debt.repaymentStartsOn, promo_apr: debt.promoApr, promo_ends_on: debt.promoEndsOn,
       promo_deferred_interest: debt.promoDeferredInterest, promo_interest_base: debt.promoInterestBase,
       compounding: debt.compounding,
+      balance_as_of: debt.balanceAsOf, payment_source: debt.paymentSource, payment_category_id: debt.paymentCategoryId,
+      payment_merchant_contains: debt.paymentMerchantContains, payment_recurring_item_id: debt.paymentRecurringItemId,
     }
     this.store.debts.push(stored)
     return row(stored)
@@ -76,6 +80,8 @@ export class InMemoryDebtRepository implements DebtRepository {
       repayment_starts_on: debt.repaymentStartsOn, promo_apr: debt.promoApr, promo_ends_on: debt.promoEndsOn,
       promo_deferred_interest: debt.promoDeferredInterest, promo_interest_base: debt.promoInterestBase,
       compounding: debt.compounding,
+      balance_as_of: debt.balanceAsOf, payment_source: debt.paymentSource, payment_category_id: debt.paymentCategoryId,
+      payment_merchant_contains: debt.paymentMerchantContains, payment_recurring_item_id: debt.paymentRecurringItemId,
     })
     return row(found)
   }

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '@wickermoney/ui-kit'
 import type { Debt } from '../models/index.js'
+import { isZeroBalance } from '../helpers/isZeroBalance.js'
+import { shownBalance } from '../helpers/shownBalance.js'
 
 /** Which way a debt moves in the list. */
 export type MoveDirection = 'up' | 'down'
@@ -68,7 +70,7 @@ export function CustomOrderList({ debts, colors, busy, formatMoney, onMove }: Cu
         {debts.map((d, i) => {
           const first = i === 0
           const last = i === debts.length - 1
-          const skipped = !d.included || Number(d.balance) === 0
+          const skipped = !d.included || isZeroBalance(shownBalance(d))
           return (
             <li key={d.id} className="dp-custom__row">
               <span className="dp-custom__pos" aria-hidden="true">{i + 1}</span>
@@ -80,7 +82,7 @@ export function CustomOrderList({ debts, colors, busy, formatMoney, onMove }: Cu
                 />
                 <span>
                   {d.name}
-                  {!d.included ? <span className="dp-tag">Not in plan</span> : Number(d.balance) === 0 ? <span className="dp-tag">Paid off</span> : null}
+                  {!d.included ? <span className="dp-tag">Not in plan</span> : isZeroBalance(shownBalance(d)) ? <span className="dp-tag">Paid off</span> : null}
                   <span className="dp-sub">
                     {formatMoney(d.balance)} at {rate(d.apr)}{skipped ? ', skipped' : ''}
                   </span>

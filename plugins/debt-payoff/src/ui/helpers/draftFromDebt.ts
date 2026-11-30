@@ -1,5 +1,6 @@
 import { editableMoney, isZeroMoney } from '@wickermoney/plugin-sdk/money'
 import type { Debt, DebtDraft } from '../models/index.js'
+import { shownBalance } from './shownBalance.js'
 
 /**
  * Fills the form from a saved debt.
@@ -12,7 +13,8 @@ import type { Debt, DebtDraft } from '../models/index.js'
 export function draftFromDebt(debt: Debt): DebtDraft {
   return {
     name: debt.name,
-    balance: editableMoney(debt.balance),
+    // The balance today, so a person who changes it is reconciling what they can see.
+    balance: editableMoney(shownBalance(debt)),
     apr: debt.apr.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''),
     minimumPayment: editableMoney(debt.minimumPayment),
     accountId: debt.accountId ?? '',

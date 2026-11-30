@@ -7,11 +7,13 @@ import type { DebtDraft } from '../models/index.js'
  *
  * @param draft - A form that passed {@link checkDraft}.
  * @param editing - Whether this is a change to a saved debt, which may also archive it.
+ * @param sendBalance - Whether to send the balance. Sending it on a saved debt is a Reconcile (the balance is
+ *   set as of today and counting starts again), so it is left out unless the person changed it.
  */
-export function draftBody(draft: DebtDraft, editing: boolean): Record<string, unknown> {
+export function draftBody(draft: DebtDraft, editing: boolean, sendBalance = true): Record<string, unknown> {
   return {
     name: draft.name.trim(),
-    balance: draft.balance.trim(),
+    ...(sendBalance ? { balance: draft.balance.trim() } : {}),
     apr: draft.apr.trim(),
     minimumPayment: draft.minimumPayment.trim(),
     accountId: draft.accountId === '' ? null : draft.accountId,

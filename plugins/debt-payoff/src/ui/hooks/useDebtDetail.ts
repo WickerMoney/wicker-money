@@ -6,7 +6,7 @@ import type { PlanDebt, PutHereResult } from '../../shared/index.js'
 import { checkPutHereDraft } from '../helpers/checkPutHereDraft.js'
 import { putHereBody } from '../helpers/putHereBody.js'
 import { putHereSentence } from '../helpers/putHereSentence.js'
-import type { Debt, LumpSum, PutHereDraft } from '../models/index.js'
+import type { Debt, LumpSum, PaymentOptions, PutHereDraft } from '../models/index.js'
 import { useDebtPayoff, type DebtPayoff } from './useDebtPayoff.js'
 
 const PUT_HERE_FIELDS = ['amount', 'onDate'] as const
@@ -18,6 +18,11 @@ export interface DebtDetail extends DebtPayoff {
    * address is wrong, or it is someone else's: all the same here).
    */
   readonly debt: Debt | null | undefined
+  /**
+   * The categories and bills a debt could count payments from, or `null` until they load (and when they cannot be
+   * read, in which case the picker says so and the rest of the page works).
+   */
+  readonly paymentOptions: PaymentOptions | null
   /** How the plan treats it, or `null` when it is not in the plan, or the plan has not loaded. */
   readonly planDebt: PlanDebt | null
   /** Its place in the order extra money is aimed: 1-based, with the number of debts in that order, or `null`. */
@@ -59,7 +64,38 @@ export function useDebtDetail(ctx: PluginContext, debtId: string | null): DebtDe
   useEffect(() => { if (payoff.status !== '') setSaid(payoff.status) }, [payoff.status])
   const { formatMoney, formatDate } = ctx
 
-  const debt = debts === null ? undefined : (debts.find((d) => d.id === debtId) ?? null)
+  const listed = debts === null ? undefined : (debts.find((d) => d.id === debtId) ?? null)
+
+  // The list's estimate has the count and the total; this debt's own answer also has the payments behind them.
+  // It is kept with the list entry it was read for, so a reconcile or a new source never shows the old payments
+  // beside the new balance while the new answer is on its way.
+  const [full, setFull] = useState<{ readonly of: Debt; readonly debt: Debt } | null>(null)
+  const [paymentOptions, setPaymentOptions] = useState<PaymentOptions | null>(null)
+  useEffect(() => {
+    if (listed === undefined || listed === null || listed.archived) return
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get<Debt>(`${DEBT_PAYOFF_API_BASE}/debts/${listed.id}?tz=${encodeURIComponent(timezone)}`, { signal })
+      .then((d) => { if (!signal.aborted) setFull({ of: listed, debt: d }) })
+      // The list's own answer is enough to show the estimate; only the payment rows are missing.
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [api, listed, timezone])
+  const haveDebt = listed !== undefined
+  useEffect(() => {
+    if (!haveDebt) return
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get<PaymentOptions>(`${DEBT_PAYOFF_API_BASE}/payment-sources`, { signal })
+      .then((o) => { if (!signal.aborted) setPaymentOptions(o) })
+      .catch(() => { if (!signal.aborted) setPaymentOptions(null) })
+    return () => controller.abort()
+  }, [api, haveDebt, listed?.paymentSource, listed?.paymentCategoryId, listed?.paymentRecurringItemId])
+
+  const debt = useMemo(
+    () => (listed !== undefined && listed !== null && full !== null && full.of === listed ? full.debt : listed),
+    [listed, full],
+  )
   const planDebt = useMemo(() => (plan?.debts.find((d) => d.id === debtId) ?? null), [plan, debtId])
   const place = useMemo(() => {
     if (plan === null || debtId === null) return null
@@ -110,6 +146,6 @@ export function useDebtDetail(ctx: PluginContext, debtId: string | null): DebtDe
     ...payoff,
     busy: payoff.busy || putBusy,
     status: said,
-    debt, planDebt, place, neighbours, lumps, previewPutHere,
+    debt, paymentOptions, planDebt, place, neighbours, lumps, previewPutHere,
   }
 }

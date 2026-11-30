@@ -22,7 +22,9 @@ export class QueryDebtRepository implements DebtRepository {
              minimum_payment::text AS minimum_payment, account_id, sort_order, archived,
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
-             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding
+             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id
       FROM plugin_debt_payoff.debts
       WHERE (${includeArchived}::boolean OR NOT archived)
       ORDER BY sort_order, created_at, id
@@ -36,7 +38,9 @@ export class QueryDebtRepository implements DebtRepository {
              minimum_payment::text AS minimum_payment, account_id, sort_order, archived,
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
-             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding
+             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id
       FROM plugin_debt_payoff.debts
       WHERE id = ${id}::uuid
     `
@@ -50,7 +54,9 @@ export class QueryDebtRepository implements DebtRepository {
              minimum_payment::text AS minimum_payment, account_id, sort_order, archived,
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
-             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding
+             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id
       FROM plugin_debt_payoff.debts
       WHERE id = ${id}::uuid
       FOR UPDATE
@@ -74,20 +80,26 @@ export class QueryDebtRepository implements DebtRepository {
       INSERT INTO plugin_debt_payoff.debts
         (user_id, name, balance, apr, minimum_payment, account_id, sort_order, archived,
          included, extra_payment, repayment_starts_on, promo_apr, promo_ends_on,
-         promo_deferred_interest, promo_interest_base, compounding)
+         promo_deferred_interest, promo_interest_base, compounding,
+         balance_as_of, payment_source, payment_category_id, payment_merchant_contains,
+         payment_recurring_item_id)
       VALUES (
         core.current_user_id(), ${debt.name}, ${debt.balance}::numeric, ${debt.apr}::numeric,
         ${debt.minimumPayment}::numeric, ${debt.accountId}::uuid,
         COALESCE(${debt.sortOrder ?? null}::integer, (SELECT COALESCE(max(sort_order) + 1, 0) FROM plugin_debt_payoff.debts)),
         ${debt.archived}, ${debt.included}, ${debt.extraPayment}::numeric,
         ${debt.repaymentStartsOn}::date, ${debt.promoApr}::numeric, ${debt.promoEndsOn}::date,
-        ${debt.promoDeferredInterest}, ${debt.promoInterestBase}, ${debt.compounding}
+        ${debt.promoDeferredInterest}, ${debt.promoInterestBase}, ${debt.compounding},
+        ${debt.balanceAsOf}::date, ${debt.paymentSource}, ${debt.paymentCategoryId}::uuid,
+        ${debt.paymentMerchantContains}, ${debt.paymentRecurringItemId}::uuid
       )
       RETURNING id, name, balance::text AS balance, apr::text AS apr,
                 minimum_payment::text AS minimum_payment, account_id, sort_order, archived,
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
-             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding
+             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id
     `
     return rows[0]
   }
@@ -114,13 +126,20 @@ export class QueryDebtRepository implements DebtRepository {
           promo_deferred_interest = ${debt.promoDeferredInterest},
           promo_interest_base = ${debt.promoInterestBase},
           compounding = ${debt.compounding},
+          balance_as_of = ${debt.balanceAsOf}::date,
+          payment_source = ${debt.paymentSource},
+          payment_category_id = ${debt.paymentCategoryId}::uuid,
+          payment_merchant_contains = ${debt.paymentMerchantContains},
+          payment_recurring_item_id = ${debt.paymentRecurringItemId}::uuid,
           updated_at = now()
       WHERE id = ${id}::uuid
       RETURNING id, name, balance::text AS balance, apr::text AS apr,
                 minimum_payment::text AS minimum_payment, account_id, sort_order, archived,
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
-             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding
+             promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id
     `
     return rows[0]
   }
@@ -155,6 +174,8 @@ export class QueryDebtRepository implements DebtRepository {
              included, extra_payment::text AS extra_payment,
              repayment_starts_on::text AS repayment_starts_on, promo_apr::text AS promo_apr,
              promo_ends_on::text AS promo_ends_on, promo_deferred_interest, promo_interest_base, compounding,
+             balance_as_of::text AS balance_as_of, payment_source, payment_category_id,
+             payment_merchant_contains, payment_recurring_item_id,
              created_at, updated_at
       FROM plugin_debt_payoff.debts
       ORDER BY sort_order, created_at, id

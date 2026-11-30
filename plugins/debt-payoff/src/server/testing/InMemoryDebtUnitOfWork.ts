@@ -2,6 +2,7 @@ import type { DebtRepositories } from '../repository/DebtRepositories.js'
 import type { DebtUnitOfWork } from '../repository/DebtUnitOfWork.js'
 import { InMemoryDebtRepository } from './InMemoryDebtRepository.js'
 import { InMemoryLumpSumRepository } from './InMemoryLumpSumRepository.js'
+import { InMemoryPaymentRepository } from './InMemoryPaymentRepository.js'
 import type { InMemoryDebtStore } from './InMemoryDebtStore.js'
 
 /**
@@ -43,6 +44,7 @@ export class InMemoryDebtUnitOfWork implements DebtUnitOfWork {
               debt_id: store.debts.find((d) => d.userId === userId && d.account_id === a.id && !d.archived)?.id ?? null,
             })),
       },
+      payments: new InMemoryPaymentRepository(store, userId),
     })
   }
 }

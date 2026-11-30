@@ -22,7 +22,7 @@ const COMPOUNDING: Readonly<Record<Debt['compounding'], string>> = {
 export function DebtFacts({ debt, accountName, formatMoney, formatDate }: DebtFactsProps) {
   return (
     <dl className="dp-facts">
-      <div><dt>Balance</dt><dd><BalanceValue amount={debt.balance} formatMoney={formatMoney} /></dd></div>
+      <div><dt>Balance</dt><dd><BalanceValue debt={debt} formatMoney={formatMoney} formatDate={formatDate} /></dd></div>
       <div><dt>Rate</dt><dd>{rateText(debt.apr)} a year</dd></div>
       <div><dt>Minimum a month</dt><dd>{formatMoney(debt.minimumPayment)}</dd></div>
       <div>

@@ -204,6 +204,38 @@ describe('GET /api/v1/settings/export', () => {
     expect(JSON.stringify(theirs.plugins[DEBT_PAYOFF])).not.toContain('Exported card')
   })
 
+  it('exports the payment source columns under pinned keys, and only the caller\'s', async () => {
+    // There is no plugin-data import, so these keys are what a future one will read: they must not drift.
+    const mine = await createUser(h)
+    const url = '/api/v1/p/wickermoney.debt-payoff'
+    const category = await send(mine, 'POST', '/api/v1/categories', { name: 'Card payments', slug: 'card-payments' }) as { id: string }
+    await send(mine, 'POST', `${url}/debts`,
+      { name: 'Sourced card', balance: '700', apr: '10', minimumPayment: '25',
+        paymentSource: 'category', paymentCategoryId: category.id, paymentMerchantContains: 'Visa' }, DEBT_PAYOFF)
+    await send(mine, 'POST', `${url}/debts`, { name: 'Plain card', balance: '50', apr: '1', minimumPayment: '5' }, DEBT_PAYOFF)
+
+    const { doc } = await exportFor(mine)
+    const exported = doc.plugins[DEBT_PAYOFF] as unknown as { debts: Array<Record<string, unknown>> }
+    const sourced = exported.debts.find((d) => d['name'] === 'Sourced card')
+    const plain = exported.debts.find((d) => d['name'] === 'Plain card')
+    expect(sourced).toEqual(expect.objectContaining({
+      balance_as_of: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), payment_source: 'category',
+      payment_category_id: category.id, payment_merchant_contains: 'Visa', payment_recurring_item_id: null,
+    }))
+    expect(plain).toEqual(expect.objectContaining({
+      payment_source: 'none', payment_category_id: null, payment_merchant_contains: null, payment_recurring_item_id: null,
+    }))
+    expect(Object.keys(sourced ?? {}).sort()).toEqual([
+      'account_id', 'apr', 'archived', 'balance', 'balance_as_of', 'compounding', 'created_at', 'extra_payment', 'id',
+      'included', 'minimum_payment', 'name', 'payment_category_id', 'payment_merchant_contains',
+      'payment_recurring_item_id', 'payment_source', 'promo_apr', 'promo_deferred_interest', 'promo_ends_on',
+      'promo_interest_base', 'repayment_starts_on', 'sort_order', 'updated_at',
+    ].sort())
+
+    const { doc: theirs } = await exportFor(alice.user)
+    expect(JSON.stringify(theirs.plugins[DEBT_PAYOFF])).not.toContain('Sourced card')
+  })
+
   it('exports the order of the debts and a Custom order choice', async () => {
     const mine = await createUser(h)
     const url = '/api/v1/p/wickermoney.debt-payoff'

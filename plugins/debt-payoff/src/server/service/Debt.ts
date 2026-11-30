@@ -1,10 +1,14 @@
-import type { Compounding, PromoInterestBase } from '../../shared/index.js'
+import type { Compounding, PaymentSource, PromoInterestBase } from '../../shared/index.js'
+import type { DebtEstimate } from './DebtEstimate.js'
 
 /** A debt as the API returns it. Amounts are decimal strings with four decimal places. */
 export interface Debt {
   readonly id: string
   readonly name: string
-  /** What is owed now. */
+  /**
+   * The balance the person last set: the anchor `estimate` counts forward from
+   * (or, with no payment source, simply what is owed). Reconcile writes it.
+   */
   readonly balance: string
   /** The annual percentage rate as a percentage: `'24.9900'` is 24.99%. */
   readonly apr: string
@@ -32,4 +36,20 @@ export interface Debt {
   readonly promoInterestBase: PromoInterestBase
   /** How interest is worked out each month. */
   readonly compounding: Compounding
+  /** The date `balance` was true, `YYYY-MM-DD`; the person's today when they last set it. */
+  readonly balanceAsOf: string
+  /** Where payments come from. `none` leaves `balance` exactly as the balance. */
+  readonly paymentSource: PaymentSource
+  /** The category whose transactions are payments; `null` for another source, or if it was deleted. */
+  readonly paymentCategoryId: string | null
+  /** Only transactions whose merchant contains this count; `null` for all. */
+  readonly paymentMerchantContains: string | null
+  /** The recurring bill whose matched transactions are payments; `null` for another source, or if it was deleted. */
+  readonly paymentRecurringItemId: string | null
+  /**
+   * What the debt is estimated to owe today, from `balance` as of `balanceAsOf`,
+   * the interest since and the payments counted. `null` when there is no payment
+   * source or the debt is archived: the stored balance is then the balance.
+   */
+  readonly estimate: DebtEstimate | null
 }

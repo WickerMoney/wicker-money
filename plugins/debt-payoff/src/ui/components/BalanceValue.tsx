@@ -1,17 +1,26 @@
+import type { Debt } from '../models/index.js'
+import { shownBalance } from '../helpers/shownBalance.js'
+import { EstimatedChip } from './EstimatedChip.js'
+
 /** Props for {@link BalanceValue}. */
 export interface BalanceValueProps {
-  /** What is owed, as a decimal string. */
-  readonly amount: string
+  readonly debt: Debt
   readonly formatMoney: (value: string) => string
+  readonly formatDate: (value: string) => string
 }
 
 /**
- * What a debt owes, shown on the per-debt page.
+ * What a debt owes, shown on the per-debt page and in the table.
  *
- * The one place the page says "the balance", on purpose: it is a small component with the amount handed in, so
- * that a balance that is worked out rather than typed (with a note of when, and how) can replace the stored
- * number here without the page, the schedule or the calculator changing.
+ * A debt that counts payments shows what it is estimated to owe today with an "Estimated from <date>" tag. A debt
+ * with no payment source shows the balance the person typed and nothing else: no tag and no date, because nothing
+ * is worked out and a date would suggest it is.
  */
-export function BalanceValue({ amount, formatMoney }: BalanceValueProps) {
-  return <span data-testid="debt-balance">{formatMoney(amount)}</span>
+export function BalanceValue({ debt, formatMoney, formatDate }: BalanceValueProps) {
+  return (
+    <>
+      <span data-testid="debt-balance">{formatMoney(shownBalance(debt))}</span>
+      {debt.estimate !== null ? <EstimatedChip balanceAsOf={debt.estimate.balanceAsOf} formatDate={formatDate} /> : null}
+    </>
+  )
 }

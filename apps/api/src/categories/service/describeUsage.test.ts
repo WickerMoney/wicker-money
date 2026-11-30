@@ -34,6 +34,10 @@ describe('describeUsage', () => {
     expect(describeUsage(usage([{ table: 'plugin_x.things', count: 4 }]))).toBe('4 plugin_x.things')
   })
 
+  it('names the debt payoff plugin\'s payment source in words', () => {
+    expect(describeUsage(usage([{ table: 'plugin_debt_payoff.debts', count: 2 }]))).toBe('2 debt payment sources')
+  })
+
   it('describes children alone', () => {
     expect(describeUsage(usage([], 2))).toBe('2 child categories')
   })

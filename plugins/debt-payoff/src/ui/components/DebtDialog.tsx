@@ -87,8 +87,10 @@ export function DebtDialog({ editing, initial, suggestions, busy, onSave, onRemo
           onChange={(e) => change({ name: e.target.value }, 'name')}
         />
         <Field
-          label="Balance"
-          hint="What you owe today."
+          label={editing?.estimate != null ? 'Balance today (reconcile)' : 'Balance'}
+          hint={editing?.estimate != null
+            ? 'Estimated from your payments. Change it only to match your statement: that sets the balance as of today and counts payments from today on.'
+            : 'What you owe today.'}
           inputMode="decimal"
           autoComplete="off"
           value={draft.balance}

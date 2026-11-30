@@ -54,6 +54,17 @@ curated, human-readable version.
   (`accountRoles`, `categoryRoles`, `merchantAliases`) and erase removes them. An
   account or category with a report role is refused a plain delete with a message
   that names it. No SDK or protocol change.
+- **Debt payoff: balance from payments.** Tell a debt where its payments are recorded
+  (a category, optionally narrowed by a merchant, or a recurring bill) and its balance
+  becomes an estimate: the balance you set, plus interest, less the payments since, shown
+  with an "Estimated from <date>" tag, a list of the counted payments, and notes about
+  overlaps, an old balance or a missing source. "Reconcile" sets the real balance from a
+  statement. The plan starts from the estimate and agrees with it month by month. Debts with
+  no source are unchanged. Cards are payoff-only (a new charge in the payment category would
+  count as a payment), and mortgage escrow and extra principal paid elsewhere are for
+  Reconcile. **Widened grants:** the plugin now reads transactions, splits, categories and
+  recurring items (read-only); migration 041 adds five columns to its debts, which the export
+  includes (there is no plugin-data import).
 - **Debt payoff: a page for each debt.** Choose a debt's name under "Your debts"
   to open its page: balance, rate and minimum, its place in the active strategy,
   its schedule and payoff date, and the lump sums that touch it, with Edit and
