@@ -18,6 +18,10 @@ export interface ApiClient {
   get<T = unknown>(path: string): Promise<T>
   /** POST a JSON body and return the parsed JSON, failing on a non-2xx status. */
   post<T = unknown>(path: string, body: unknown): Promise<T>
+  /** PUT a JSON body and return the parsed JSON, failing on a non-2xx status. */
+  put<T = unknown>(path: string, body: unknown): Promise<T>
+  /** DELETE a path, failing on a non-2xx status. Returns the parsed JSON, or undefined for an empty answer. */
+  delete<T = unknown>(path: string): Promise<T | undefined>
   /** GET a path and return only the status, for the calls that are meant to be refused. */
   status(path: string): Promise<number>
 }
@@ -42,6 +46,17 @@ export async function apiAs(request: APIRequestContext, persona: PersonaKey): Pr
       const res = await request.post(path, { headers, data: body })
       expect(res.ok(), `POST ${path} as ${persona} answered ${res.status()}`).toBe(true)
       return (await res.json()) as T
+    },
+    async put<T>(path: string, body: unknown) {
+      const res = await request.put(path, { headers, data: body })
+      expect(res.ok(), `PUT ${path} as ${persona} answered ${res.status()}`).toBe(true)
+      return (await res.json()) as T
+    },
+    async delete<T>(path: string) {
+      const res = await request.delete(path, { headers })
+      expect(res.ok(), `DELETE ${path} as ${persona} answered ${res.status()}`).toBe(true)
+      const text = await res.text()
+      return text === '' ? undefined : (JSON.parse(text) as T)
     },
     async status(path: string) {
       return (await request.get(path, { headers })).status()
