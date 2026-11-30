@@ -17,3 +17,7 @@ export type {
   AccountRole, AliasesResponse, CategoryLine, CategoryRole, MerchantsResponse, MonthRow, PeriodSummary, Purchase,
   PurchasesResponse, RoleAccount, RoleCategory, RolesResponse, SavedAccount, SavedSection, SinkingFund, SummaryResponse, Totals,
 } from './types.js'
+export {
+  DEFAULT_SHARE_SETTINGS, FIGURE_MODES, SHARE_FIGURES, SHARE_NAME_MAX, SHARE_TOP_N, redactReport, roundMoney, roundStep, shareSourceOf,
+} from './share.js'
+export type { FigureMode, ShareFigureId, ShareLine, ShareRank, ShareSettings, ShareSource, ShareView } from './share.js'

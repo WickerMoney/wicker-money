@@ -6,6 +6,9 @@ import { MerchantsView } from './components/MerchantsView.js'
 import { PeriodPicker } from './components/PeriodPicker.js'
 import { PurchasesView } from './components/PurchasesView.js'
 import { SetupView } from './components/SetupView.js'
+import { SharePanel } from './components/SharePanel.js'
+import type { HostDownload } from './share/hostDownload.js'
+import type { CardCanvas } from './share/renderPng.js'
 import { SummaryView } from './components/SummaryView.js'
 import { ViewSwitch } from './components/ViewSwitch.js'
 import { useReports } from './hooks/useReports.js'
@@ -14,15 +17,21 @@ import { useReports } from './hooks/useReports.js'
  * Period reports: where the money came from and went, what was saved, which
  * merchants and purchases were biggest, and how long the emergency fund lasts.
  *
- * Four views (Summary, Merchants, Largest purchases, Setup) share one period
- * control. The arithmetic is the server's; this page asks and shows. Everything
+ * Five views (Summary, Merchants, Largest purchases, Share, Setup) share one
+ * period control. The arithmetic is the server's; this page asks and shows. Everything
  * is reachable by keyboard in reading order, controls stay focusable and say
  * "Still working" while a report loads, and the results are announced through a
  * live region that is always mounted.
  *
  * Exposed to the host as a default export.
  */
-export default function ReportsPage({ ctx }: PluginPageProps) {
+/**
+ * What a page in a sandboxed frame is given besides `ctx`: the host's `download` (see `HostDownload`), which the frame passes
+ * as a prop because `PluginContext` has no such member. A test may also pass `createCanvas`.
+ */
+export type ReportsPageProps = PluginPageProps & { readonly download?: HostDownload; readonly createCanvas?: () => CardCanvas }
+
+export default function ReportsPage({ ctx, download, createCanvas }: ReportsPageProps) {
   const r = useReports(ctx)
   const { formatMoney: hostMoney, formatDate: hostDate } = ctx
   const formatMoney = useCallback((value: string) => hostMoney(value), [hostMoney])
@@ -66,6 +75,21 @@ export default function ReportsPage({ ctx }: PluginPageProps) {
             formatDate={formatDate}
             onLimit={r.setLimit}
             onExcludeRecurring={r.setExcludeRecurring}
+          />
+        )
+      ) : null}
+      {r.view === 'share' ? (
+        r.summary === null ? <Spinner label="Working out your share view" /> : (
+          <SharePanel
+            summary={r.summary}
+            merchants={r.merchants}
+            settings={r.shareSettings}
+            onSettings={r.setShareSettings}
+            busy={r.busy}
+            formatMoney={formatMoney}
+            download={download}
+            announce={r.announce}
+            {...(createCanvas === undefined ? {} : { createCanvas })}
           />
         )
       ) : null}

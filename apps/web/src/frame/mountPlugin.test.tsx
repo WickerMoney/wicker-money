@@ -28,6 +28,26 @@ function fakeConnection(state: Partial<IsolatedState> = {}) {
 afterEach(() => { vi.restoreAllMocks() })
 
 describe('mountPlugin', () => {
+  it('gives a page the host\'s download, and a widget none', async () => {
+    const download = vi.fn(async () => ({ filename: 'x.png' }))
+    const seen = vi.fn()
+    const Plugin = (props: Record<string, unknown>) => { seen(props); return <p>x</p> }
+    const mount = async (kind: 'widget' | 'page') => {
+      const root = document.createElement('div')
+      document.body.append(root)
+      const f = fakeConnection(kind === 'page' ? { kind: 'page', path: '/' } : {})
+      ;(f.connection as unknown as { download: typeof download }).download = download
+      await act(async () => { await mountPlugin(root, hash.replace('kind=widget', `kind=${kind}`), base, { connect: async () => f.connection, load: async () => Plugin }) })
+      document.documentElement.removeAttribute('data-wm-frame')
+    }
+    await mount('widget')
+    expect(seen.mock.calls.at(-1)![0]).not.toHaveProperty('download')
+    await mount('page')
+    const props = seen.mock.calls.at(-1)![0] as { download: (f: unknown) => Promise<unknown> }
+    await props.download({ filename: 'a', mime: 'image/png', data: new ArrayBuffer(1) })
+    expect(download).toHaveBeenCalledOnce()
+  })
+
   it('renders the plugin with ctx, size and range from the host', async () => {
     const root = document.createElement('div')
     document.body.append(root)

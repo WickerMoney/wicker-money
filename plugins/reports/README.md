@@ -7,8 +7,9 @@ each against the period before; the merchants you spent most at (with the
 different spellings of one business folded together); your largest single
 purchases; and how many months your emergency fund would last.
 
-It runs in a sandboxed frame like every bundled plugin, and does no arithmetic
-in the browser. The browser half is `src/ui` (the page `ReportsPage`); the server
+It runs in a sandboxed frame like every bundled plugin, and does the report's
+arithmetic on the server (the one thing the browser works out is the share card's
+whole percentages and rounding, in pure functions that are tested). The browser half is `src/ui` (the page `ReportsPage`); the server
 half is `src/server` (tables, routes, the service); the figures are pure
 functions in `src/shared`, which both halves import.
 
@@ -36,6 +37,8 @@ recurring item" so the Largest purchases view can leave bills out.
   aliases, and merges worth making. Stored transactions are never changed.
 - **Largest purchases.** The biggest single purchases (5, 10, 20 or 50; default
   10), with a switch to leave out what is matched to a recurring item.
+- **Share.** A picture of the period to post (1080 by 1920, for TikTok and
+  similar), drawn from the same figures through a redaction layer; see "Sharing".
 - **Setup.** What each account and category is for, and your aliases.
 
 ### Decisions the figures rest on
@@ -95,6 +98,86 @@ recurring item" so the Largest purchases view can leave bills out.
 - **Money** is `numeric(19,4)` in PostgreSQL and a decimal string everywhere else;
   the arithmetic is in the SDK's bigint `money` units, rounding half away from zero.
 
+## Sharing (phase 4)
+
+The Share view makes a card from the period you have open and saves it as a PNG
+through the host's `download` message. It reads nothing new and writes nothing: the
+settings (what to show) live in the page's memory and are forgotten on reload.
+
+### Redaction
+
+`redactReport` (`src/shared/share.ts`) is a pure function: the report and your choices go in,
+a **view model** comes out, and the preview on the page, the card on the canvas, the text
+description of the card and the file name are all made from that view model and
+from nothing else. So a hidden figure is not hidden in the model, it is not in it. Two
+things keep that true:
+
+- `shareSourceOf` copies out of the server's answers only the headline totals (this
+  period and the one before), the category names and amounts, and the merchant names
+  and totals if merchants were asked for. **No account name, account balance, id,
+  transaction, purchase or role ever enters it**, so a share cannot name an account.
+- Every amount is turned into its final words at once (`$1,200.00`, `about $1,000`,
+  or nothing); later code only sees the words. The money formatter is called only for
+  an amount that survived.
+
+Defaults: **no dollar amount for any figure, no merchant names, no account names ever.**
+The card shows percentages and a ranking:
+
+| Part | Shows by default | You can add |
+| --- | --- | --- |
+| Income | change from the period before, in whole percent ("Up 5% from October 2026") | the amount, exact or rounded |
+| Spending | percent of income, and the change from the period before | the amount |
+| Debt payments (only if there were any) | percent of income, and the change | the amount |
+| Left over | words and percent of income ("Kept 12% of income", "Spent 8% more than came in", "Broke even") | the amount |
+| Saved | words and percent of income ("Savings grew by 4% of income", "Savings went down...", "Savings did not change") | the amount |
+| Top 5 categories | rank, name and share of spending | the amount, exact or rounded |
+| Top 5 merchants | off | the names, then optionally the amounts |
+
+A negative or zero period has no dollar sign: left over below zero says it spent more
+than came in and by what percent of income, and when income is zero or less it says
+that in words alone. **Rounded** means the nearest 10 below 1,000, the nearest 100 below
+10,000 and the nearest 1,000 from there, half away from zero, with "about" before it
+and the empty cents dropped. Percentages are whole numbers, half away from zero; a
+category under 1% says "under 1%".
+
+### What a share can still reveal
+
+State this on the docs site; it is not an amount, but it is information:
+
+- **Percentages and rankings are about your money.** "Spent 140% of income" or "Rent is 52% of spending" says
+  a great deal without a dollar sign.
+- **One amount unlocks the rest.** Show your exact income and every percentage of income
+  becomes an amount for anyone who can divide. Rounded amounts narrow it to a range.
+- **Category and merchant names are yours.** The card uses the names you gave your categories, and (if you choose)
+  the merchants as they are in your transactions, which can identify a place or a habit. A category or merchant
+  called the same as one of your accounts is shown as a category or merchant; only account names are never read.
+- **The period.** The card names the month, quarter or dates it covers.
+- **The picture is yours to guard.** Once saved it is an ordinary file; the plugin cannot take it back.
+
+### The card and saving it
+
+- **Canvas, in the frame.** The card is drawn on a 1080 x 1920 canvas with the system
+  font stack (the frame's CSP allows no web font and no image: `img-src` is none), from the view model only, in a fixed
+  light palette whatever the app's theme, inside TikTok's safe area (clear of the buttons on the right and the caption
+  at the bottom). `canvas.toBlob('image/png')` and `toDataURL` were checked **inside the sandboxed frame** in Chromium
+  and work; the canvas is not tainted. The saved file is about 0.2 MB, far under the host's 5 MiB limit.
+- **Save image** is a real, visible button; it calls `download({ filename, mime: 'image/png', data })` from its click
+  handler (a real click or Enter is the gesture the host requires). The wait between the click and the request is kept
+  short: the PNG is drawn in the background (at once when the view opens, then 300 ms after you stop changing settings), so a click only hands the bytes over;
+  if you click first, it draws then and waits at most 4 seconds (the host's activation lasts about 5), and otherwise says
+  to click Save again and announces "Image ready." when it is drawn (a cold canvas took about a second to encode; on a loaded
+  machine it once took longer than four). Each save passes a fresh copy of the bytes because the host takes them.
+- **The file name** is `wicker-money-<period>-share.png` ("wicker-money-october-2026-share"): the period's name and
+  nothing else, never a figure or a name you hid. The host adds the extension from the checked type.
+- **Refusals, in words:** not counted as a click ("Click Save again"), one file every few seconds, too large, not a
+  valid PNG, type not allowed, saving not available (an older host, or a plugin that is not bundled). Each is also spoken
+  through the live region, along with "Image ready." and "Saved <name>."
+- **The preview is the redacted view itself, in the page**, as real text a screen reader reads, with the picture's
+  description (for alt text) under "Description of the picture". It is drawn from the same view model as the canvas but
+  laid out separately (the saved image is not shown on the page; the frame's CSP allows no image). The page passes the
+  host's `download` through a prop that the web app's frame gives a page (`PluginContext` has no such member; an SDK change
+  was avoided).
+
 ## API
 
 Under `/api/v1/p/wickermoney.reports`. Every read takes `preset` (default
@@ -132,12 +215,15 @@ tables with the rest of the plugin's data.
 
 For the docs and security sessions (this change edits neither):
 
-- **Docs site.** A Reports page: the four views; the decisions above, in plain
+- **Docs site.** A Reports page: the five views; the decisions above, in plain
   words (what Saved, Left over, runway and "debt payment" mean, and that a checking
   account is not counted as saved until given a role); how to fold merchants; the
   period presets and the custom range; that nothing is stored except roles and
   aliases; the export keys; and the shortcuts a screen reader user gets (the live
-  region speaks each result; controls stay focusable and say "Still working").
+  region speaks each result; controls stay focusable and say "Still working");
+  the Share view: what it shows by default (no dollar amounts, no merchants, no account names), the three choices
+  per figure and the rounding rule, that nothing is stored, how to save the card (Save image, from a click or Enter),
+  "what a share can still reveal" above, and that the picture cannot be taken back once saved.
 - **SECURITY.md.** The plugin's grant list, because the read surface widened: five
   core tables read-only, including the transactions and recurring tables, which
   makes it the most-reading bundled plugin. State that it cannot write any core
@@ -145,12 +231,24 @@ For the docs and security sessions (this change edits neither):
   tables are under forced row-level security with ownership-checked foreign keys.
   The hostile checks that cover this are in
   `apps/api/src/plugins/reports.integration.test.ts` and
-  `pluginScope.integration.test.ts`. Redaction and any shared view are not part of
-  this plugin yet (phase 4); the page makes no `download` request and no SDK or
-  protocol change was needed.
+  `pluginScope.integration.test.ts`. **Sharing (phase 4)** adds no grant, route or
+  table. State: the Share view uses the host's `download` message (bundled plugins
+  only, from a real click in the frame, PNG only here, at most 5 MiB, one file in 5
+  seconds), and the page receives it as a prop from the frame; the frame's sandbox and
+  CSP are unchanged, so the frame still cannot download or load an image on its own.
+  State the **redaction guarantee** as it is: the share is drawn from a view model that
+  does not contain what was hidden, and account names and balances are never copied into
+  it (tests: `share.test.ts`, `SharePanel.test.tsx` and the `share` group of
+  `apps/web/browser-check/reports.ts`, which search the page's text and attributes, every
+  string drawn on the canvas and the file name, and show that changing every account name
+  and balance in the server's answer leaves the saved card's pixels unchanged); and
+  **what a share image can reveal** (percentages and rankings, any amount the person chose
+  to show and what follows from it, category and merchant names, the period), as above. The
+  saved file leaves the app: the plugin cannot control it afterwards.
 
 ## Not yet
 
-Redaction for sharing a report and a share view (phase 4 of the plan) are not
-built. A transfer into a loan or card account is not counted as a debt payment
+A PDF, a household login link and net worth are not built (phase 5 and out of scope for
+sharing). The Share settings are not stored. The saved image has not been checked in
+Safari or on iOS (the gesture window and Blob handling there). A transfer into a loan or card account is not counted as a debt payment
 (only a category marked `Debt payment` is); a later change could count it.
