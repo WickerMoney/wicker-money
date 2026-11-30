@@ -51,6 +51,28 @@
 .rp-alias > * { min-width: 0; }
 .rp-alias__action { align-self: flex-end; display: flex; flex-direction: column; gap: 4px; }
 
+/* Share view. */
+.rp-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rp-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+/*
+ * The preview is the one place this file sets colours: the saved card is always light (it is a picture that leaves the
+ * app), so its preview is too, in any theme. The values are the card's (drawCard.ts CARD_COLORS).
+ */
+.rp-card {
+  max-width: 420px; padding: 20px; border-radius: 12px; background: #fbf8f1; color: #1f1d18;
+  border-top: 8px solid #2a6a49; display: flex; flex-direction: column; gap: 10px;
+}
+.rp-card p, .rp-card ol { margin: 0; }
+.rp-card__brand { color: #2a6a49; font-weight: 700; font-size: 16px; }
+.rp-card__period { font-size: 28px; font-weight: 700; }
+.rp-card__line { border-top: 1px solid #e4ddcd; padding-top: 8px; }
+.rp-card__label { color: #615c50; font-size: 13px; font-weight: 600; }
+.rp-card__headline { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.rp-card__detail { color: #615c50; font-size: 13px; overflow-wrap: anywhere; }
+.rp-card__ranks { padding-left: 22px; }
+.rp-card__ranks li { padding: 2px 0; overflow-wrap: anywhere; }
+.rp-card__name { display: block; font-weight: 600; font-size: 15px; }
+
 @media (max-width: 640px) {
   .rp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-seg { display: flex; }

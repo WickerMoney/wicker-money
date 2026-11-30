@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PluginContext } from '@wickermoney/plugin-sdk/runtime'
 import { REPORTS_API_BASE } from '../../server/constants.js'
 import {
-  DEFAULT_PRESET, type AccountRole, type AliasesResponse, type AliasMatchType, type CategoryRole, type MerchantsResponse,
+  DEFAULT_PRESET, DEFAULT_SHARE_SETTINGS, type ShareSettings, type AccountRole, type AliasesResponse, type AliasMatchType, type CategoryRole, type MerchantsResponse,
   type PurchasesResponse, type RolesResponse, type SummaryResponse,
 } from '../../shared/index.js'
 import { checkPeriod, periodQuery, type PeriodDraft, type PeriodRequest } from '../helpers/periodSpec.js'
 
-/** The four views. */
-export type View = 'summary' | 'merchants' | 'purchases' | 'setup'
+/** The five views. */
+export type View = 'summary' | 'merchants' | 'purchases' | 'share' | 'setup'
 
 /** What {@link useReports} returns. */
 export interface Reports {
@@ -29,6 +29,11 @@ export interface Reports {
   readonly setLimit: (limit: number) => void
   readonly excludeRecurring: boolean
   readonly setExcludeRecurring: (value: boolean) => void
+  /** What the Share view shows. Kept in the frame's memory only: nothing about a share is stored. */
+  readonly shareSettings: ShareSettings
+  readonly setShareSettings: (settings: ShareSettings) => void
+  /** Says something through the page's live region. */
+  readonly announce: (text: string) => void
   /** Whether anything is loading or saving: controls stay focusable and ignore a click. */
   readonly busy: boolean
   /** A failure to show above the page, or `null`. */
@@ -70,6 +75,7 @@ export function useReports(ctx: PluginContext): Reports {
   const [aliases, setAliases] = useState<AliasesResponse | null>(null)
   const [limit, setLimit] = useState(10)
   const [excludeRecurring, setExcludeRecurring] = useState(false)
+  const [shareSettings, setShareSettings] = useState<ShareSettings>(DEFAULT_SHARE_SETTINGS)
   const [loading, setLoading] = useState(0)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -106,23 +112,29 @@ export function useReports(ctx: PluginContext): Reports {
     return () => { controller.abort(); release() }
   }, [api])
 
+  // The Share view is made from the summary. Its announcement carries no figure: the live region is part of the page a
+  // share is made beside, and a figure the person means to hide must not be spoken or written anywhere.
   useEffect(() => {
-    if (view !== 'summary') return
+    if (view !== 'summary' && view !== 'share') return
     return read<SummaryResponse>(
       `${REPORTS_API_BASE}/summary?${query}`, setSummary,
-      (s) => `${s.current.period.label}: ${s.current.totals.income} income, ${s.current.totals.spending} spending, ${s.current.totals.leftOver} left over.`,
+      view === 'share'
+        ? (s) => `Share view for ${s.current.period.label} is ready.`
+        : (s) => `${s.current.period.label}: ${s.current.totals.income} income, ${s.current.totals.spending} spending, ${s.current.totals.leftOver} left over.`,
       'Could not load the summary.',
     )
   }, [read, view, query, version])
 
+  // Merchant names are fetched for a share only when the person chose to show them.
+  const wantMerchants = view === 'merchants' || (view === 'share' && shareSettings.showMerchants)
   useEffect(() => {
-    if (view !== 'merchants') return
+    if (!wantMerchants) return
     return read<MerchantsResponse>(
       `${REPORTS_API_BASE}/merchants?${query}`, setMerchants,
-      (m) => `${m.groups.length} merchants for ${m.period.label}.`,
+      view === 'share' ? () => '' : (m) => `${m.groups.length} merchants for ${m.period.label}.`,
       'Could not load the merchants.',
     )
-  }, [read, view, query, version])
+  }, [read, wantMerchants, view, query, version])
 
   useEffect(() => {
     if (view !== 'purchases') return
@@ -196,7 +208,7 @@ export function useReports(ctx: PluginContext): Reports {
 
   return {
     view, setView, draft, setDraft, dateErrors, applyPeriod, summary, merchants, purchases, roles, aliases,
-    limit, setLimit, excludeRecurring, setExcludeRecurring, busy: loading > 0 || saving, message, status,
+    limit, setLimit, excludeRecurring, setExcludeRecurring, shareSettings, setShareSettings, announce: setStatus, busy: loading > 0 || saving, message, status,
     setAccountRole, setCategoryRole, addAlias, removeAlias,
   }
 }

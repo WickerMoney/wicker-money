@@ -11,6 +11,22 @@ curated, human-readable version.
 
 ### Added
 
+- **Reports: a Share view and a card to save.** A fifth view, "Share", turns the
+  period into a picture sized for TikTok (1080 by 1920) and saves it as a PNG with
+  a visible "Save image" button. It starts with no dollar amounts, no merchant
+  names and no account names, only percentages (of income, and shares of spending)
+  and a ranking of your top categories; you can show each of income, spending, debt
+  payments, left over and saved as exact or rounded (to the nearest 10, 100 or 1,000),
+  show the category amounts, and show your top merchants by name. What you hide is
+  not on the page, in the picture, in its description or in its file name: the page,
+  the picture and its description are all drawn from one redacted copy of the report
+  that never held it. A period that went badly is told in words ("Spent 8% more than
+  came in"). The picture is drawn when you change a setting, so Save only hands it over; a
+  refused save says why in words ("Click Save again"). The settings live in the page
+  only and are not stored. Percentages and rankings still say something about your
+  money, and a shown amount lets anyone work out the others; the plugin README says so.
+  No new grant, route or table; no SDK, protocol, sandbox or CSP change. The web app's
+  frame now passes the host's existing `download` to a plugin page as a prop.
 - **Reports: a new bundled plugin for period reports.** A "Reports" page that
   answers "where did the money go?" for last month (the default), this month, last
   or this quarter, last or this year, year to date, or a range you type. Summary

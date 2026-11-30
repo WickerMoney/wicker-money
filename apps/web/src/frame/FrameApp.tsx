@@ -15,7 +15,7 @@ export interface FrameAppProps {
  * Renders the plugin inside the frame and wires it to the host.
  *
  * It gives the plugin the props the in-realm host would (`ctx`, and `size` and
- * `range` for a widget; for a page also `path`, the part of the address under the page), re-renders when the host pushes new ones, reports the
+ * `range` for a widget; for a page also `path`, the part of the address under the page, and `download`), re-renders when the host pushes new ones, reports the
  * content height, and hands keyboard focus to the host when Tab or Shift+Tab leaves the frame at either end, so a
  * keyboard user is never trapped in it and the order stays the order of the page.
  */
@@ -96,6 +96,10 @@ export function FrameApp({ connection, Plugin }: FrameAppProps) {
     // The path under the page's route. `PluginPageProps` does not declare it yet (a page reads it untyped).
     props['path'] = state.path
   }
+  // A page also gets the host's `download`, as a prop, because `PluginContext` has no such member (adding one is an SDK
+  // change). It does nothing the broker would not allow anyway: bundled plugins only, from a click in this frame, an
+  // allowed type, at most 5 MiB, one file in 5 seconds. A widget has no use for it: it cannot hold the person's click.
+  if (state.kind === 'page') props['download'] = (file: Parameters<HostConnection['download']>[0]) => connection.download(file)
   return (
     <div ref={rootRef} onKeyDown={onKeyDown}>
       <Plugin {...props} />
