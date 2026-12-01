@@ -1193,7 +1193,7 @@ before writing or reviewing anything that talks about plugin "permissions",
 | Row-level security | Keeps every query inside the signed-in user's rows | Yes, for tenants, including after the SQL leaves the plugin role (the tenant context is signed) |
 | Plugin token + route classification (`auth/pluginTokens.ts`, `auth/pluginRouteAccess.ts`) | The server tells a plugin's request from the host's by a signed token, and gives that token only its plugin's granted `/core` reads and its own `/p/<id>/` routes | **Server side: yes.** The broker uses it for every plugin that runs in a frame, which is every plugin today. A plugin that ran in the host page (an in-realm one, below; none does today) would not use it, so for it: **no**. That code could still reach the host's own access token. See [Plugin tokens](#plugin-tokens) |
 | Sandboxed frame and its document (`IsolatedPluginFrame`, `GET /plugin-frame`) | The UI of a plugin that is not in-realm (every plugin today) runs in `<iframe sandbox="allow-scripts">`, whose document the API serves with `sandbox allow-scripts; default-src 'none'; connect-src 'none'; ...`: an opaque origin, so no host cookies, storage or DOM, and no direct network from script | **Yes, for the code in the frame**, with the exceptions listed in ADR 0005's verification log (Chromium sends some requests that CSP does not govern, such as `<link rel=prerender>` and WebRTC). See [Isolated plugin frames](#isolated-plugin-frames) |
-| Broker (`apps/web/src/plugins/isolated/broker.ts`) | The only code that holds a plugin token. Checks the manifest grants and a path allow-list, then the per-user response cache, then the network; rate-limits and validates every message | **Yes**, it is the single door out of the frame |
+| Broker (`apps/web/src/plugins/isolated/broker.ts`) | The only code that holds a plugin token. Checks the manifest grants and a path allow-list, then the per-user response cache, then the network; rate-limits and validates every message, and gates the three non-data messages: `download` (bundled plugins only, user activation plus the frame being the active element, a type, size and byte check, one file per 5 seconds per frame), `notify` (needs the `notify` permission; plain text, capped and rate limited) and `closing` (host to frame only) | **Yes**, it is the single door out of the frame. The `download` gate has one known limit: a bundled frame that asks within the activation window of a click elsewhere on the page can still save a file (pinned in the hostile suite; the strict gate that closes it is not turned on) |
 | `x-wickermoney-plugin` header + `requireTableGrant` | Holds a host-token request that names a plugin to that plugin's manifest | **No.** Advisory: it can narrow a host request, never identify one, and a caller can omit it. A plugin token is never attributed by it |
 | Scoped `ctx.api` client in `apps/web/src/plugins/context.ts` | Fails fast on an ungranted path | **No.** Developer ergonomics; plugin code can call `fetch` |
 | `PLUGIN_REMOTE_ORIGINS`, the frame's CSP and the manifest `integrity` pin | A remote origin is allowed in the frame's policy only (never the page's), and the frame has the browser verify each pinned file before the plugin runs | They decide whose code may *load*; the frame and broker rows decide what it may *do*. A pin covers only the files it lists, and is only as good as where the operator took it from. See [Third-party plugins](#third-party-plugins-added-by-an-operator) |
@@ -1210,6 +1210,28 @@ Consequences for contributors:
 - Do not rely on the plugin header for access control. A route that must not
   be reachable by plugins is closed by classifying it as denied for plugin
   tokens (next section), which the header cannot undo.
+- Say exactly what the bundled plugins' grants are. Two are wide, all read-only:
+  Debt payoff (`accounts`, `transactions`, `transaction_splits`, `categories`,
+  `recurring_items` and the recurring tables that come with it, for the
+  estimated balance) and Reports (`transactions`, `transaction_splits`,
+  `categories`, `accounts` and `recurring_items`, the widest read surface of a
+  bundled plugin). Neither can write `core` (each writes only its own schema) or
+  read `category_rules`, another plugin's tables, users, sessions or settings.
+  The grants are the plugin's server code's reads under its per-plugin role (a
+  guardrail, not a sandbox); the frame gets what the plugin's own routes return
+  and the core aggregates its grants allow. Do not write that either plugin
+  "cannot see your transactions" or that its frame is limited to totals.
+- The host messages that are not data requests do not change the sandbox or the
+  frame's CSP, and each has a limit to state. `download`: bundled plugins only
+  (`grant_denied` otherwise), txt, csv, json, png, jpg or pdf, at most 5 MiB, one
+  file per 5 seconds per frame, bytes checked, name chosen by the host, and the
+  click check can be satisfied by a click elsewhere on the page just before.
+  `notify`: needs the `notify` permission, plain text prefixed with the plugin's
+  name, no callback or link, rate limited; no bundled plugin declares it.
+  `closing`: sent by the host, best effort, a frame cannot send it. Plugin themes
+  (`contributes.themes`): validated tokens only, no CSS, no `url()`, validated
+  again in the browser and applied as custom properties; no bundled plugin ships
+  one. Do not claim a plugin that is not bundled can save a file: it cannot.
 - The sandbox contains a frame, not a plugin's own data. A frame can call every
   route of its own plugin and read the tables its manifest lists, so a bundled
   plugin's frame can still change that plugin's data (Budgets its budgets, Import

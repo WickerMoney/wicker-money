@@ -53,7 +53,7 @@ module documentation (`@stable` or `@experimental`).
 | `@wickermoney/plugin-sdk/money` | stable | Exact money arithmetic on decimal strings | The web app, the Budgets, Insights and Spending Trends plugins, and the API's tests |
 | `@wickermoney/plugin-sdk/server` | stable | The server-side contract between the host and a bundled plugin's `register` function | The API, Budgets and Import CSV |
 | `@wickermoney/plugin-sdk/date` | stable | The `addDays` and `addMonths` calendar helpers | The API, the web app and Budgets |
-| `@wickermoney/plugin-sdk/isolated` | experimental | The runtime contract for UI plugins that run in a sandboxed frame: protocol, validators, in-frame client. Stays experimental until the isolation work has shipped and settled | The web app's frame host and broker. Insights, Spending Trends, Upcoming, Forecast and Debt payoff run in a frame but are written against `/runtime`, unchanged |
+| `@wickermoney/plugin-sdk/isolated` | experimental | The runtime contract for UI plugins that run in a sandboxed frame: protocol, validators, in-frame client. Stays experimental until the isolation work has shipped and settled | The web app's frame host and broker. Every bundled plugin's UI (Insights, Spending Trends, Upcoming, Forecast, Debt payoff, Reports, Budgets and Import CSV) runs in a frame, and they are written against `/runtime` |
 | `@wickermoney/plugin-sdk/recurrence` | experimental | Recurring-item date maths and projections. It still re-exports `addDays` and `addMonths` so older imports work; import them from `/date` | The API and the web app. No plugin uses the projections yet |
 
 The root also re-exports the `/date`, `/recurrence`, `/money` and `/server` exports. It does
@@ -486,6 +486,9 @@ reachable, including sign-in, the data export and other plugins.
 - **One permission, `notify`.** It lets the plugin raise short text toasts (see
   [Notifications](#notifications)). `network:outbound` and `schedule:daily` are reserved,
   not implemented, and a manifest that declares either is refused.
+- **Themes, as data.** `contributes.themes` takes validated `--wm-` tokens (no CSS, no
+  `url()`), which the host validates again and applies as custom properties. It gives
+  the plugin no way to restyle anything else.
 
 ### Integrity pin
 
@@ -545,6 +548,21 @@ $hex = (Get-FileHash -Algorithm SHA384 'assets\RunwayWidget-1a2b3c.js').Hash
   is the backstop, so only add a plugin you have read.
 - The broker and token path have not had an independent security review, and
   every bundled plugin's UI uses them too.
+- A bundled plugin's grants can be wide, and the frame is held to them, not made
+  small by them. Debt payoff reads `accounts`, `transactions`, `transaction_splits`,
+  `categories` and `recurring_items` (with the recurring tables that come with it), and
+  Reports reads `transactions`, `transaction_splits`, `categories`, `accounts` and
+  `recurring_items`, the widest read surface of a bundled plugin. All of it is
+  read-only: neither can write a `core` table, and each writes only its own tables.
+  Those reads are done by the plugin's server code under its per-plugin database role
+  (a guardrail, not a sandbox), and the frame gets what the plugin's own routes return
+  (merchant names and amounts, for instance) plus the core aggregates its grants allow.
+- `download` is for bundled plugins only, and its click check has a limit. The host
+  checks the browser's transient user activation and that the plugin's frame is the
+  page's active element, which does not say which frame was clicked. A bundled frame
+  that waits for a click elsewhere on the page and asks within the activation window
+  (about 5 seconds) can still save a file. The type, size, bytes, rate and file name are
+  checked either way. A stricter check is built and not turned on.
 - The frame holds your plugin to its grants and its own routes, and nothing makes
   that code harmless inside them. A bundled plugin's frame can call every route of
   its own plugin, so it can change that plugin's data (Budgets its budgets, Import

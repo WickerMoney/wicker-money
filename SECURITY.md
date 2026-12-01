@@ -42,7 +42,8 @@ Particularly interesting, because the design leans on them:
 - A way out of the plugin boundary. A UI plugin that runs in the isolated
   runtime is confined to a sandboxed frame and reaches data only through the
   host, with a short-lived token that carries just its manifest's grants. These
-  are in scope: reading or changing data outside those grants; obtaining the
+  are in scope: reading or changing data outside those grants; getting the host to
+  save a file for a plugin that is not bundled, or one its checks refuse; obtaining the
   user's session token or refresh cookie; reaching authentication, the data
   export, the erase actions, plugin management or another plugin's routes; and
   getting the host to run a plugin file that does not match its integrity pin, or
@@ -77,10 +78,10 @@ Out of scope:
 
 | Plugin | Where its UI runs | Trust |
 | --- | --- | --- |
-| Insights, Spending Trends, Upcoming, Forecast, Debt payoff, Budgets, Import CSV | A sandboxed frame | Confined to its grants (below) |
+| Insights, Spending Trends, Upcoming, Forecast, Debt payoff, Reports, Budgets, Import CSV | A sandboxed frame | Confined to its grants (below) |
 | A third-party plugin an operator has added | A sandboxed frame, always | Confined to its grants (below) |
 
-**Today no bundled plugin runs in the app's own page: all seven run in sandboxed
+**Today no bundled plugin runs in the app's own page: all eight run in sandboxed
 frames.** Which plugins may run in the page is decided by the host, never by a
 manifest, through a list of bundled plugin ids (`IN_REALM_PLUGIN_IDS` in
 `apps/api/src/plugins/bundled.ts`), and that list is empty today. The code that
@@ -104,13 +105,45 @@ token. The server gives that token nothing but a few read-only aggregate routes
 for the tables the manifest lists, and the plugin's own `/p/<id>/` routes. Every
 other route, including sign-in, refresh, export, erase and plugin management, is
 refused for it. A hostile-plugin test suite attempts about 170 escapes (it
-includes the staged CSV upload routes of Import CSV), and a remote-origin test
+includes the staged CSV upload routes of Import CSV), a separate phase attacks
+the `download`, `notify` and `closing` messages, and a remote-origin test
 drives a real build through the integrity pin, in Chromium on every pull request.
 
 This is the same frame and the same broker for every plugin, bundled or not: a
 bug or a compromised dependency in the front end of Budgets or Import CSV is held
 to that plugin's own routes and the table reads its manifest lists, not to the
 signed-in user's whole session.
+
+Besides data requests, a frame can send the host a few other messages. None of
+them changes the frame's sandbox or its content security policy.
+
+- **Save a file (`download`).** Only a plugin that ships in the image can ask
+  (today only the Reports plugin's Share view does); the same message from any
+  other plugin is refused with `grant_denied`, and no manifest field or
+  permission changes that. A frame cannot download by itself: its sandbox does
+  not allow downloads. The host saves a file only when the browser reports a
+  recent click or key press and the plugin's frame is the page's active element.
+  The file must be txt, csv, json, png, jpg or pdf, at most 5 MiB, one per
+  5 seconds per frame, and the host checks the bytes against the type, chooses
+  the file name (the extension of the checked type), starts the browser's own
+  download, and shows "Saved <name> from <plugin>". Never HTML or SVG. See "What
+  it does not protect" for the limit of the click check.
+- **Show a toast (`notify`).** Needs the `notify` permission in the plugin's
+  manifest. The text is plain, at most 200 characters, shown as "<plugin name>
+  plugin: <text>", with no link, button or callback, at most 3 in a burst and
+  then about one every 3 seconds per frame, and at most two visible per plugin.
+  A third-party plugin can use it, and the owner is told when a plugin that asks
+  for it is switched on. No bundled plugin declares it today.
+- **Hear that it is closing (`closing`).** The host sends this to a frame; a
+  frame cannot send it. It is best effort, so a plugin can release what it holds
+  on the server. After sending it the host answers only the frame's `request`
+  and `cancel` messages, for one second.
+- **Themes.** A plugin manifest may declare colour themes. A theme is data: only
+  a fixed set of `--wm-` colour and length tokens, each with a plain colour or
+  length value (or a reference to another token of the same kind), no CSS and no
+  `url()`. The API validates it, the web app validates it again before listing
+  it, and the host applies it as custom properties on the page. A frame is not
+  given a way to restyle the host. No bundled plugin contributes a theme today.
 
 ### What it does not protect
 
@@ -141,7 +174,31 @@ signed-in user's whole session.
   rest of the application.
 - **A plugin keeps what it is granted.** A plugin can read what its grants allow
   and what the host tells it about the session (the user's email and id). The
-  grant, not the sandbox, limits what it can learn.
+  grant, not the sandbox, limits what it can learn. Two bundled plugins have wide
+  grants today, all read-only. Debt payoff reads `accounts`, `transactions`,
+  `transaction_splits`, `categories` and `recurring_items` (which brings the
+  recurring legs and occurrences tables) to estimate a debt's balance from the
+  payments you record. Reports reads `transactions`, `transaction_splits`,
+  `categories`, `accounts` and `recurring_items`, the widest read surface of a
+  bundled plugin. Neither can write a `core` table; each writes only its own
+  tables; neither can read `category_rules`, another plugin's tables, or the
+  users, sessions and settings tables. These are reads by the plugin's own
+  server code, under the per-plugin role described above (a guardrail, not a
+  sandbox), and its frame gets what the plugin's own routes return, such as
+  merchant names, purchase amounts, account names and balances, plus the core
+  aggregates its grants allow. Row-level security still keeps all of it to the
+  signed-in user's own rows.
+- **A file save can follow a click elsewhere on the page.** The `download` check
+  uses the browser's record of a recent click or key press and that the
+  plugin's frame is the page's active element. The browser does not say which
+  frame was clicked, so a bundled plugin's frame that waits for a click you make
+  somewhere else on the page, then takes focus and asks within the browser's
+  activation window (about 5 seconds), can still save a file; the hostile suite
+  pins this outcome in Chromium. What it can save is limited as above (type,
+  size, bytes, rate, a name the host picks), and a stricter check that would
+  close it is built and tested but not turned on. It is why `download` is for
+  bundled plugins only: allowing it for any other plugin is conditional on that
+  stricter check or a confirmation dialog.
 - **Known gaps** (observed in Chromium 141; WebKitGTK 2.52 was checked for the
   last one only; Firefox and Safari have not been tested). The frame's content
   security policy does not cover every way a browser can send a request. A

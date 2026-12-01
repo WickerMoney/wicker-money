@@ -473,12 +473,18 @@ area, such as two budgeting approaches, can be on together.
 
 **Where a plugin runs decides how far it is trusted.** Today no bundled plugin
 runs in the app's own page: Insights, Spending Trends, Upcoming, Forecast, Debt
-payoff, Reports (on `main`, not in a release yet), Budgets and Import CSV all run in a sandboxed frame and reach your data
+payoff, Reports, Budgets and Import CSV all run in a sandboxed frame and reach your data
 only through the host, with the grants their manifest lists and their own
-routes. A plugin still keeps full say over its own data (Budgets can change
-budgets, Import CSV can import and undo imports), and the bundled plugins ship in
-the image and are reviewed with it. There is no install flow or catalog for
-third-party plugins: an operator can add one by hand (a manifest with an
+routes. Two have wide read grants, all read-only: Debt payoff reads your
+transactions, splits, categories, accounts and recurring items to estimate a debt's
+balance, and Reports reads the same tables, the widest read surface of a bundled
+plugin; neither can write your ledger. A plugin still keeps full say over its own
+data (Budgets can change budgets, Import CSV can import and undo imports), and the
+bundled plugins ship in the image and are reviewed with it. A bundled plugin can
+also ask the host to save a file (Reports does, for its Share card), once the
+browser reports a recent click or key press and with the type, size and name
+checked (SECURITY.md says where that check is loose); a plugin you add cannot.
+There is no install flow or catalog for third-party plugins: an operator can add one by hand (a manifest with an
 integrity pin in `PLUGIN_MANIFEST_DIR`, its origin in `PLUGIN_REMOTE_ORIGINS`),
 and it then runs only in a frame, with no server-side code. The sandbox has known
 gaps (in Chromium a plugin can still cause some requests that carry what it
