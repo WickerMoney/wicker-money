@@ -9,89 +9,33 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+## [0.9.0] - unreleased
+
+Debt payoff grows a custom order, lump sums with a what-if, a page for each debt
+and a balance estimated from the payments you record. A new Reports plugin
+answers "where did the money go?" for a month, quarter or year and can save a
+share card as a picture. Deleting a transaction now offers Undo for 10 minutes.
+Plugins can ask the host to save a file (the app's own bundled plugins only),
+raise a toast with the `notify` permission and hear that their frame is closing,
+and a plugin manifest can declare colour themes that appear in the account menu's
+theme switcher. **Two bundled plugins now read more of your data.** Debt payoff
+reads your transactions, transaction splits, categories and recurring items, and
+the new Reports plugin reads your transactions, splits, categories, accounts and
+recurring items, the widest read surface of a bundled plugin. Both are read-only
+and neither can write a `core` table; each writes only its own tables. The
+plugin sandbox and the frame's content security policy are unchanged, and
+[SECURITY.md](SECURITY.md) says what the new grants and messages do and do not
+give. There are six migrations, 036 to 041: they add Debt payoff and Reports
+tables and columns, add the table that holds Undo copies, and drop one unused
+index, and each has a `down`. **Back up your database before upgrading**
+(`pg_dump -Fc`), as for any release. The API gains routes and the plugin SDK and
+ui-kit gain additions; nothing is removed or renamed, so there is no Breaking
+section. Two behaviours change for a caller: `DELETE /api/v1/transactions/:id`
+takes an optional `?undo=1`, and sending `balance` to a debt's `PUT` now also
+sets the date the balance is true as of. See [Upgrading](README.md#upgrading).
+
 ### Added
 
-- **Reports: a Share view and a card to save.** A fifth view, "Share", turns the
-  period into a picture sized for TikTok (1080 by 1920) and saves it as a PNG with
-  a visible "Save image" button. It starts with no dollar amounts, no merchant
-  names and no account names, only percentages (of income, and shares of spending)
-  and a ranking of your top categories; you can show each of income, spending, debt
-  payments, left over and saved as exact or rounded (to the nearest 10, 100 or 1,000),
-  show the category amounts, and show your top merchants by name. What you hide is
-  not on the page, in the picture, in its description or in its file name: the page,
-  the picture and its description are all drawn from one redacted copy of the report
-  that never held it. A period that went badly is told in words ("Spent 8% more than
-  came in"). The picture is drawn when you change a setting, so Save only hands it over; a
-  refused save says why in words ("Click Save again"). The settings live in the page
-  only and are not stored. Percentages and rankings still say something about your
-  money, and a shown amount lets anyone work out the others; the plugin README says so.
-  No new grant, route or table; no SDK, protocol, sandbox or CSP change. The web app's
-  frame now passes the host's existing `download` to a plugin page as a prop.
-- **Reports: a new bundled plugin for period reports.** A "Reports" page that
-  answers "where did the money go?" for last month (the default), this month, last
-  or this quarter, last or this year, year to date, or a range you type. Summary
-  shows income, spending, debt payments, what was left over and what was saved, each
-  with the change against the period before in words, then months, spending by
-  category, your Savings and Emergency fund accounts, Sinking funds, and how many
-  months the emergency fund would last (the runway, which includes debt payments
-  and says so when it rests on less than twelve months of history). Merchants
-  groups spending by business, folding `SQ *BLUE BOTTLE #12` and `Blue Bottle
-  Coffee` together, lets you add your own aliases, and suggests merges you accept
-  one at a time (stored transactions are never changed). Largest purchases lists
-  the biggest single purchases (split transactions by line), optionally without
-  recurring ones. Setup says what each account and category is for: a savings
-  account counts as Saved by default and a checking account does not until you say
-  so. The page runs in a sandboxed frame, is usable from the keyboard alone, keeps
-  focus where it was while a report loads, and announces each result. Redaction and
-  a share view are not part of this change. **Widened grants:** the plugin reads
-  `transactions`, `transaction_splits`, `categories`, `accounts` and
-  `recurring_items` (read-only; the last brings its companion tables), the widest
-  read surface of a bundled plugin; it can write nothing in `core`. **Migration
-  040** (additive, has a `down`) adds `plugin_reports.report_account_roles`,
-  `report_category_roles` and `report_merchant_aliases`, all under forced
-  row-level security with ownership-checked keys. The API gains nine routes under
-  `/api/v1/p/wickermoney.reports`; the data export includes the three tables
-  (`accountRoles`, `categoryRoles`, `merchantAliases`) and erase removes them. An
-  account or category with a report role is refused a plain delete with a message
-  that names it. No SDK or protocol change.
-- **Debt payoff: balance from payments.** Tell a debt where its payments are recorded
-  (a category, optionally narrowed by a merchant, or a recurring bill) and its balance
-  becomes an estimate: the balance you set, plus interest, less the payments since, shown
-  with an "Estimated from <date>" tag, a list of the counted payments, and notes about
-  overlaps, an old balance or a missing source. "Reconcile" sets the real balance from a
-  statement. The plan starts from the estimate and agrees with it month by month. Debts with
-  no source are unchanged. Cards are payoff-only (a new charge in the payment category would
-  count as a payment), and mortgage escrow and extra principal paid elsewhere are for
-  Reconcile. **Widened grants:** the plugin now reads transactions, splits, categories and
-  recurring items (read-only); migration 041 adds five columns to its debts, which the export
-  includes (there is no plugin-data import).
-- **Debt payoff: a page for each debt.** Choose a debt's name under "Your debts"
-  to open its page: balance, rate and minimum, its place in the active strategy,
-  its schedule and payoff date, and the lump sums that touch it, with Edit and
-  Remove, and Previous and Next to walk the list. A "Put $X here" form shows the
-  debt-free date and the interest saved against the current plan if you add that
-  amount to this debt every month, or once on a date, without saving anything;
-  the answer is announced in the page's live region. The page is a second page of
-  the plugin, reached from the list and not listed in the navigation. The API
-  gains `POST /plan/put-here` (read-only). No migration, grant, SDK or protocol
-  change.
-- **Debt payoff: lump sums and a what-if.** Record a one-off payment (a bonus, a
-  tax refund) with a date, an amount, an optional note, and optionally part of
-  it aimed at particular debts. The plan pays it on the first payment date on or
-  after its date, after that month's interest and minimums: first the parts
-  aimed at a debt, then the debt the strategy would pay next, for snowball,
-  avalanche and Custom order alike. A lump sum dated before today is ignored by
-  the plan, because the balances already include it; the page says so and offers
-  to remove it. A "What if?" form shows the debt-free date and the interest a
-  lump sum would save against the current plan, without saving anything, and the
-  result is announced in the page's live region. The API gains `GET/POST
-  /lump-sums`, `PUT/DELETE /lump-sums/:id` and `POST /plan/what-if`; `GET /plan`
-  reports what it did with each lump sum (`lumpSums`) when there are any, and the
-  data export includes `lumpSums` (an older export without it is unaffected).
-  Plans with no lump sums are byte-for-byte what they were. **Migration 037**
-  (additive, has a `down`) adds `plugin_debt_payoff.lump_sums` and
-  `lump_sum_allocations`, both under forced row-level security. No grant, SDK or
-  protocol change.
 - **Debt payoff: Custom order.** A third strategy beside snowball and avalanche:
   the extra money goes to your debts in an order you set, skipping any that are
   paid off or left out of the plan. Choose it under "Payoff plan" and a list
@@ -102,28 +46,119 @@ curated, human-readable version.
   request) and accepts `custom` as a strategy. Snowball and avalanche plans are
   unchanged. **Migration 036** (additive, has a `down`) allows the new value in
   the strategy check; going back moves anyone on Custom order to avalanche.
-- **Undo for a deleted transaction.** Deleting a transaction (or a transfer, both
-  sides) now shows a toast with an Undo button. Undo puts it back as it was,
-  including its splits, its link to a recurring occurrence and its dismissed
-  suggestions, unless an account or category it uses has been deleted since. The
-  deleted transaction is kept for `UNDO_TTL_SECONDS` (default 600, which is 10
-  minutes; 30 to 3600; `0` turns Undo off). **Migration 039** (additive, has a
-  `down`) adds `core.transaction_undo_snapshots`. The API gains
-  `POST /api/v1/transaction-undos/:id/restore`. "Erase my data" removes the
-  saved copies, and the data export does not include them.
-
-### Changed
-
-- `DELETE /api/v1/transactions/:id` still answers `204` and takes no body, but
-  with `?undo=1` it answers `200` with `{ "undo": null | { "id", "expiresAt",
-  "kind" } }`. A deleted transaction is now kept for the TTL (default 10 minutes)
-  before it is gone for good. Plugin tokens cannot restore.
+- **Debt payoff: lump sums and a what-if.** Record a one-off payment (a bonus, a
+  tax refund) with a date, an amount, an optional note, and optionally part of
+  it aimed at particular debts (up to 200 lump sums). The plan pays it on the
+  first payment date on or after its date, after that month's interest and
+  minimums: first the parts aimed at a debt, then the debt the strategy would
+  pay next, for snowball, avalanche and Custom order alike. A lump sum dated
+  before today is ignored by the plan, because the balances already include it;
+  the page says so and offers to remove it. A "What if?" form shows the
+  debt-free date and the interest a lump sum would save against the current
+  plan, without saving anything, and the result is announced in the page's live
+  region. The API gains `GET/POST /lump-sums`, `PUT/DELETE /lump-sums/:id` and
+  `POST /plan/what-if`; `GET /plan` reports what it did with each lump sum
+  (`lumpSums`) when there are any, and the data export includes `lumpSums` (an
+  older export without it is unaffected). Plans with no lump sums are
+  byte-for-byte what they were. **Migration 037** (additive, has a `down`) adds
+  `plugin_debt_payoff.lump_sums` and `lump_sum_allocations`, both under forced
+  row-level security. No grant, SDK or protocol change.
+- **Debt payoff: a page for each debt.** Choose a debt's name under "Your debts"
+  to open its page: balance, rate and minimum, its place in the active strategy,
+  its schedule and payoff date, and the lump sums that touch it, with Edit and
+  Remove, and Previous debt and Next debt to walk the list. A "Put money here"
+  form shows the debt-free date and the interest saved against the current plan
+  if you add that amount to this debt every month, or once on a date, without
+  saving anything; the answer is announced in the page's live region. The page
+  is a second page of the plugin, reached from the list and not listed in the
+  navigation. The API gains `POST /plan/put-here` (read-only). No migration,
+  grant, SDK or protocol change.
+- **Debt payoff: balance from payments.** Tell a debt where its payments are
+  recorded (a category, optionally narrowed by a merchant, or a recurring bill)
+  and its balance becomes an estimate: the balance you set, plus interest, less
+  the payments since, shown with an "Estimated from <date>" tag, a list of the
+  counted payments, and notes about overlaps, an old balance or a missing
+  source. "Reconcile" sets the real balance from a statement. The plan starts
+  from the estimate and agrees with it month by month. Debts with no source are
+  unchanged. Cards are payoff-only (a new charge in the payment category would
+  count as a payment), and mortgage escrow and extra principal paid elsewhere
+  are for Reconcile. A category that a debt counts payments from is refused a
+  plain delete with a message that says a debt payment source uses it. The API gains
+  `GET /payment-sources` (the categories and bills a debt can count from, and
+  which debts already count each); debts take `paymentSource` and its fields; the
+  data export includes the new columns (there is no plugin-data import).
+  **Widened grants:** the plugin now reads transactions, splits, categories and
+  recurring items, which brings its companion tables (read-only; it still
+  writes only `plugin_debt_payoff`). **Migration 041** (additive, has a `down`)
+  adds five columns to its debts.
+- **Reports: a new bundled plugin for period reports.** A "Reports" page that
+  answers "where did the money go?" for last month (the default), this month,
+  last or this quarter, last or this year, year to date, or a range you type (at
+  most five years). Summary shows income, spending, debt payments, what was left
+  over and what was saved, each with the change against the period before in
+  words, then months, spending by category, your Savings and Emergency fund
+  accounts, Sinking funds, and how many months the emergency fund would last
+  (the runway, which includes debt payments and says so when it rests on less
+  than twelve months of history). Merchants groups spending by business, folding
+  `SQ *BLUE BOTTLE #12` and `Blue Bottle Coffee` together, lets you add your own
+  aliases (up to 200), and suggests merges you accept one at a time (stored
+  transactions are never changed). Largest purchases lists the biggest single
+  purchases (split transactions by line), optionally without recurring ones.
+  Setup says what each account and category is for: a savings account counts as
+  Saved by default and a checking account does not until you say so. The page
+  runs in a sandboxed frame, is usable from the keyboard alone, keeps focus where
+  it was while a report loads, and announces each result. **Widened grants:** the
+  plugin reads `transactions`, `transaction_splits`, `categories`, `accounts` and
+  `recurring_items` (read-only; the last brings its companion tables), the widest
+  read surface of a bundled plugin; it writes only its own tables and nothing in
+  `core`. **Migration 040** (additive, has a `down`) adds
+  `plugin_reports.report_account_roles`, `report_category_roles` and
+  `report_merchant_aliases`, all under forced row-level security with
+  ownership-checked keys. The API gains nine routes under
+  `/api/v1/p/wickermoney.reports`; the data export includes the three tables
+  (`accountRoles`, `categoryRoles`, `merchantAliases`) and erase removes them. An
+  account or category with a report role is refused a plain delete with a message
+  that names it. No SDK or protocol change.
+- **Reports: a Share view and a card to save.** A fifth view, "Share", turns the
+  period into a picture sized for TikTok (1080 by 1920) and saves it as a PNG
+  with a visible "Save image" button. It starts with no dollar amounts, no
+  merchant names and no account names, only percentages (of income, and shares
+  of spending) and a ranking of your top five categories; you can show each of
+  income, spending, debt payments, left over and saved as exact or rounded
+  (to the nearest 10 below 1,000, 100 below 10,000 and 1,000 above), show the
+  category amounts, and show your top five merchants by name. What you hide is
+  not on the page, in the picture, in its description or in its file name (the
+  period only): the page, the picture and its description are all drawn from one
+  redacted copy of the report that never held it. A period that went badly is
+  told in words ("Spent 8% more than came in"). The picture is drawn when you
+  change a setting, so Save only hands it over; a refused save says why in words
+  ("Click Save again"). The settings live in the page only and are not stored.
+  Percentages and rankings still say something about your money, and a shown
+  amount lets anyone work out the others; the plugin README says so. It saves
+  the file through the host's `download` message (below). No new grant, route or
+  table; no SDK, protocol, sandbox or CSP change. The web app's frame now passes
+  the host's existing `download` to a plugin page (not a widget) as a prop.
+- **Undo for a deleted transaction.** Deleting a transaction (or a transfer,
+  both sides) from the Transactions page now shows a toast with an Undo button.
+  Undo puts it back as it was, including its splits, its link to a recurring
+  occurrence and its dismissed suggestions, unless an account or category it
+  uses has been deleted since. The web app asks for a saved copy, which the
+  database keeps for `UNDO_TTL_SECONDS` (default 600, which is 10 minutes; 30 to
+  3600; `0` turns Undo off) and then purges; a person keeps at most 20 live
+  copies, and a copy over 256 KiB is not kept. **Migration 039** (additive, has
+  a `down`) adds `core.transaction_undo_snapshots` and its purge function. The
+  API gains `POST /api/v1/transaction-undos/:id/restore`; a plugin token cannot
+  call it. "Erase my data" removes the saved copies, and the data export does
+  not include them. `@wickermoney/ui-kit`: a toast option `undo` adds the button
+  (experimental, additive). An Undo toast stays until it is closed, and it
+  survives a change of page.
 - **Plugin SDK: `contributes.themes` in the manifest.** A plugin manifest may
   declare colour themes (`id`, `label`, `mode`, and `tokens`). Only a fixed set
-  of `--wm-` colour and length tokens is accepted, with plain colour and length
-  values: no `url()`, `calc()`, named colour, `;`, braces or unknown field, at
-  most 8 themes of at most 16 KiB together. The web app reads and offers them
-  (see "Themes from plugins" below).
+  of `--wm-` colour and length tokens is accepted, with a hex or `rgb()`,
+  `rgba()`, `hsl()` or `hsla()` colour, a length in `px`, `rem` or `em`, or
+  `var()` of another token of the same kind: no `url()`, `calc()`, named colour,
+  `;`, braces, comment or unknown field, at most 8 themes of at most 16 KiB
+  together. The web app reads and offers them (next entry).
 - **Themes from plugins.** A theme an enabled plugin declares in
   `contributes.themes` now appears in the account menu's theme switcher, under
   "Plugin themes" beside Light, Dark and System, each marked "Plugin: <plugin
@@ -131,65 +166,137 @@ curated, human-readable version.
   before listing it, so a manifest that skipped the API's check cannot add one
   that does not pass; a bad theme costs only itself. A theme is applied by
   setting its `--wm-` tokens as custom properties on the page (no stylesheet, no
-  `style` text, no `url()`), and the light or dark base it was written for. The
+  `style` text, no `url()`), over the light or dark base it was written for. The
   choice is remembered in this browser apart from the Light, Dark or System
   choice, which stays as the previous choice: disabling or removing the plugin
   takes its themes off the open page and returns to that choice. A theme that
   fails a minimum-contrast rule (WCAG 4.5:1 for text pairs, 3:1 for the accent)
   is still listed, flagged "Low contrast", and the menu says which pairs fall
-  short while it is in use. At most 24 plugin themes are listed. There is no
-  bundled theme plugin and no way to write a theme in the app yet. No API,
-  migration, grant, SDK or frame change; the frame's policy and sandbox are
-  untouched, and frames receive the theme as before.
+  short while it is in use. At most 24 plugin themes are listed. No bundled
+  plugin contributes a theme, and there is no way to write a theme in the app
+  yet. No API, migration, grant or frame change; the frame's policy and sandbox
+  are untouched, and frames receive the theme as before.
 - **Plugin protocol: a frame can ask the host to save a file.** A plugin that
   ships with the app (Wicker Money's own, never one you add) can send a
   `download` message with a name, a type and the bytes, and the host starts the
-  browser's download and shows "Saved <name> from <plugin>". Only after a click
-  or key press in that plugin; txt, csv, json, png, jpg or pdf, at most 5 MiB;
-  the host checks the bytes, picks a safe name with the extension that matches
-  the checked type, and allows one file per 5 seconds per plugin. Plugins that
-  are not bundled are refused (`grant_denied`). The sandbox and the frame's
-  content security policy are unchanged. SDK: `host.download(...)`,
-  `DOWNLOAD_TYPES`, `MAX_DOWNLOAD_BYTES` and five new error codes.
+  browser's download and shows "Saved <name> from <plugin>". The host requires
+  the browser's user activation and that the plugin's frame is the page's active
+  element (a click or key press in the frame; a click elsewhere on the page just
+  before can also satisfy it, a limit SECURITY.md states); txt, csv, json, png,
+  jpg or pdf, at most 5 MiB; the host checks the bytes, picks a safe name with
+  the extension that matches the checked type, and allows one file per 5 seconds
+  per frame. Plugins that are not bundled are refused (`grant_denied`). The
+  sandbox and the frame's content security policy are unchanged. SDK:
+  `host.download(...)`, `DOWNLOAD_TYPES`, `MAX_DOWNLOAD_BYTES` and five new
+  error codes.
+- **Plugin protocol: a `closing` message.** The host tells a frame it is about to
+  take it down, so a plugin can give back what it holds on the server. SDK:
+  `ctx.onClosing(listener)` (optional on `PluginContext`; each listener runs
+  once). Best effort: the host removes the frame in the same task, so delivery
+  is not promised. While a frame stays alive the host answers its `request` and
+  `cancel` for one second and ignores everything else it sends. A frame cannot
+  send `closing`.
+- **Checks for the new work.** The hostile-plugin suite gains a `download` phase
+  (the `download`, `notify` and `closing` messages, with every refusal and the
+  one pinned limit above). The browser checks grow for Debt payoff (custom
+  order, lump sums, the per-debt page, the estimate), Budgets, Import CSV and
+  the toast, and two are new: Reports (the Share view included) and plugin
+  themes. The end-to-end specs (`e2e/`) grow from ten to 20: Debt payoff,
+  Reports and the share card, Undo and a 99,000-row CSV import. They are not
+  part of CI, and the compose stack has not yet run them under Docker.
+
+### Changed
+
+- `DELETE /api/v1/transactions/:id` still answers `204` and takes no body, and
+  keeps no copy. With `?undo=1` it saves a copy (see "Undo" above) and answers
+  `200` with `{ "undo": null | { "id", "expiresAt", "kind" } }` (`null` when Undo
+  is off or the copy was over the size cap). Only the signed-in person's own
+  session can ask; plugin tokens cannot.
+- **Debt payoff: sending `balance` to `PUT /debts/:id` is Reconcile.** It now also
+  sets the date the balance is true as of to today (in the zone `tz` names,
+  `UTC` by default), which is where an estimate counts payments from. For a debt
+  with no payment source nothing else changes.
 - **Plugin notifications: `ctx.notify` now works.** With the `notify`
   permission in its manifest, a plugin shows a short text toast in the host,
-  prefixed with the plugin's name (no callback, no link, no markup), at most 3
-  per 10 seconds and 2 visible per plugin. The owner is told which plugins ask
-  for it when switching one on.
+  reading "<plugin name> plugin: <text>" (no callback, no link, no markup, at
+  most 200 characters), at most 3 in a burst and then about one every 3 seconds
+  per frame, the same text at most once in 30 seconds, and 2 visible per
+  plugin. The owner is told which plugins ask for it when switching one on, and
+  the owner-only plugin listing gains each manifest's `permissions`. A manifest
+  that declares `notify` now loads (`network:outbound` and `schedule:daily` are
+  still refused). No bundled plugin declares it.
 - **Import CSV: a stage upload is released when you leave.** Starting a new
-  upload now replaces your oldest unfinished one instead of refusing, and the
-  uploader sends a best-effort `closing` message the frame can answer with
-  `upload/abort`. Leaving the page still cannot be relied on to deliver it, so
-  the replace-the-oldest rule is what frees the memory.
+  upload now replaces your oldest unfinished one instead of refusing with `409
+  too_many_uploads` (that answer is gone), and the uploader gives its upload back
+  when the host says `closing`. Leaving the page still cannot be relied on to
+  deliver it, so the replace-the-oldest rule is what frees the memory.
 - **Database: the unused trigram index on transaction merchants is dropped.**
   `ix_transactions_merchant_trgm` (added in migration 015 for `ILIKE '%text%'`
   search) could never be used by the app: it runs under row-level security,
   where `ILIKE`, `LIKE` and `lower()` are not leakproof, so the search always
   read the person's rows by `user_id` and filtered them. The index only cost
-  space (about 46 MB per million transactions) and insert time (about 5%).
-  Search results, their order and their speed are unchanged. **Migration 038**
-  (has a `down`) drops it; `down` rebuilds it exactly as 015 did. The `pg_trgm`
-  extension stays installed. A privileged role that is not subject to
-  row-level security could use such an index, which is an option if search ever
-  runs outside it.
+  space (measured at about 46 MB per million transactions) and insert time
+  (about 5%). Search results, their order and their speed are unchanged.
+  **Migration 038** (has a `down`) drops it; `down` rebuilds it exactly as 015
+  did, which blocks writes to transactions while it builds. A fresh install no
+  longer builds it. The `pg_trgm` extension stays installed. A privileged role
+  that is not subject to row-level security could use such an index, which is an
+  option if search ever runs outside it.
+- **The README screenshots are retaken** (13 pairs, light and dark: seven
+  retaken, and six new ones for Debt payoff, lump sums, one debt, "Put money
+  here", Reports and Share), and the rate-limit text in `DEVELOPMENT.md` and a `.env.example`
+  comment now quotes a measured, scripted session (105 requests in 70 seconds,
+  97 in its busiest 60 seconds) against the limit of 600 a minute, instead of
+  an earlier figure that could not be reproduced.
 
 ### Fixed
 
-- Budgets: a refusal on the window or allowance form that belongs to no one field now takes focus and is
-  announced, as a field error already did.
-- Budgets: categories and accounts are read again when the page becomes visible after being hidden, so a category
-  or account added in another tab is offered without reopening the page.
-- Budgets: the lines, allowances and "Spent with no budget" tables are named for screen readers (a hidden caption).
+- Budgets: a refusal on the window or allowance form that belongs to no one
+  field now takes focus and is announced, as a field error already did.
+- Budgets: categories and accounts are read again when the page becomes visible
+  after being hidden, so a category or account added in another tab is offered
+  without reopening the page.
+- Budgets: the lines, allowances and "Spent with no budget" tables are named for
+  screen readers (a hidden caption).
+- Budgets: saving a window that starts on the same day as another line for the
+  category (a monthly line's first of the month, or another window's start) now
+  answers `409 overlaps`, with the message beside the form, instead of failing
+  with "Something went wrong." (a `500`).
 - **Import CSV: keyboard focus stays on the button while a request runs.** Check
   for duplicates, Show more, Import and Undo were `disabled` while their request
   ran, which dropped focus to the top of the page. They now use the ui-kit `busy`
   state: still focusable, `aria-disabled`, a second press does nothing and says
   "Still working". Import still really disables when there is nothing to import,
   and Check for duplicates while no account is chosen.
-- Budgets: saving a window that starts on the same day as another line for the category now says it overlaps (a
-  `409`, with the message beside the form) instead of failing with "Something went wrong." (a `500`).
-- Keyboard focus no longer stops on a plugin frame that has nothing to focus (such as the Budget breakdown card): Tab and
-  Shift+Tab go on past it.
+- Keyboard focus no longer stops on a plugin frame that has nothing to focus
+  (such as the Budget breakdown card): Tab and Shift+Tab go on past it.
+
+### Migrations
+
+Six, all with a `down` (the cli reverts one per run, most recent first). Back up
+first, and see [Upgrading](README.md#upgrading) for what going back deletes.
+
+- **036** `debt_payoff_custom_order`: lets the strategy be `custom` (swaps the
+  check on `plan_settings.strategy`; adds no column). `down` moves anyone on
+  Custom order to avalanche and narrows the check; debts and their order stay.
+- **037** `debt_payoff_lump_sums`: adds `plugin_debt_payoff.lump_sums` and
+  `lump_sum_allocations` (forced row-level security) and a `(user_id, id)` key on
+  debts. `down` drops both tables and the key and keeps the debts.
+- **038** `drop_unused_merchant_trgm_index`: drops
+  `core.ix_transactions_merchant_trgm`. `down` rebuilds it as 015 did (blocks
+  writes to transactions while it builds).
+- **039** `transaction_undo_snapshots`: adds `core.transaction_undo_snapshots`
+  (forced row-level security) and `core.purge_expired_transaction_undos()`.
+  `down` drops both, which loses any Undo copy still waiting.
+- **040** `plugin_reports`: creates the `plugin_reports` schema with the three
+  report tables. `down` drops the schema and everything in it (every person's
+  report roles and merchant aliases); the plugin's database role stays.
+- **041** `debt_payoff_payment_source`: adds five columns to
+  `plugin_debt_payoff.debts` (`balance_as_of`, filled for existing debts from
+  when each was last changed, and four `payment_*` columns), with their checks,
+  ownership keys and two partial indexes. `down` drops the five columns, which
+  loses every anchor date and payment source; the debts and their stored
+  balances stay.
 
 ## [0.8.0] - 2026-11-18
 
@@ -1827,7 +1934,8 @@ workaround.
 - Migration 009: composite `(user_id, ...)` keys close a cross-user hole where a
   foreign key could attach a transaction to another user's account.
 
-[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/WickerMoney/wicker-money/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/WickerMoney/wicker-money/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/WickerMoney/wicker-money/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/WickerMoney/wicker-money/compare/v0.6.0...v0.6.1
