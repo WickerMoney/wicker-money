@@ -387,8 +387,18 @@ never counted: only paths under `/api/v1/` are.
 many seconds to wait, and a `Retry-After` header in seconds. Windows are fixed, so
 a client can spend one window's allowance at its end and the next one's at its
 start: at most twice the limit in any window-length span. The web app shows the
-message in the same alert as any other failed request; it never signs the person
-out for a 429.
+message in the same alert as any other failed request and does not sign the person
+out. Measured (a server with `API_RATE_LIMIT_MAX=40`, the seeded `household`
+account in Chromium, on `main` at `a61f586`): once the 40 requests allowed in a
+minute were used, the next ones answered `429`, the alert read "Too many requests. Wait 45 seconds and try
+again.", the person stayed on the page with the navigation and no sign-in form
+through 17 refused requests, and after the window the next page loaded normally.
+The one place a `429` does show the sign-in form is page load: the app resumes the
+session by calling `POST /api/v1/auth/refresh`, which has its own limit
+(`AUTH_RATE_LIMIT_MAX`, 10 a minute per address). The 11th reload inside a minute
+got `429` there and the page showed the sign-in form with no message. Nothing had
+ended the session: the refresh cookie was kept, and a reload after the window
+resumed it without a password. Only a `401` from that call ends the session.
 
 **How it composes with the import gate and the other limits.** The hook runs in
 `onRequest`, before authentication and before any handler, so a request it refuses
@@ -410,22 +420,24 @@ the gate (503) was counted too, so a retry loop on `import_busy` spends the
 import allowance. Retry after `Retry-After`, not at once.
 
 **What the defaults rest on.** A scripted browser session (Chromium against the
-seeded `hero` account, a built web app, the API on PostgreSQL 16) did, with every
-request counted in the browser, including those the sandboxed plugin frames make:
-login and a dashboard scrolled to the bottom (9 requests, 43 a minute at the
-pace it ran), a full reload (8), opening Transactions and making 16 searches, date
-and sort changes and 20 pages (47-49 in 14 seconds, 205-217 a minute, which is
-faster than a person clicks), importing 5,000 rows and the same file again with
-every row flagged and every page of them shown (11 `analyze` requests and 2
-`commit` requests, besides the mapping and history reads) and one export (the
-password ticket and the download). Whole session: 95 requests in 63 seconds; the
-busiest 60 seconds held 87. The web app makes no periodic requests, so an idle tab
-adds none. One machine, one seeded account, one pace: the shape is what matters.
+seeded `hero` account, the built web app served by the API, PostgreSQL 16), with
+every `/api/v1` request counted in the browser, the plugin frames' included. One
+run, measured on `main` at `a61f586` (2026-11-30): sign-in and a dashboard scrolled
+to the bottom (12 requests), a full reload (9), Transactions with 16 searches, a
+clear, four sort changes and 12 clicks of Next at 25 a page (51 requests in 10.6
+seconds), importing
+a 5,000-row file and then the same file again with every row flagged and every page
+of them shown (12 and 14 requests, of which 14 are in the import bucket: 2
+`upload/begin`, 11 `analyze` and 1 `commit`) and one data export (7, the password
+ticket and the download included). Whole session: 105 requests in 70 seconds, and
+the busiest 60 seconds held 97. An idle dashboard tab made no requests in 90
+seconds (one check, signed in as `household`), so an idle tab adds none. One machine, one seeded account, one scripted pace, one run: the
+shape is what matters.
 
 | Bucket | Default | Measured | Headroom |
 |---|---|---|---|
-| General | 600 | 87 in the busiest minute of the whole session; 217 a minute in its fastest stretch | 6.9x the busiest minute, 2.8x the fastest stretch |
-| Import | 30 | 11 `analyze` and 2 `commit` for two 5,000-row files within 22 seconds | about 2.3x, at a pace faster than "Show more" is clicked |
+| General | 600 | 97 in the busiest 60 seconds of the whole session; 51 in 10.6 seconds on Transactions, a pace of about 290 a minute if it were held | 6.2x the busiest 60 seconds, 2.1x that pace |
+| Import | 30 | 14 for two 5,000-row files within 47 seconds | 2.1x, at a pace faster than "Show more" is clicked |
 | Export | 5 | 1 download | 5x |
 
 Import is deliberately tighter than the rest: each `analyze` parses the whole
@@ -2001,14 +2013,21 @@ To check a change to either file, run it from **Actions → Run workflow** with
 
 The images in the README live in [`docs/screenshots/`](docs/screenshots), one
 light and one dark per page, and the README shows the one that matches the
-reader's GitHub theme. They are taken from the seed data at 1680×1000. To
-retake them after a UI change, run the seed and `pnpm dev`, then:
+reader's GitHub theme. They are taken from the seed data at 1680×1000 (the
+lump sums and the Share view are taller, to hold their whole content). The seed
+has no Debt payoff debts, so the script adds four made-up ones for `hero`
+through the plugin's own API the first time it runs (`seed:reset` removes them
+with the rest of the persona). They are created today, so their balances say
+"Estimated from" today and count no payments: the API dates a balance to the day
+it is set, and only later payments count. To retake the pictures after a UI
+change, run the seed and `pnpm dev` (or the API serving the built web app, with
+`BASE_URL` pointing at it), then:
 
 ```bash
 # once, in a scratch folder outside the repo
 npm i playwright@1 && npx playwright install chromium
 # then, from that folder
-node <repo>/docs/screenshots/capture.mjs
+node <repo>/docs/screenshots/capture.mjs   # CHROMIUM_PATH=<binary> to use an existing Chromium
 pngquant --ext .png --force --quality 80-95 <repo>/docs/screenshots/*.png
 ```
 
