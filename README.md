@@ -58,7 +58,7 @@ frame, which has known gaps and has not been independently reviewed (see
 <strong>Budgets</strong><br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/budgets-dark.png">
-  <img alt="Budgets page for October with planned, spent and pace per line" src="docs/screenshots/budgets-light.png">
+  <img alt="Budgets page for November with planned, spent and pace per line" src="docs/screenshots/budgets-light.png">
 </picture>
 </td>
 </tr>
@@ -75,6 +75,54 @@ frame, which has known gaps and has not been independently reviewed (see
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/plugins-dark.png">
   <img alt="Settings, Plugins section with each bundled plugin and its on/off switch" src="docs/screenshots/plugins-light.png">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<strong>Debt payoff</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/debt-payoff-dark.png">
+  <img alt="Debt payoff page with four debts, two of them tagged as estimated from their payments, the payoff plan strategy and the debt-free date" src="docs/screenshots/debt-payoff-light.png">
+</picture>
+</td>
+<td width="50%">
+<strong>Lump sums and what-if</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/lump-sums-dark.png">
+  <img alt="Debt payoff lump sums list and a what-if showing the debt-free date and interest a one-off payment would save" src="docs/screenshots/lump-sums-light.png">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<strong>One debt</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/debt-dark.png">
+  <img alt="A debt's own page with its balance tagged as estimated, its rate and minimum, and where its payments are counted from" src="docs/screenshots/debt-light.png">
+</picture>
+</td>
+<td width="50%">
+<strong>Put money here</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/put-here-dark.png">
+  <img alt="The Put money here form on a debt's page, with the debt-free date and interest an extra monthly amount would save" src="docs/screenshots/put-here-light.png">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<strong>Reports</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reports-dark.png">
+  <img alt="Reports Summary for last month: income, spending, debt payments, what was left over and what was saved, with the change from the month before" src="docs/screenshots/reports-light.png">
+</picture>
+</td>
+<td width="50%">
+<strong>Share</strong><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reports-share-dark.png">
+  <img alt="Reports Share view: a 1080 by 1920 card preview with percentages only, and the choices for what to show" src="docs/screenshots/reports-share-light.png">
 </picture>
 </td>
 </tr>
@@ -118,6 +166,14 @@ frame, which has known gaps and has not been independently reviewed (see
 - **Forecast.** Each account's projected daily balance from its recurring items,
   30 days to the end of the year, with the first day it would dip below zero or
   its buffer. See [forecast](https://wickermoney.dev/docs/features/forecast).
+- **Debt payoff.** Your debts and a payoff plan by snowball, avalanche or an
+  order you set, with a debt-free date and the interest it costs. Lump sums, a
+  custom order, a what-if, a page for each debt and a balance estimated from
+  the payments you record are on `main` and not in a release yet.
+- **Reports.** "Where did the money go?" for a month, quarter or year, with the
+  merchants and largest purchases behind it, and a Share view that saves a
+  1080 by 1920 picture with no dollar amounts unless you choose to show them.
+  On `main`, not in a release yet.
 - **Plugins you can turn off.** An owner turns any plugin on or off from
   Settings, applied live, and its data is kept. See [Plugins](#plugins).
 - **Yours.** Self-hosted, one container, PostgreSQL with row-level security
@@ -406,7 +462,7 @@ area, such as two budgeting approaches, can be on together.
 
 **Where a plugin runs decides how far it is trusted.** Today no bundled plugin
 runs in the app's own page: Insights, Spending Trends, Upcoming, Forecast, Debt
-payoff, Budgets and Import CSV all run in a sandboxed frame and reach your data
+payoff, Reports (on `main`, not in a release yet), Budgets and Import CSV all run in a sandboxed frame and reach your data
 only through the host, with the grants their manifest lists and their own
 routes. A plugin still keeps full say over its own data (Budgets can change
 budgets, Import CSV can import and undo imports), and the bundled plugins ship in
