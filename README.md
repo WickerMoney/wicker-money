@@ -167,19 +167,23 @@ frame, which has known gaps and has not been independently reviewed (see
   30 days to the end of the year, with the first day it would dip below zero or
   its buffer. See [forecast](https://wickermoney.dev/docs/features/forecast).
 - **Debt payoff.** Your debts and a payoff plan by snowball, avalanche or an
-  order you set, with a debt-free date and the interest it costs. Lump sums, a
-  custom order, a what-if, a page for each debt and a balance estimated from
-  the payments you record are on `main` and not in a release yet.
+  order you set, with a debt-free date and the interest it costs. Record lump
+  sums (a bonus, a tax refund) and ask "what if?" before saving anything; open a
+  page for each debt to see its schedule and try putting money on it; and tell a
+  debt where its payments are recorded, so its balance is estimated from them
+  rather than typed in. The estimate needs the plugin to read your transactions
+  (see [Plugins](#plugins)).
 - **Reports.** "Where did the money go?" for a month, quarter or year, with the
   merchants and largest purchases behind it, and a Share view that saves a
   1080 by 1920 picture with no dollar amounts unless you choose to show them.
-  On `main`, not in a release yet.
+- **Undo for a deleted transaction.** Deleting a transaction, or a transfer,
+  shows an Undo button. The app keeps a copy for 10 minutes by default
+  (`UNDO_TTL_SECONDS`, `0` turns it off), then removes it for good.
 - **Plugins you can turn off.** An owner turns any plugin on or off from
   Settings, applied live, and its data is kept. See [Plugins](#plugins).
 - **Yours.** Self-hosted, one container, PostgreSQL with row-level security
-  between users, light and dark themes, and a full JSON export of your data
-  from Settings. A transaction you delete is kept for a short while (10 minutes by
-  default, `UNDO_TTL_SECONDS`) so you can undo it, then removed for good.
+  between users, light and dark themes (a plugin manifest can declare more; none
+  ships one yet), and a full JSON export of your data from Settings.
 
 How each feature works under the hood is in
 [DEVELOPMENT.md](DEVELOPMENT.md#how-the-features-work).
@@ -342,6 +346,7 @@ previous image without restoring that backup depends on the release:
 
 | Release | Migrations | Going back to the previous image |
 |---|---|---|
+| `v0.9.0` | 036 to 041 (all have a `down`) | Run `node dist/db/cli.js down` six times with the new image, then start the old one (this moves anyone on Debt payoff's Custom order to avalanche and deletes the lump sums, every debt's payment source and balance date, the Reports plugin's roles and merchant aliases, and any Undo copy still waiting; the debts themselves stay; one step rebuilds the merchant search index, which blocks writes to transactions while it builds) |
 | `v0.8.0` | none | Run the old image as it is |
 | `v0.7.0` | 034, 035 (both have a `down`) | Run `node dist/db/cli.js down` twice with the new image, then start the old one (this deletes the debt payoff plugin's per-debt "In plan" switches, extra amounts, repayment start dates, promotions and compounding choices; the debts themselves stay) |
 | `v0.6.1` | 033 (has a `down` that changes nothing) | Run `node dist/db/cli.js down` once with the new image, then start the old one (the policy rewrite stays; it returns the same rows) |
@@ -385,7 +390,13 @@ accounts and there is no migration. The Import CSV page now sends the file to th
 API in pieces, held in the API process's memory (two uploads per user, gone after
 15 minutes or once imported); each upload counts once in the import rate limit
 and its pieces in the general one. A script that posts `csv` to `analyze` and
-`commit` works as before.
+`commit` works as before. After upgrading to `v0.9.0`, run the six new migrations
+(036 to 041; back up first) before starting it, as for any release. Debt payoff
+and the new Reports plugin now read more of your data, read-only (see
+[Plugins](#plugins)). Deleting a transaction from the Transactions page keeps a
+copy for `UNDO_TTL_SECONDS` (600 seconds by default; `0` turns Undo off), and a
+script that sends `balance` to a debt's `PUT` now also sets the date that balance
+is true as of. Nothing else changes for existing accounts or scripts.
 Per-release
 notes are also on the docs site under [Upgrading](https://wickermoney.dev/docs/self-hosting/upgrading).
 
@@ -495,13 +506,20 @@ Argon2id digest with the application's own parameters by hand.
 
 ## Status
 
-**`v0.8.0`** is the current release. Budgets and Import CSV now run in
-sandboxed frames, and Import CSV sends its file to the API in pieces while you
-map the columns. Keyboard focus moves across plugin frames at once and stays on a
-button or checkbox while its request runs, Escape in the phone navigation drawer
-returns focus to the Menu button, and plugin frames download about 90 kB less.
-The Recurring page's "Did these land?" panel lists late and missed items and folds
-dismissed suggestions away. It has no migration. `v0.7.0` made every action on the core pages say what it did
+**`v0.9.0`** is the current release. Debt payoff gains a custom order, lump
+sums with a what-if, a page for each debt and a balance estimated from your
+payments; a new Reports plugin answers "where did the money go?" and can save a
+share card as a picture; and deleting a transaction offers Undo for 10 minutes.
+Plugins can ask the host to save a file (bundled plugins only), raise a toast
+with the `notify` permission and hear that their frame is closing, and a plugin
+manifest can declare colour themes for the theme switcher. Debt payoff and
+Reports now read more of your data (read-only), so back up your database before
+upgrading: it runs six migrations, 036 to 041. `v0.8.0` moved Budgets and Import
+CSV into sandboxed frames (Import CSV now sends its file to the API in pieces
+while you map the columns), made keyboard focus move across plugin frames at
+once and stay on a button or checkbox while its request runs, and made the
+Recurring page's "Did these land?" panel list late and missed items.
+`v0.7.0` made every action on the core pages say what it did
 in a notification, moved Upcoming, Forecast and Debt payoff into sandboxed
 frames, let Debt payoff leave a debt out of the plan and handle deferred loans,
 promotional rates and daily interest, and added a per-user API rate limit (on by
