@@ -9,7 +9,7 @@ curated, human-readable version.
 
 ## [Unreleased]
 
-## [0.9.0] - unreleased
+## [0.9.0] - 2026-12-01
 
 Debt payoff grows a custom order, lump sums with a what-if, a page for each debt
 and a balance estimated from the payments you record. A new Reports plugin
