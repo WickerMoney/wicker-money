@@ -15,7 +15,7 @@ const TILE_GAP = 10
 const MIN_TILE_WIDTH = 230
 
 /**
- * A dashboard widget breaking the month's budget down line by line, trouble first.
+ * A dashboard widget listing the budget lines that need attention this month.
  *
  * It sits beside "Until payday" at half width, which is room for about six
  * tiles. Lines that are over, or spending faster than the month is arriving,
@@ -43,7 +43,7 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
 
   // Called ahead of the early returns below, which would otherwise change the
   // number of hooks between renders. The count comes from the loaded data.
-  const tileCount = data === null ? 0 : (data.breakdown ?? data.lines).length
+  const tileCount = data === null ? 0 : data.lines.length
   const { viewportRef, tilesRef, flow } = useTileFlow(tileCount, TILE_GAP, MIN_TILE_WIDTH)
 
   useEffect(() => {
@@ -77,18 +77,24 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
     )
   }
 
-  // Servers from before the breakdown send only the ranked lines.
-  const tiles = data.breakdown ?? data.lines
+  // Only what needs attention: a card of tiles that are mostly fine hides the ones that are not.
+  // The full breakdown is on the Budgets page, one button away.
+  const tiles = data.lines
+  const total = data.total ?? tiles.length
   if (tiles.length === 0) {
     return (
-      <p className="budw__ok">
-        All {data.total} budget lines are on pace. Nothing needs attention today.
-      </p>
+      <div className="budw">
+        <p className="budw__ok">
+          All {total} budget lines are on pace. Nothing needs attention today.
+        </p>
+        <div className="budw__foot">
+          <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>Open budgets</Button>
+        </div>
+      </div>
     )
   }
 
-  const total = data.total ?? tiles.length
-  const attention = data.lines.length
+  const attention = tiles.length
 
   return (
     <div className="budw">
@@ -141,11 +147,9 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
             ` ${ctx.formatMoney(data.summary.spent)} of ${ctx.formatMoney(data.summary.available)} spent.`}
           {' '}The mark on each bar is today.
         </p>
-        {total > tiles.length && (
-          <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
-            All {total} lines
-          </Button>
-        )}
+        <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
+          All {total} lines
+        </Button>
       </div>
     </div>
   )

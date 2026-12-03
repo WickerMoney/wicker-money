@@ -222,7 +222,7 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
           // Beside "Until payday" at the top: what is safe to spend next to
           // which budgets need attention. `md` is half of the primary slot.
           slot: 'dashboard.primary',
-          title: 'Budget breakdown',
+          title: 'Needs attention',
           defaultSize: 'md',
           order: 6,
           module: './AtRiskWidget',

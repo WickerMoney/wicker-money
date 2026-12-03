@@ -95,7 +95,7 @@ frame heap and the bytes the plugin loads (there is no in-page run to compare wi
 
 ## Budgets check (`budgets.ts`)
 
-`budgets.ts` checks the Budgets page and its "Budget breakdown" widget in frames (same setup and run command as the Forecast
+`budgets.ts` checks the Budgets page and its "Needs attention" widget in frames (same setup and run command as the Forecast
 check; it makes its own marked lines, windows and allowances, a throwaway category and a throwaway checking account, removes
 them, and compares the persona's data before and after). `ONLY=load,nav,forms,refresh,alerts,size,a11y,visual,measure` runs some
 groups. `nav` clicks "Previous" 20 times 30 ms apart and holds Enter on it, and expects one month request and no "sending

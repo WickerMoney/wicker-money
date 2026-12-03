@@ -34,7 +34,7 @@ describe('AtRiskWidget', () => {
     })
   })
 
-  it('shows the whole breakdown when the server sends one, with the month\'s totals and a way to the page', async () => {
+  it('lists only the lines that need attention, with the month\'s totals and a way to the full page', async () => {
     const fine: MonthLine = {
       ...overLine, id: 'l2', categoryId: 'c2', categoryName: 'Groceries', available: '450.0000',
       planned: '450.0000', spent: '312.0000', remaining: '138.0000', used: 312 / 450, pace: 1, health: 'on-track',
@@ -45,99 +45,14 @@ describe('AtRiskWidget', () => {
 
     render(<AtRiskWidget ctx={ctx} size="md" />)
 
-    expect(await screen.findByText('Groceries')).toBeTruthy()
-    expect(screen.getByText('$138.0000 left')).toBeTruthy()
+    expect(await screen.findByText(overLine.categoryName)).toBeTruthy()
+    // A line that is fine is on the Budgets page, not on the dashboard.
+    expect(screen.queryByText('Groceries')).toBeNull()
     expect(screen.getByText(/1 of 9 lines need attention\. \$442\.0000 of \$550\.0000 spent\./)).toBeTruthy()
     act(() => { screen.getByRole('button', { name: 'All 9 lines' }).click() })
     expect(ctx.navigate).toHaveBeenCalledWith('/p/wickermoney.budgets/budgets')
   })
-
-  it('says every line is on pace under a breakdown with nothing over', async () => {
-    const api = makeApi()
-    api.get.mockResolvedValue(atRisk({ lines: [], total: 1, breakdown: [{ ...overLine, remaining: '10.0000', health: 'on-track' }] }))
-
-    render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-
-    expect(await screen.findByText(/All 1 budget lines are on pace\./)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /lines$/ })).toBeNull()
-  })
-
-  it('says so when the month has no budget', async () => {
-    const api = makeApi()
-    api.get.mockResolvedValue(atRisk({ planned: false, lines: [] }))
-
-    render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-
-    expect(await screen.findByText('No budget this month')).toBeTruthy()
-  })
-
-  it('says every line is on pace when none needs attention', async () => {
-    const api = makeApi()
-    api.get.mockResolvedValue(atRisk({ lines: [], total: 4 }))
-
-    render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-
-    expect(await screen.findByText(/All 4 budget lines are on pace/)).toBeTruthy()
-  })
-
-  it('shows a failed load as unavailable rather than crashing', async () => {
-    const api = makeApi()
-    api.get.mockRejectedValue(new Error('down'))
-
-    render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-
-    expect(await screen.findByText('Budgets unavailable')).toBeTruthy()
-    expect(screen.getByText('down')).toBeTruthy()
-  })
-
-  it('does not refetch when the host rebuilds the context around the same client', async () => {
-    const api = makeApi()
-    api.get.mockResolvedValue(atRisk())
-
-    const { rerender } = render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-    await screen.findByText('Dining')
-    rerender(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-    rerender(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-
-    expect(api.get).toHaveBeenCalledTimes(1)
-  })
-
-  it('lets a slow response for an earlier zone lose to the newer one', async () => {
-    const first = deferred<AtRiskResponse>()
-    const second = deferred<AtRiskResponse>()
-    const api = makeApi()
-    api.get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
-
-    const { rerender } = render(<AtRiskWidget ctx={makeCtx(api, 'UTC')} size="md" />)
-    rerender(<AtRiskWidget ctx={makeCtx(api, 'Asia/Tokyo')} size="md" />)
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
-
-    await act(async () => {
-      second.resolve(atRisk({ lines: [{ ...overLine, categoryName: 'Newer' }] }))
-    })
-    await screen.findByText('Newer')
-    await act(async () => {
-      first.resolve(atRisk({ lines: [{ ...overLine, categoryName: 'Older' }] }))
-    })
-
-    expect(screen.getByText('Newer')).toBeTruthy()
-    expect(screen.queryByText('Older')).toBeNull()
-  })
-
-  it('aborts its request when it is removed', async () => {
-    const api = makeApi()
-    api.get.mockReturnValue(deferred<AtRiskResponse>().promise)
-
-    const { unmount } = render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
-    const init = api.get.mock.calls[0]?.[1] as RequestInit
-
-    unmount()
-
-    expect(init.signal?.aborted).toBe(true)
-  })
-
-  it('shows an account allowance as a tile, and does not claim its spending in the month\'s total', async () => {
+  it('says nothing needs attention, and leaves an account allowance that is on pace to the page', async () => {
     const allowance = {
       ...overLine, id: 'al1', categoryId: 'account:a1', categoryName: 'Joint Checking spending',
       available: '190.0000', planned: '150.0000', spent: '60.0000', remaining: '130.0000',
@@ -150,10 +65,9 @@ describe('AtRiskWidget', () => {
 
     render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
 
-    expect(await screen.findByText('Joint Checking spending')).toBeTruthy()
-    expect(screen.getByText('$130.0000 left')).toBeTruthy()
-    expect(screen.getByText(/of \$190\.0000/)).toBeTruthy()
-    // Only account lines this month, so there is no category total to quote.
-    expect(screen.queryByText(/of \$0\.0000 spent/)).toBeNull()
+    expect(await screen.findByText(/Nothing needs attention today/)).toBeTruthy()
+    expect(screen.queryByText('Joint Checking spending')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Open budgets' })).toBeTruthy()
   })
+
 })

@@ -108,7 +108,7 @@
 .viz__zero { stroke: var(--viz-ink-muted); stroke-width: 1.5; opacity: .5; }
 
 .viz__legend--inline {
-  display: flex; flex-wrap: wrap; gap: 18px; margin: 0 0 10px;
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px;
 }
 .viz__legend--inline .viz__legend-row { display: flex; align-items: center; gap: 6px; }
 .viz__legend-value.is-neg { color: var(--wm-negative); }

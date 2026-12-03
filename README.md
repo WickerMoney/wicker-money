@@ -26,7 +26,7 @@ frame, which has known gaps and has not been independently reviewed (see
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
-  <img alt="Wicker Money dashboard with Until payday, Budget breakdown and the dashboard time range" src="docs/screenshots/dashboard-light.png">
+  <img alt="Wicker Money dashboard with Until payday, Needs attention and the dashboard time range" src="docs/screenshots/dashboard-light.png">
 </picture>
 
 <table>
