@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { EmptyState, Spinner, Table } from '@wickermoney/ui-kit'
 import { formatDateShort } from '../../../lib/formatDate.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
@@ -18,6 +18,8 @@ export interface TransactionTableProps {
   readonly items: readonly Transaction[] | null
   /** Ids of the selected rows. */
   readonly selected: ReadonlySet<string>
+  /** Whether the select column shows. Defaults to `true`. */
+  readonly selectable?: boolean
   /** Whether the list is currently filtered to uncategorized transactions. */
   readonly onlyUncategorized: boolean
   /** Returns the categories to offer in one row's category cell. */
@@ -40,7 +42,7 @@ export interface TransactionTableProps {
  * A row's Edit button opens {@link TransactionEditDialog}.
  */
 export function TransactionTable({
-  items, selected, onlyUncategorized, categoryOptionsFor, status, matches,
+  items, selected, selectable = true, onlyUncategorized, categoryOptionsFor, status, matches,
   onToggleSelected, onToggleAllSelected, onChanged,
 }: TransactionTableProps) {
   const row = useTransactionEditing(status, onChanged)
@@ -52,6 +54,17 @@ export function TransactionTable({
     if (open) void openPicker?.(t)
     else closePicker?.()
   }, [openPicker, closePicker])
+
+  // A date is said once per day: later rows of the same day leave it to the first (a screen reader still gets it).
+  const firstOfDay = useMemo(() => {
+    const first = new Set<string>()
+    let previous = ''
+    for (const t of items ?? []) {
+      if (t.transaction_date !== previous) first.add(t.id)
+      previous = t.transaction_date
+    }
+    return first
+  }, [items])
 
   if (items === null) return <Spinner />
 
@@ -67,7 +80,7 @@ export function TransactionTable({
           row, with the select-all in it, is hidden, so the same control is offered
           here. Wider, the label stays hidden and the header checkbox does it. */}
       <div className="txn-list">
-        {items.length > 0 ? (
+        {items.length > 0 && selectable ? (
           <label className="txn-select-all">
             <input type="checkbox" checked={allSelected} aria-label="Select all on this page"
                    onChange={onToggleAllSelected} />
@@ -78,6 +91,7 @@ export function TransactionTable({
           caption="Transactions"
           className="txn-table"
           columns={[
+            ...(selectable ? [
             { key: 'sel',
               header: (
                 <input type="checkbox" checked={allSelected} aria-label="Select all shown"
@@ -87,9 +101,12 @@ export function TransactionTable({
                 <input type="checkbox" checked={selected.has(t.id)}
                        aria-label={`Select ${t.merchant}`}
                        onChange={() => onToggleSelected(t.id)} />
-              ) },
+              ) }
+            ] : []),
             { key: 'date', header: 'Date',
-              render: (t: Transaction) => <time dateTime={t.transaction_date}>{formatDateShort(t.transaction_date)}</time> },
+              render: (t: Transaction) => (firstOfDay.has(t.id)
+                ? <time dateTime={t.transaction_date}>{formatDateShort(t.transaction_date)}</time>
+                : <span className="wm-visually-hidden">{formatDateShort(t.transaction_date)}</span>) },
             { key: 'merchant', header: 'Merchant',
               render: (t: Transaction) => t.merchant },
             { key: 'cat', header: 'Category',

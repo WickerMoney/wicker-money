@@ -499,10 +499,12 @@
 /* Transactions filters and pager. The filter row wraps rather than scrolling:
    on a narrow window a horizontally scrolling filter bar hides controls behind
    an edge with nothing to say they are there. */
-.txn__filters {
+.txn__filters { margin-bottom: 8px; }
+.txn__search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 4px; }
+.txn__search-row .wm-field { flex: 1 1 260px; max-width: 420px; }
+.txn__filter-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px; align-items: end; margin-bottom: 14px;
-  padding-bottom: 14px; border-bottom: 1px solid var(--wm-border);
+  gap: 10px; align-items: end; padding: 4px 0 8px;
 }
 .txn__filter-actions { display: flex; gap: 8px; align-items: flex-end; }
 /* Every control shares one bottom edge. The field's own bottom margin (right for

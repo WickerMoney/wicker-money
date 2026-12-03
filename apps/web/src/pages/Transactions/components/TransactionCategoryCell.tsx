@@ -25,15 +25,15 @@ export const TransactionCategoryCell = memo(function TransactionCategoryCell(
   if (t.transfer_id !== null) return <span className="tag">transfer</span>
   return (
     <div className="cat-cell">
-      <select className="cat-cell__select" value={t.category_id ?? ''}
+      <select className={t.category_id === null ? 'cat-cell__select is-empty' : 'cat-cell__select'} value={t.category_id ?? ''}
+              title={t.category_source === 'rule' ? 'Set by a category rule' : undefined}
               aria-label={`Category for ${t.merchant}`}
               onChange={(e) => void onAssign(t, e.target.value, e.target.selectedOptions[0]?.textContent ?? '')}>
         <CategoryOptions
           categories={categoryOptionsFor(t.category_id)}
-          placeholder={{ value: '', label: '—' }}
+          placeholder={{ value: '', label: '+ Add category' }}
         />
       </select>
-      {t.category_source === 'rule' ? <span className="tag">rule</span> : null}
     </div>
   )
 })

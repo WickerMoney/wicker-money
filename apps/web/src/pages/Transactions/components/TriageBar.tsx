@@ -12,6 +12,10 @@ export interface TriageBarProps {
   readonly onlyUncategorized: boolean
   /** Called when the All / Uncategorized tab changes. */
   readonly onOnlyUncategorizedChange: (checked: boolean) => void
+  /** Whether row checkboxes are showing. Without `onToggleSelecting` there is no Select button. */
+  readonly selecting?: boolean
+  /** Turns selection on or off. */
+  readonly onToggleSelecting?: () => void
   /** Ids of the transactions a bulk action applies to. */
   readonly selectedIds: ReadonlySet<string>
   /** Categories offered for bulk assignment. */
@@ -30,7 +34,7 @@ export interface TriageBarProps {
  * filtering to the uncategorized rows and filing a selection into one category.
  */
 export function TriageBar({
-  onlyUncategorized, onOnlyUncategorizedChange, selectedIds, enabledCategories, status, onApplied,
+  onlyUncategorized, onOnlyUncategorizedChange, selecting = false, onToggleSelecting, selectedIds, enabledCategories, status, onApplied,
 }: TriageBarProps) {
   const [bulkCategoryId, setBulkCategoryId] = useState('')
   const [errors, setErrors] = useState<FormErrors>(NO_FORM_ERRORS)
@@ -62,6 +66,12 @@ export function TriageBar({
         items={[{ id: 'all', label: 'All' }, { id: 'uncategorized', label: 'Uncategorized' }]}
         onChange={(id) => onOnlyUncategorizedChange(id === 'uncategorized')}
       />
+
+      {onToggleSelecting === undefined ? null : (
+        <Button type="button" aria-pressed={selecting} onClick={onToggleSelecting}>
+          {selecting ? 'Done' : 'Select'}
+        </Button>
+      )}
 
       {selectedIds.size > 0 ? (
         <>
