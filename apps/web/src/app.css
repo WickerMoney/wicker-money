@@ -37,6 +37,7 @@
 .shell__link:hover { background: var(--wm-surface-alt); }
 /* The current page is a soft tint of the accent, not a solid block. */
 .shell__link.is-active { background: color-mix(in srgb, var(--wm-accent) 10%, transparent); color: var(--wm-accent); font-weight: 600; }
+.shell__nav-label { margin: 14px 8px 4px; font-size: var(--wm-text-sm); font-weight: 500; color: var(--wm-text-muted); }
 .shell__nav-divider { height: 1px; background: var(--wm-border); margin: 10px 8px; }
 .shell__nav-main { flex: 1; min-height: 0; overflow-y: auto; }
 .shell__nav-foot { border-top: 1px solid var(--wm-border); padding-top: 8px; }
@@ -119,7 +120,7 @@
 .shell__failures { position: fixed; bottom: 12px; right: 12px; max-width: 420px; z-index: 5; }
 
 .page { display: flex; flex-direction: column; gap: var(--wm-gap); min-width: 0; }
-.page__title { margin: 0; font-size: 20px; font-weight: 650; }
+.page__title { margin: 0; font-size: var(--wm-text-2xl); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
 .page__header { display: flex; align-items: center; justify-content: space-between; gap: var(--wm-gap-sm); }
 .page__split { display: grid; gap: var(--wm-gap); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 
@@ -235,7 +236,7 @@
   .wm-field__control, .cat-cell__select, .cat-edit { font-size: 16px; }
   .wm-btn { min-height: 40px; }
   .txn__filters .wm-field__control, .txn__filters .wm-btn { height: 40px; }
-  .page__title { font-size: 18px; }
+  .page__title { font-size: var(--wm-text-xl); }
   .page__head { gap: 8px; }
   .settings-facts > div { grid-template-columns: 1fr; gap: 0; }
   .plugin-card { flex-direction: column; gap: 10px; }
