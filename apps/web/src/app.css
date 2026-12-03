@@ -266,6 +266,8 @@
   .txn-table td[data-col="amt"] { grid-column: 3; grid-row: 1; text-align: right; }
   .txn-table td[data-col="date"], .txn-table td[data-col="cat"], .txn-table td[data-col="recur"] { grid-column: 2 / -1; }
   .txn-table td[data-col="date"] { font-size: 12px; color: var(--wm-text-muted); }
+  /* A card stands alone, so it says its own date even when the row above is the same day. */
+  .txn-table td[data-col="date"] .wm-visually-hidden { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; clip: auto; white-space: normal; }
   .txn-table td[data-col="actions"] { grid-column: 2 / -1; justify-self: end; }
   .txn-table .cat-cell { width: 100%; }
   .txn-table .cat-cell__select { flex: 1; min-width: 0; }

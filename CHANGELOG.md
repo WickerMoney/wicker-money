@@ -27,6 +27,17 @@ curated, human-readable version.
 - Settings shows a plugin's status word only when it failed or when there is no
   switch. The active navigation item is a soft tint, and the plugin links sit
   under a "Plan" label.
+- Transactions: search stays in view and the date, account, category and sort
+  controls sit behind a Filters row that opens itself when any is in use. Row
+  checkboxes only show after pressing Select, a date is shown once per day, and
+  an uncategorized row says "+ Add category". The rule marker moved to a tooltip.
+- Dashboard: "Coming up" groups items by day and drops the repeated account
+  line; the budget widget is renamed **Needs attention** and lists only lines
+  that need it, with "All N lines" to the Budgets page.
+- Reports: changes read as an arrow, size and percentage, categories show a
+  share bar, and "By month" appears only for more than one month. On a debt's
+  page, Reconcile and the payment-source picker sit behind one disclosure.
+- Settings: About and Config are under a "Details" disclosure.
 - Table headers, stat labels and field labels share one style; numeric column
   headers are no longer monospaced.
 
