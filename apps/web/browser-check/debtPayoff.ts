@@ -424,7 +424,7 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('writes: the list shows the new extra', /60/.test(await eventually(async () => row('Card B').innerText(), (t) => /60/.test(t))))
 
     // 5. The "In plan" switch, saved at once.
-    const sw = row('Card B').getByRole('checkbox', { name: /Include Card B in the payoff plan/ })
+    const sw = row('Card B').getByRole('switch', { name: /Include Card B in the payoff plan/ })
     await sw.click()
     await eventually(async () => lastWrite(calls)?.body, (b) => JSON.stringify(b) === '{"included":false}')
     await landed(calls)
@@ -2344,12 +2344,12 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
       check('a11y: the page frame\'s accessibility tree exposes its live regions (polite)', live.length >= 2 && live.every((n) => n.properties!.find((p) => p.name === 'live')!.value.value === 'polite'), live.length)
     } else note('accessibility tree of the page frame', 'the frame has no CDP target of its own')
     await frame.evaluate(() => { (window as unknown as { __seen: string[] }).__seen = []; new MutationObserver(() => { for (const e of document.querySelectorAll('[role="status"]')) { const t = (e.textContent ?? '').trim(); if (t !== '') (window as unknown as { __seen: string[] }).__seen.push(t.slice(0, 70)) } }).observe(document.body, { subtree: true, childList: true, characterData: true }) })
-    await frame.getByRole('checkbox', { name: /Include Debt 02 in the payoff plan/ }).click()
+    await frame.getByRole('switch', { name: /Include Debt 02 in the payoff plan/ }).click()
     await sleep(900)
     const seen = await frame.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)])
     note('status texts seen after switching a debt out of the plan', seen)
     check('a11y: the page\'s live region announces the toggle (inside the frame)', seen.some((t) => /Debt 02 left out of the plan/.test(t)), seen)
-    await frame.getByRole('checkbox', { name: /Include Debt 02 in the payoff plan/ }).click()
+    await frame.getByRole('switch', { name: /Include Debt 02 in the payoff plan/ }).click()
     await sleep(500)
   } finally { await o.browser.close() }
 }
@@ -2366,7 +2366,7 @@ async function visualChecks(pw: typeof Playwright, base: string): Promise<void> 
     const frame = await gotoPage(ph, base, 'isolated')
     await sleep(600)
     const m = await frame.evaluate(() => {
-      const cb = document.querySelector('.dp-debts input[type="checkbox"], .dp input[type="checkbox"]') as HTMLInputElement | null
+      const cb = document.querySelector('.dp-debts button[role="switch"], .dp-debts input[type="checkbox"], .dp input[type="checkbox"]') as HTMLElement | null
       const r = cb?.getBoundingClientRect()
       return { checkbox: r === undefined ? null : { w: Math.round(r.width), h: Math.round(r.height) }, scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth }
     })
