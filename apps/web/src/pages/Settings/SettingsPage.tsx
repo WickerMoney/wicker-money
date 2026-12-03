@@ -1,3 +1,4 @@
+import { PageHeader } from '@wickermoney/ui-kit'
 import { AboutSection } from './components/AboutSection.js'
 import { ConfigSection } from './components/ConfigSection.js'
 import { DangerZone } from './components/DangerZone.js'
@@ -18,7 +19,7 @@ import { TimezoneSection } from './components/TimezoneSection.js'
 export function SettingsPage() {
   return (
     <div className="page">
-      <h1 className="page__title">Settings</h1>
+      <PageHeader title="Settings" />
       <AboutSection />
       <TimezoneSection />
       <PluginsSection />

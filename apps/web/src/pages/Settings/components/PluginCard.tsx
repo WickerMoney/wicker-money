@@ -28,7 +28,8 @@ export function PluginCard({ plugin, showOrigin, onToggle, saving = false, error
           <span className="plugin-card__name">{plugin.name}</span>
           <span className="plugin-card__version">v{plugin.version}</span>
           {showOrigin && plugin.bundled ? <span className="tag">bundled</span> : null}
-          <PluginStatus status={plugin.status} />
+          {/* The switch already says on or off; the word is kept for a failure and for a card with no switch. */}
+          {onToggle === undefined || plugin.status === 'failed' ? <PluginStatus status={plugin.status} /> : null}
         </div>
         {plugin.description !== null ? <p className="plugin-card__desc">{plugin.description}</p> : null}
         {adds !== null ? <p className="plugin-card__adds">Adds: {adds}</p> : null}

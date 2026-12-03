@@ -214,7 +214,8 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         // ---- Categories ------------------------------------------------------------------------
         await page.goto(`${base}/categories`)
-        await page.waitForSelector('text=Food')
+        await page.getByRole('button', { name: /^Actions for / }).first().click()
+        await page.getByRole('menuitem', { name: 'Disable' }).click()
         await page.getByRole('button', { name: 'Disable' }).first().click()
         await page.waitForSelector('.wm-toast')
         check(`${tag}: Categories, disable: toast names the category`, (await texts()).join('|').startsWith("Disabled 'Food'."), await texts())

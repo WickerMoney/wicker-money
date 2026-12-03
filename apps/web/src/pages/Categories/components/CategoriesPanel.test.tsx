@@ -79,11 +79,12 @@ describe('CategoriesPanel accordions', () => {
     expect(screen.getByText('Orphaned')).toBeTruthy()
   })
 
-  it('puts Edit, Disable and Delete on each row as named icon buttons', () => {
+  it('puts Edit, Disable and Delete in each row\'s actions menu', async () => {
     mount([solo])
     const row = screen.getByText('Pets').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Actions for Pets' }))
     for (const name of ['Edit', 'Disable', 'Delete']) {
-      expect(within(row).getByRole('button', { name }).getAttribute('title')).toBe(name)
+      expect(screen.getByRole('menuitem', { name })).toBeTruthy()
     }
   })
 })

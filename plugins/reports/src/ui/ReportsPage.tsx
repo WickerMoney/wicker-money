@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Spinner } from '@wickermoney/ui-kit'
+import { Alert, PageHeader, Spinner } from '@wickermoney/ui-kit'
 import './styles.js'
 import { MerchantsView } from './components/MerchantsView.js'
 import { PeriodPicker } from './components/PeriodPicker.js'
@@ -39,7 +39,7 @@ export default function ReportsPage({ ctx, download, createCanvas }: ReportsPage
 
   return (
     <div className="page rp" aria-busy={r.busy}>
-      <h1 className="page__title">Reports</h1>
+      <PageHeader title="Reports" />
       {r.message !== null ? <Alert>{r.message}</Alert> : null}
       {/* Always mounted, so a screen reader is already watching it when a result lands. */}
       <div className="wm-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{r.status}</div>

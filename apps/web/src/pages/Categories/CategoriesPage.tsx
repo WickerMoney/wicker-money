@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Dialog } from '@wickermoney/ui-kit'
+import { Alert, Button, Dialog, PageHeader } from '@wickermoney/ui-kit'
 import { useExpandedGroups } from '../../disclosure/index.js'
 import { useActionStatus } from '../../hooks/useActionStatus.js'
 import { AddCategoryForm } from './components/AddCategoryForm.js'
@@ -37,13 +37,15 @@ export function CategoriesPage() {
 
   return (
     <div className="page">
-      <div className="page__header">
-        <h1 className="page__title">Categories</h1>
-        <div className="page__actions page__actions--tight">
-          <Button onClick={() => setAdding('rule')}>Add rule</Button>
-          <Button variant="primary" onClick={() => setAdding('category')}>Add category</Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Categories"
+        actions={(
+          <>
+            <Button onClick={() => setAdding('rule')}>Add rule</Button>
+            <Button variant="primary" onClick={() => setAdding('category')}>Add category</Button>
+          </>
+        )}
+      />
       {status.message !== null ? <Alert>{status.message}</Alert> : null}
 
       <StarterCategoriesPanel status={status} onChanged={reload} />
