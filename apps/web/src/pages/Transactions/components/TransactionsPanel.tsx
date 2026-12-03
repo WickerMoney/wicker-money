@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Surface } from '@wickermoney/ui-kit'
+import { Surface, tabPanelProps } from '@wickermoney/ui-kit'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { ReferenceData } from '../hooks/useReferenceData.js'
 import type { TransactionList } from '../hooks/useTransactionList.js'
@@ -51,6 +51,8 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
         onApplied={async () => { list.clearSelection(); await list.reload() }}
       />
 
+      {/* The panel the All / Uncategorized tabs in the triage bar control. */}
+      <div {...tabPanelProps('txn-view', filters.onlyUncategorized ? 'uncategorized' : 'all')}>
       <TransactionTable
         items={items}
         selected={list.selected}
@@ -74,6 +76,7 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
         onPrevious={list.goToPreviousPage}
         onNext={list.goToNextPage}
       />
+      </div>
     </Surface>
   )
 }

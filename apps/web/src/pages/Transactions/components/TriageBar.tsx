@@ -1,5 +1,5 @@
 import {
-  Button, CategoryOptions, FormError, NO_FORM_ERRORS, SelectField, formErrorsFrom, useToast, type FormErrors,
+  Button, CategoryOptions, FormError, NO_FORM_ERRORS, SelectField, Tabs, formErrorsFrom, useToast, type FormErrors,
 } from '@wickermoney/ui-kit'
 import { useState } from 'react'
 import { api } from '../../../api/client.js'
@@ -10,7 +10,7 @@ import type { Category } from '../../../models/index.js'
 export interface TriageBarProps {
   /** Whether the list is filtered to uncategorized transactions. */
   readonly onlyUncategorized: boolean
-  /** Called when the filter checkbox changes. */
+  /** Called when the All / Uncategorized tab changes. */
   readonly onOnlyUncategorizedChange: (checked: boolean) => void
   /** Ids of the transactions a bulk action applies to. */
   readonly selectedIds: ReadonlySet<string>
@@ -55,11 +55,13 @@ export function TriageBar({
 
   return (
     <div className="page__actions">
-      <label className="check">
-        <input type="checkbox" checked={onlyUncategorized}
-               onChange={(e) => onOnlyUncategorizedChange(e.target.checked)} />
-        <span>Only uncategorized</span>
-      </label>
+      <Tabs
+        label="Which transactions"
+        idPrefix="txn-view"
+        value={onlyUncategorized ? 'uncategorized' : 'all'}
+        items={[{ id: 'all', label: 'All' }, { id: 'uncategorized', label: 'Uncategorized' }]}
+        onChange={(id) => onOnlyUncategorizedChange(id === 'uncategorized')}
+      />
 
       {selectedIds.size > 0 ? (
         <>

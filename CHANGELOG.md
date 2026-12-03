@@ -9,6 +9,33 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+### Changed
+
+- Only money coming in is coloured. Spending, bills and debt payments are plain
+  text with a true minus sign (−); red is kept for over-budget and alarm
+  states. This reaches Transactions, Recurring, Upcoming, Forecast, Insights and
+  Spending trends. `Stat` with `tone="auto"` is unchanged.
+- Row actions sit behind a "⋯" menu on Transactions, Recurring, Accounts,
+  Categories and Budgets lines. The Link-to-recurring button stays inline on
+  Transactions.
+- One page header on every page. Transactions has All and Uncategorized tabs in
+  place of the "Only uncategorized" checkbox, and shows short dates ("Oct 22").
+- Budgets collapses Windows and Account allowances behind "Add" sections and
+  moves the long help text into "?" popovers. Debt payoff leads with the plan,
+  drops the repeated debt-free date and the empty "Extra a month" column, and
+  "In plan" is a switch. Recurring shows the monthly figure under each amount.
+- Settings shows a plugin's status word only when it failed or when there is no
+  switch. The active navigation item is a soft tint, and the plugin links sit
+  under a "Plan" label.
+- Table headers, stat labels and field labels share one style; numeric column
+  headers are no longer monospaced.
+
+### Added
+
+- `@wickermoney/ui-kit` (all experimental): `Amount`, `amountTone`,
+  `withTrueMinus`, `PageHeader`, `Tabs`, `Segmented`, `Switch`, `Chip`,
+  `Disclosure`, `Help`, `RowMenu`, and the `--wm-text-*` type scale.
+
 ## [0.9.0] - 2026-12-01
 
 Debt payoff grows a custom order, lump sums with a what-if, a page for each debt
