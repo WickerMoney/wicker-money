@@ -229,7 +229,7 @@ describe('recurring column and picker on the Transactions page', () => {
       const isBusy = (b: HTMLElement): boolean => b.getAttribute('aria-disabled') === 'true' && !(b as HTMLButtonElement).disabled
       await waitFor(() => { expect(isBusy(linkIn(r))).toBe(true) })
       expect(isBusy(within(r).getByRole('button', { name: 'Unmatch Oakwood Phone from Phone' }))).toBe(true)
-      expect(isBusy(within(r).getByRole('button', { name: 'Edit' }))).toBe(true)
+      expect(isBusy(within(r).getByRole('button', { name: /^Actions for / }))).toBe(true)
       // Busy, not `disabled`: focus stays on the control that was pressed instead of dropping to <body>.
       expect(document.activeElement).toBe(unmatch)
       const calls = vi.mocked(api.del).mock.calls.length
@@ -241,12 +241,12 @@ describe('recurring column and picker on the Transactions page', () => {
   })
 
   describe('the Link button', () => {
-    it('comes first in the row actions, before Edit and Delete', async () => {
+    it('comes first in the row actions, before the actions menu', async () => {
       serve()
       renderWithToasts(<Harness />)
       const r = await rowOf('Newsstand')
       const names = [...r.querySelectorAll('td[data-col="actions"] button')].map((b) => b.getAttribute('aria-label'))
-      expect(names).toEqual(['Link Newsstand to a recurring item', 'Edit', 'Delete'])
+      expect(names).toEqual(['Link Newsstand to a recurring item', 'Actions for Newsstand'])
     })
 
     it('is neutral without a suggestion and accent with a dot (and says so in its name) with one', async () => {

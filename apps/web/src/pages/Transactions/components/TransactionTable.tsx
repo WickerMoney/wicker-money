@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { EmptyState, Spinner, Table } from '@wickermoney/ui-kit'
+import { formatDateShort } from '../../../lib/formatDate.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category, Transaction } from '../../../models/index.js'
 import { useTransactionEditing } from '../hooks/useTransactionEditing.js'
@@ -88,7 +89,7 @@ export function TransactionTable({
                        onChange={() => onToggleSelected(t.id)} />
               ) },
             { key: 'date', header: 'Date',
-              render: (t: Transaction) => t.transaction_date },
+              render: (t: Transaction) => <time dateTime={t.transaction_date}>{formatDateShort(t.transaction_date)}</time> },
             { key: 'merchant', header: 'Merchant',
               render: (t: Transaction) => t.merchant },
             { key: 'cat', header: 'Category',

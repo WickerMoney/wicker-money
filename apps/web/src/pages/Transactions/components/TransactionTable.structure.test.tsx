@@ -110,7 +110,7 @@ describe('TransactionTable structure', () => {
     expect(onToggleAll).toHaveBeenCalledTimes(2)
   })
 
-  it('tabs through a row as the cells run: checkbox, category, the pill remove button, then Link, Edit and Delete', async () => {
+  it('tabs through a row as the cells run: checkbox, category, the pill remove button, then Link and the actions menu', async () => {
     renderWithToasts(<Harness />)
     const row = screen.getByRole('checkbox', { name: 'Select Oakwood Phone' }).closest('tr')!
     const inRow = within(row)
@@ -122,8 +122,6 @@ describe('TransactionTable structure', () => {
     await userEvent.tab()
     expect(document.activeElement).toBe(inRow.getByRole('button', { name: /^Change recurring item for Oakwood Phone/ }))
     await userEvent.tab()
-    expect(document.activeElement).toBe(inRow.getByRole('button', { name: 'Edit' }))
-    await userEvent.tab()
-    expect(document.activeElement).toBe(inRow.getByRole('button', { name: 'Delete' }))
+    expect(document.activeElement).toBe(inRow.getByRole('button', { name: 'Actions for Oakwood Phone' }))
   })
 })

@@ -48,6 +48,9 @@ interface Position {
 const EDGE = 8
 const GAP = 4
 
+/** Whether this engine has the Popover API (jsdom does not, and would hide an element carrying the attribute). */
+const SUPPORTS_POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+
 function isAction(item: RowMenuItem): item is RowMenuAction {
   return !('separator' in item)
 }
@@ -58,9 +61,9 @@ function isAction(item: RowMenuItem): item is RowMenuAction {
  *
  * Keyboard: Enter, Space or Arrow Down open it and move focus to the first action; Arrow Up and Down, Home and
  * End move between actions; Escape closes it and returns focus to the button; Tab closes it and moves on. A
- * click outside closes it, and so does scrolling the page. The menu is positioned against the window
- * (`position: fixed`), so a table's horizontal scroller does not clip it, and it opens upward when there is no
- * room below.
+ * click outside closes it, and so does scrolling the page. The menu is a popover (top layer) positioned against
+ * the window, so neither a table's scroller nor a container-query wrapper clips or re-anchors it. It opens
+ * upward when there is no room below.
  */
 export function RowMenu({ label, items, busy = false }: RowMenuProps) {
   const [open, setOpen] = useState(false)
@@ -88,6 +91,9 @@ export function RowMenu({ label, items, busy = false }: RowMenuProps) {
     const trigger = triggerRef.current
     const menu = menuRef.current
     if (trigger === null || menu === null) return
+    // The top layer, so no scroller or container-query wrapper around the row clips or re-anchors the menu.
+    // (Older engines and jsdom lack the Popover API; the menu is then simply a fixed-position element.)
+    if (typeof menu.showPopover === 'function' && !menu.matches(':popover-open')) menu.showPopover()
     const box = trigger.getBoundingClientRect()
     const height = menu.offsetHeight
     const below = box.bottom + GAP
@@ -107,7 +113,9 @@ export function RowMenu({ label, items, busy = false }: RowMenuProps) {
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && wrapRef.current?.contains(event.target) !== true) close(false)
+      const inside = event.target instanceof Node
+        && (wrapRef.current?.contains(event.target) === true || menuRef.current?.contains(event.target) === true)
+      if (!inside) close(false)
     }
     const onDismiss = () => { close(false) }
     document.addEventListener('pointerdown', onPointerDown)
@@ -178,6 +186,7 @@ export function RowMenu({ label, items, busy = false }: RowMenuProps) {
       </button>
       {open ? (
         <div
+          {...(SUPPORTS_POPOVER ? { popover: 'manual' as const } : {})}
           ref={menuRef}
           role="menu"
           aria-label={label}
