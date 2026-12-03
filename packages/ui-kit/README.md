@@ -278,6 +278,22 @@ unchanged when not busy and otherwise cancels the event and says so.
 <input type="checkbox" checked={on} aria-disabled={saving || undefined} onChange={guardBusy(saving, toggle)} />
 ```
 
+## Conventions
+
+These are what the components assume, and what a plugin should do to look like the rest of the app.
+
+- **Only income is coloured.** Money coming in uses the positive colour (`Amount` with `tone="income"`).
+  Spending, bills and debt payments are plain text with a true minus sign (−, U+2212, `withTrueMinus`). Red is for
+  alarm states such as over budget, and says "over" in words.
+- **Type scale.** `--wm-text-xs/sm/md/lg/xl/2xl` are 12, 13, 14, 16, 22 and 26 px. Page titles are `2xl`.
+- **Labels.** Table headers, stat labels and field labels share one style, and numeric headers are not monospaced.
+- **One page header.** Use `PageHeader`: a title, an optional muted subtitle, and the page's controls on the right.
+- **Rarely used controls are folded.** Forms and settings that are not touched every visit go in a `Disclosure`, and
+  long explanations go behind a `Help` popover.
+- **Row actions sit behind `RowMenu`.** One primary inline action at most; Edit and Delete live in the menu.
+- **Dates.** Short ("Oct 22") inside a list, said once per day, with the full date in the `<time>` element and a
+  tooltip. Group headers use the longer form.
+
 ## Design tokens
 
 All styling goes through CSS custom properties prefixed `--wm-`: surfaces, text,
