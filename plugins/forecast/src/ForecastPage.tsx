@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Button, EmptyState, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, PageHeader, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
 import { EntryList } from './components/EntryList.js'
 import { ForecastChart } from './components/ForecastChart.js'
 import { ForecastStatTiles } from './components/ForecastStatTiles.js'
@@ -119,20 +119,24 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page fc">
-      <h1 className="page__title">Forecast</h1>
-      <div className="fc-controls">
-        {data !== null && data.accounts.length > 0 ? (
-          <SelectField
-            label="Account"
-            value={data.account?.accountId ?? ''}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
-          </SelectField>
-        ) : null}
-        <HorizonPicker value={horizon} onChange={setHorizon} />
-        {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
-      </div>
+      <PageHeader
+        title="Forecast"
+        actions={(
+          <div className="fc-controls">
+            {data !== null && data.accounts.length > 0 ? (
+              <SelectField
+                label="Account"
+                value={data.account?.accountId ?? ''}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
+              </SelectField>
+            ) : null}
+            <HorizonPicker value={horizon} onChange={setHorizon} />
+            {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
+          </div>
+        )}
+      />
       {error !== null ? <Alert>{error}</Alert> : null}
       {body}
     </div>

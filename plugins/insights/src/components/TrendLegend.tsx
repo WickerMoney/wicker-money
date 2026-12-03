@@ -1,4 +1,4 @@
-import { isNegativeMoney, subtractMoney } from '@wickermoney/plugin-sdk/money'
+import { subtractMoney } from '@wickermoney/plugin-sdk/money'
 
 /** Props for {@link TrendLegend}. */
 export interface TrendLegendProps {
@@ -31,7 +31,7 @@ export function TrendLegend({ totals, formatMoney }: TrendLegendProps) {
       <div className="viz__legend-row">
         <span className="viz__net-key" aria-hidden="true" />
         <span>Net</span>
-        <span className={`viz__legend-value${isNegativeMoney(net) ? ' is-neg' : ''}`}>
+        <span className="viz__legend-value">
           {formatMoney(net)}
         </span>
       </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk'
-import { Spinner, Surface } from '@wickermoney/ui-kit'
+import { Disclosure, Help, PageHeader, Spinner, Surface } from '@wickermoney/ui-kit'
 import './styles.js'
 import { AccountLineForm } from './components/AccountLineForm.js'
 import { AccountLinesTable } from './components/AccountLinesTable.js'
@@ -47,7 +47,7 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page bud">
-      <h1 className="page__title">Budgets</h1>
+      <PageHeader title="Budgets" subtitle={monthLabel(monthKey)} />
 
       <Surface title={monthLabel(monthKey)}>
         <SectionNotice message={noticeFor('month')} />
@@ -92,13 +92,15 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
             onEditWindow={setEditingWindow}
           />
 
-          <p className="bud__note">
-            <strong>Rolls over</strong> makes a line a sinking fund: what is left at the end of the
-            month is added to the next one, and overspending is carried too. Leave it off for a
-            monthly allowance like groceries. The mark on each bar is today — a line at 80% is
-            fine near the end of the month and a problem near the start. A <strong>window</strong>{' '}
-            is measured against its own dates instead of the month.
-          </p>
+          <Help label="How lines, rolling over and windows work">
+            <p className="bud__note">
+              <strong>Rolls over</strong> makes a line a sinking fund: what is left at the end of the
+              month is added to the next one, and overspending is carried too. Leave it off for a
+              monthly allowance like groceries. The mark on each bar is today — a line at 80% is
+              fine near the end of the month and a problem near the start. A <strong>window</strong>{' '}
+              is measured against its own dates instead of the month.
+            </p>
+          </Help>
 
           <AddLineForm
             categories={budget.categories}
@@ -111,6 +113,12 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
 
       {month !== null ? (
         <Surface title="Windows">
+          <Disclosure
+            title={editingWindow === null ? 'Add a window' : 'Edit window'}
+            description="Money set aside for a date range"
+            defaultOpen={editingWindow !== null}
+            key={editingWindow?.id ?? 'new'}
+          >
           <WindowForm
             categories={budget.categories}
             monthKey={monthKey}
@@ -119,19 +127,22 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
             onSave={budget.saveWindow}
             onCancel={() => setEditingWindow(null)}
           />
+          </Disclosure>
         </Surface>
       ) : null}
 
       {month !== null ? (
         <Surface title="Account allowances">
           <SectionNotice message={noticeFor('allowances')} />
-          <p className="bud__note">
-            An allowance is money set aside to spend from one account, like $150 a month of
-            spending money. It counts everything that leaves the account, whatever the category,
-            except the categories you leave out, so holiday gifts that have a window of their own
-            do not eat into it. What is left carries into next month. It is kept out of the totals
-            above, since the same spending is also counted in its categories.
-          </p>
+          <Help label="How account allowances work">
+            <p className="bud__note">
+              An allowance is money set aside to spend from one account, like $150 a month of
+              spending money. It counts everything that leaves the account, whatever the category,
+              except the categories you leave out, so holiday gifts that have a window of their own
+              do not eat into it. What is left carries into next month. It is kept out of the totals
+              above, since the same spending is also counted in its categories.
+            </p>
+          </Help>
           {accountLines.length > 0 ? (
             <AccountLinesTable
               lines={accountLines}
@@ -147,6 +158,11 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
               }}
             />
           ) : null}
+          <Disclosure
+            title={editingAccountLine === null ? 'Add an allowance' : 'Edit allowance'}
+            defaultOpen={editingAccountLine !== null}
+            key={editingAccountLine?.accountId ?? 'new'}
+          >
           <AccountLineForm
             accounts={budget.accounts}
             categories={budget.categories}
@@ -155,6 +171,7 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
             onSave={budget.saveAccountLine}
             onCancel={() => setEditingAccountLine(null)}
           />
+          </Disclosure>
         </Surface>
       ) : null}
 

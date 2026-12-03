@@ -26,7 +26,7 @@ export function UpcomingList({ occurrences, accountName, formatMoney, formatDate
     <div className="upc-scroll" role="region" aria-label="Coming up" tabIndex={0}>
       <ul className="upc-list">
         {occurrences.map((o) => {
-          const tone = o.kind === 'income' ? 'upc-pos' : o.kind === 'transfer' ? 'upc-neutral' : 'upc-neg'
+          const tone = o.kind === 'income' ? 'upc-pos' : 'upc-neutral'
           // A debt payment's headline is what it moves; from the household's
           // point of view it is an outgoing.
           const shown = o.kind === 'debt_payment' && !o.amount.startsWith('-') ? `-${o.amount}` : o.amount

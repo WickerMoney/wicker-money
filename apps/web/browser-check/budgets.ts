@@ -530,6 +530,8 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('forms: Enter in the plan field saves it once (PUT /line with the new plan)', writes(calls).length === nPut + 1 && lastWrite(calls)?.path === '/line' && (lastWrite(calls)?.body as Record<string, unknown>)['planned'] === '12.50' && lastWrite(calls)?.status === 200, writes(calls).slice(nPut))
 
     // 3. A window: dates are native date inputs.
+    // Windows and allowances start collapsed; open them so the forms can be filled.
+    await frame.locator('details.wm-disclosure').evaluateAll((els) => { for (const d of els) (d as HTMLDetailsElement).open = true })
     const winForm = frame.locator('.bud__window-form').first()
     const winCat = winForm.getByLabel('Category')
     // A category with no line this month (a window overlapping a line is refused), other than the one just added.
@@ -545,7 +547,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     const wput = lastWrite(calls)
     check('forms: add window is PUT /window with its dates and amount, answered 200 (or the server\'s refusal of an overlap, shown on the form)', wput?.path === '/window' && (wput.status === 200 || wput.status === 409), wput)
     if (wput?.status === 200) {
-      check('forms: the window is in the table with its Remove window button', (await eventually(async () => frame.getByRole('button', { name: 'Remove window' }).count(), (n) => n > 0)) > 0)
+      check('forms: the window is in the table with its actions menu', (await eventually(async () => frame.getByRole('button', { name: /^Actions for / }).count(), (n) => n > 0)) > 0)
       const month = await readMonth(base, session, now)
       windowId = month.lines.find((l) => l.window != null && l.note === MARK)?.id ?? null
     } else note('window refused by the server', await frame.locator('.wm-form-error').allInnerTexts())
@@ -784,9 +786,11 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o.page.evaluate(() => window.scrollY)
     const sectionTop = await rectIn(f2.locator('section').filter({ has: f2.getByRole('heading', { name: 'Lines', exact: true }) }).first())
-    const removeBtn = row.getByRole('button', { name: 'Remove', exact: true })
+    // Remove lives in the row's ⋯ menu.
+    const removeBtn = row.getByRole('button', { name: /^Actions for / })
     const btnRect = await rectIn(removeBtn)
     await removeBtn.click()
+    await f2.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f2.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)

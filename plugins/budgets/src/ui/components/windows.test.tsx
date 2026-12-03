@@ -63,8 +63,10 @@ describe('a window in the lines table', () => {
 
   it('offers Edit and Remove window', () => {
     const { onRemove, onEditWindow } = renderTable()
-    fireEvent.click(screen.getByText('Edit'))
-    fireEvent.click(screen.getByText('Remove window'))
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Gifts' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Gifts' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove window' }))
     expect(onEditWindow).toHaveBeenCalledWith(gifts)
     expect(onRemove).toHaveBeenCalledWith(gifts)
   })

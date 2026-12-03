@@ -57,12 +57,13 @@ describe('where the page says what happened', () => {
     const api = renderPage(month())
     api.del.mockRejectedValue(new Error('That line is gone.'))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('That line is gone.')
     expect(sectionOf(alert)).toBe('Lines')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', false))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Actions for / }).getAttribute('aria-disabled')).toBeNull())
   })
 
   it('puts a load failure in the month section', async () => {
