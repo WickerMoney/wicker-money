@@ -55,12 +55,21 @@ A federated remote's emitted stylesheet is never requested.
 | `Field`, `SelectField` | Labelled form inputs; optional `hint` and `error` (wires `aria-invalid` and `aria-describedby`); `busy` while a request that uses the field runs (see [Busy controls](#busy-controls)) |
 | `FormError` | A form-level error, shown beside the form's submit button |
 | `Table` | Typed table: `columns`, `rows`, `rowKey`; `numeric` columns right-align. `empty` is rendered instead of the table when `rows` is empty; `className` adds a class to the table's scroller. Optional `caption` names the table: it is rendered as a visually hidden `<caption>` that a screen reader announces. Header cells carry `scope="col"`, and a column whose `header` is an empty string (a column of row buttons) gets a visually hidden "Actions" label in its header cell, so no header cell is empty. Optional `rowDetail(row)` adds a full-width detail row under a row (experimental, see [Table row detail](#table-row-detail)) |
-| `Stat` | Label + value; `tone="auto"` colours by sign |
+| `Stat` | Label + value; `tone="auto"` colours by sign (use `neutral` for spending; see `Amount`) |
 | `CategoryOptions`, `orderByParent` | Category `<option>` list grouped under parents |
 | `Alert` | Inline error or notice (`role="alert"`) |
 | `EmptyState` | Title, hint and an optional action for empty views |
 | `Spinner` | Loading indicator |
 | `ToastProvider`, `ToastViewport`, `useToast` | Notification toasts (experimental, see [Toasts](#toasts)) |
+| `Amount`, `amountTone`, `withTrueMinus` | A money figure: monospaced, tabular, true minus sign. `tone` is `neutral` (default), `income` (the only colour for ordinary amounts) or `over` (budgets only, always beside the word "over"). `amountTone(raw)` returns `income` for a positive amount and `neutral` otherwise. `signed` adds a `+` to income (experimental) |
+| `PageHeader` | The one page heading: `title`, optional `subtitle` and `actions` (experimental) |
+| `Tabs`, `tabPanelProps` | Views of one page, with a count when useful. Arrow keys, Home and End move and select (experimental) |
+| `Segmented` | Choose one value of a setting: a radio group drawn as joined buttons (experimental) |
+| `Switch` | An on/off setting that applies at once; `busy` as for `Button` (experimental) |
+| `Chip` | A status or a link, in words: `tone` is `neutral`, `accent`, `positive`, `warning` or `negative`; optional `icon` (experimental) |
+| `Disclosure` | A section closed until asked for, on the native `<details>`; `title`, `description`, `defaultOpen` (experimental) |
+| `Help` | A "?" that reveals a short explanation in place instead of long text under a field (experimental) |
+| `RowMenu` | The "⋯" button at the end of a row, opening that row's actions. Keyboard: arrows, Home, End, Escape, Tab. Positioned against the window, so a table scroller does not clip it (experimental) |
 
 ### Form errors
 
