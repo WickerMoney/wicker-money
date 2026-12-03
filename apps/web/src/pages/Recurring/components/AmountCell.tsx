@@ -1,3 +1,4 @@
+import { Amount } from '@wickermoney/ui-kit'
 import { formatMoney } from '../../../lib/formatMoney.js'
 import type { RecurringItem } from '../../../models/index.js'
 
@@ -9,14 +10,12 @@ export interface AmountCellProps {
 }
 
 /**
- * An amount coloured by what it means for the household: income green, bills
- * and debt payments red, transfers neutral (money moving between your own
- * accounts is neither earned nor spent).
+ * An amount shown by what it means for the household: income is coloured; bills, debt payments and transfers are
+ * plain text (a transfer is money moving between your own accounts, neither earned nor spent).
  */
 export function AmountCell({ value, kind, currency }: AmountCellProps) {
-  const tone = kind === 'income' ? 'wm-pos' : kind === 'transfer' ? undefined : 'wm-neg'
   // A debt payment's headline is what it moves (positive); shown as the
   // outgoing it is from the household's point of view.
   const shown = kind === 'debt_payment' && !value.startsWith('-') ? `-${value}` : value
-  return <span className={tone}>{formatMoney(shown, currency)}</span>
+  return <Amount value={formatMoney(shown, currency)} tone={kind === 'income' ? 'income' : 'neutral'} />
 }

@@ -2,20 +2,26 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AmountCell } from './AmountCell.js'
 
-/** Colour is never the only cue: outgoing amounts carry a minus sign in the text. */
+/** Only income is coloured; outgoing amounts are plain text and carry a minus sign. */
 describe('AmountCell', () => {
-  it('shows a minus sign on a bill, which is also coloured', () => {
+  it('shows a minus sign on a bill, in plain ink', () => {
     const { container } = render(<AmountCell value="-2100.0000" kind="bill" currency="USD" />)
-    expect(container.textContent).toMatch(/^[-−]/)
-    expect(container.querySelector('.wm-neg')).not.toBeNull()
+    expect(container.textContent).toMatch(/^[-\u2212]/)
+    expect(container.querySelector('.wm-amount--income')).toBeNull()
+    expect(container.querySelector('.wm-neg')).toBeNull()
   })
   it('signs a debt payment as outgoing even though it is stored positive', () => {
     const { container } = render(<AmountCell value="150.0000" kind="debt_payment" currency="USD" />)
-    expect(container.textContent).toMatch(/^[-−]/)
+    expect(container.textContent).toMatch(/^[-\u2212]/)
+    expect(container.querySelector('.wm-amount--income')).toBeNull()
   })
-  it('leaves income unsigned and uncoloured red', () => {
+  it('colours income and leaves it unsigned', () => {
     const { container } = render(<AmountCell value="3000.0000" kind="income" currency="USD" />)
-    expect(container.textContent).not.toMatch(/^[-−]/)
-    expect(container.querySelector('.wm-pos')).not.toBeNull()
+    expect(container.textContent).not.toMatch(/^[-\u2212]/)
+    expect(container.querySelector('.wm-amount--income')).not.toBeNull()
+  })
+  it('leaves a transfer plain', () => {
+    const { container } = render(<AmountCell value="500.0000" kind="transfer" currency="USD" />)
+    expect(container.querySelector('.wm-amount--income')).toBeNull()
   })
 })

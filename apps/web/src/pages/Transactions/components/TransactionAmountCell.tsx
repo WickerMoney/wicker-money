@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { Amount, amountTone } from '@wickermoney/ui-kit'
 import { formatMoney } from '../../../lib/formatMoney.js'
 import type { Transaction } from '../../../models/index.js'
 
@@ -8,11 +9,10 @@ export interface TransactionAmountCellProps {
   readonly transaction: Transaction
 }
 
-/** A row's amount as coloured money. Editing it happens in the edit dialog. Memoized. */
+/**
+ * A row's amount. Income is coloured; spending is plain text with a true minus sign.
+ * Editing it happens in the edit dialog. Memoized.
+ */
 export const TransactionAmountCell = memo(function TransactionAmountCell({ transaction: t }: TransactionAmountCellProps) {
-  return (
-    <span className={Number(t.amount) < 0 ? 'wm-neg' : 'wm-pos'}>
-      {formatMoney(t.amount)}
-    </span>
-  )
+  return <Amount value={formatMoney(t.amount)} tone={amountTone(t.amount)} />
 })

@@ -35,7 +35,8 @@
   color: var(--wm-text); text-decoration: none;
 }
 .shell__link:hover { background: var(--wm-surface-alt); }
-.shell__link.is-active { background: var(--wm-accent); color: var(--wm-accent-text); }
+/* The current page is a soft tint of the accent, not a solid block. */
+.shell__link.is-active { background: color-mix(in srgb, var(--wm-accent) 10%, transparent); color: var(--wm-accent); font-weight: 600; }
 .shell__nav-divider { height: 1px; background: var(--wm-border); margin: 10px 8px; }
 .shell__nav-main { flex: 1; min-height: 0; overflow-y: auto; }
 .shell__nav-foot { border-top: 1px solid var(--wm-border); padding-top: 8px; }
@@ -45,7 +46,7 @@
   color: var(--wm-text-muted); text-decoration: none; border-radius: var(--wm-radius-sm);
 }
 .shell__gear:hover { background: var(--wm-surface-alt); color: var(--wm-text); }
-.shell__gear.is-active { background: var(--wm-accent); color: var(--wm-accent-text); }
+.shell__gear.is-active { background: color-mix(in srgb, var(--wm-accent) 10%, transparent); color: var(--wm-accent); }
 
 .account { position: relative; flex: 1; min-width: 0; }
 .account__trigger {
