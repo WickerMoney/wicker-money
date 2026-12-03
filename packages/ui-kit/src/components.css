@@ -201,11 +201,11 @@ body:has(.wm-dialog[open]) { overflow: hidden; }
 
 /* ---- Segmented: choose one value of a setting ---- */
 .wm-segmented {
-  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; max-width: 100%;
+  display: inline-flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; max-width: 100%;
   background: var(--wm-surface); border: 1px solid var(--wm-border); border-radius: var(--wm-radius);
 }
 .wm-segmented__item {
-  font: inherit; font-size: var(--wm-text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; cursor: pointer;
+  font: inherit; font-size: var(--wm-text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; cursor: pointer; white-space: nowrap;
   background: none; border: 0; border-radius: var(--wm-radius-sm); color: var(--wm-text-muted);
 }
 .wm-segmented__item:hover { color: var(--wm-text); }
@@ -216,7 +216,7 @@ body:has(.wm-dialog[open]) { overflow: hidden; }
 /* ---- Switch: an on/off setting that applies at once ---- */
 .wm-switch {
   display: inline-flex; align-items: center; gap: 10px; min-height: 32px; padding: 0; cursor: pointer;
-  font: inherit; background: none; border: 0; color: var(--wm-text);
+  font: inherit; white-space: nowrap; background: none; border: 0; color: var(--wm-text);
 }
 .wm-switch__track {
   flex: none; display: flex; align-items: center; width: 40px; height: 24px; padding: 2px; border-radius: 12px;
