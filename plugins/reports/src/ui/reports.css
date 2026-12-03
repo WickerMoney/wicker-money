@@ -78,3 +78,7 @@
   .rp-seg { display: flex; }
   .rp-seg__btn { flex: 1 1 auto; }
 }
+
+/* A category's share of the biggest line: shape only, the amount is beside it. */
+.rp-bar { display: block; width: 100%; min-width: 80px; max-width: 220px; height: 6px; border-radius: 3px; background: var(--wm-surface-alt); }
+.rp-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--wm-text-muted); opacity: .55; }
