@@ -35,14 +35,14 @@ frame, which has known gaps and has not been independently reviewed (see
 <strong>Transactions</strong><br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/transactions-dark.png">
-  <img alt="Transactions page with the Recurring column showing a pill for each matched paycheck, and the Link button marked on a row with a suggested match" src="docs/screenshots/transactions-light.png">
+  <img alt="Transactions page with search and a collapsed Filters row, a pill for each matched paycheck, and the Link button marked on a row with a suggested match" src="docs/screenshots/transactions-light.png">
 </picture>
 </td>
 <td width="50%">
 <strong>Recurring</strong><br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/recurring-dark.png">
-  <img alt="Recurring page with per-month totals and the Did these land? suggestions" src="docs/screenshots/recurring-light.png">
+  <img alt="Recurring page with the monthly figure under each amount and the Did these land? suggestions" src="docs/screenshots/recurring-light.png">
 </picture>
 </td>
 </tr>
