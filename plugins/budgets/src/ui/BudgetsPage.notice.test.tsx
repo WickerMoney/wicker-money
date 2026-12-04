@@ -50,7 +50,7 @@ describe('where the page says what happened', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('1 lines carried over from May 2026.')
-    expect(sectionOf(alert)).toBe('June 2026')
+    expect(sectionOf(alert)).toBe('Summary')
   })
 
   it('puts a failed removal in the Lines section, beside the row', async () => {
@@ -74,6 +74,6 @@ describe('where the page says what happened', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('boom')
-    expect(sectionOf(alert)).toBe('June 2026')
+    expect(sectionOf(alert)).toBe('Summary')
   })
 })

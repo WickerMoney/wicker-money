@@ -12,7 +12,6 @@ import { MonthTotals } from './components/MonthTotals.js'
 import { SectionNotice } from './components/SectionNotice.js'
 import { UnbudgetedPanel } from './components/UnbudgetedPanel.js'
 import { WindowForm } from './components/WindowForm.js'
-import { monthLabel } from './helpers/monthLabel.js'
 import { useBudgetMonth, type MessageSection } from './hooks/useBudgetMonth.js'
 import type { AccountLine, MonthLine } from './models/index.js'
 
@@ -47,17 +46,21 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page bud">
-      <PageHeader title="Budgets" subtitle={monthLabel(monthKey)} />
+      <PageHeader
+        title="Budgets"
+        actions={(
+          <MonthNavigator
+            monthKey={monthKey}
+            draft={month?.draft === true}
+            onPrevious={budget.previousMonth}
+            onNext={budget.nextMonth}
+            onThisMonth={budget.thisMonth}
+          />
+        )}
+      />
 
-      <Surface title={monthLabel(monthKey)}>
+      <Surface title="Summary">
         <SectionNotice message={noticeFor('month')} />
-        <MonthNavigator
-          monthKey={monthKey}
-          draft={month?.draft === true}
-          onPrevious={budget.previousMonth}
-          onNext={budget.nextMonth}
-          onThisMonth={budget.thisMonth}
-        />
 
         {month === null ? <Spinner label="Loading the month" /> : (
           <>

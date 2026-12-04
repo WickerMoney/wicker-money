@@ -1,7 +1,7 @@
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
-import { Button, Table } from '@wickermoney/ui-kit'
+import { Amount, RowMenu, Table } from '@wickermoney/ui-kit'
 import type { AccountLine } from '../models/index.js'
-import { HealthDot } from './HealthDot.js'
+import { HEALTH_TEXT } from './HealthDot.js'
 import { LineBar } from './LineBar.js'
 
 /** Props for {@link AccountLinesTable}. */
@@ -74,7 +74,9 @@ export function AccountLinesTable({
           key: 'left',
           header: 'Left',
           numeric: true,
-          render: (l: AccountLine) => <span className="bud__num">{money(l.remaining)}</span>,
+          render: (l: AccountLine) => l.health === 'over'
+            ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
+            : <span className="bud__num">{money(l.remaining)}</span>,
         },
         {
           key: 'bar',
@@ -85,23 +87,25 @@ export function AccountLinesTable({
               health={l.health}
               monthKey={monthKey}
               today={today}
-              label={`${l.accountName}: ${money(l.spent)} of ${money(l.available)}`}
+              label={`${l.accountName}: ${money(l.spent)} of ${money(l.available)}, ${HEALTH_TEXT[l.health].toLowerCase()}`}
             />
           ),
-        },
-        {
-          key: 'health',
-          header: 'Status',
-          render: (l: AccountLine) => <HealthDot health={l.health} />,
         },
         {
           key: 'actions',
           header: '',
           render: (l: AccountLine) => (
-            <span className="bud__row-actions">
-              <Button busy={busy} onClick={() => onEdit(l)}>Edit</Button>
-              {l.draft ? null : <Button busy={busy} onClick={() => onRemove(l)}>Remove</Button>}
-            </span>
+            <RowMenu
+              label={`Actions for ${l.accountName}`}
+              busy={busy}
+              items={[
+                { id: 'edit', label: 'Edit', onSelect: () => { onEdit(l) } },
+                ...(l.draft ? [] : [
+                  { id: 'sep', separator: true as const },
+                  { id: 'remove', label: 'Remove', danger: true, onSelect: () => { onRemove(l) } },
+                ]),
+              ]}
+            />
           ),
         },
       ]}

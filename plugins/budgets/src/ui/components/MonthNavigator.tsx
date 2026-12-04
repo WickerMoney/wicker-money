@@ -12,15 +12,15 @@ export interface MonthNavigatorProps {
   readonly onThisMonth: () => void
 }
 
-/** Previous/next/this-month controls and the draft badge above a month's figures. */
+/** A month stepper for the page header: previous, the month, next, and a way back to this month. */
 export function MonthNavigator({ monthKey, draft, onPrevious, onNext, onThisMonth }: MonthNavigatorProps) {
   return (
     <div className="bud__month">
-      <Button onClick={onPrevious}>← Previous</Button>
-      <span className="bud__month-label">{monthLabel(monthKey)}</span>
-      <Button onClick={onNext}>Next →</Button>
+      <Button aria-label="Previous month" onClick={onPrevious}>←</Button>
+      <span className="bud__month-label" aria-live="polite">{monthLabel(monthKey)}</span>
+      <Button aria-label="Next month" onClick={onNext}>→</Button>
       <Button onClick={onThisMonth}>This month</Button>
-      {draft ? <span className="bud__badge">Draft — nothing saved yet</span> : null}
+      {draft ? <span className="bud__badge">Draft, nothing saved yet</span> : null}
     </div>
   )
 }

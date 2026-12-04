@@ -73,7 +73,7 @@ describe('a window in the lines table', () => {
 
   it('labels its bar with the whole window', () => {
     renderTable()
-    expect(screen.getByLabelText('Gifts: $500.0000 of $1500.0000 spent so far')).toBeTruthy()
+    expect(screen.getByLabelText(/^Gifts: \$500\.0000 of \$1500\.0000 spent so far/)).toBeTruthy()
   })
 })
 

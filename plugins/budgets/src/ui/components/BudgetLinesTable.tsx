@@ -1,11 +1,9 @@
-import { EmptyState, Table } from '@wickermoney/ui-kit'
+import { Amount, EmptyState, Table } from '@wickermoney/ui-kit'
 import type { MonthLine, MonthResponse } from '../models/index.js'
 import { CategoryCell } from './CategoryCell.js'
-import { HealthDot } from './HealthDot.js'
 import { PaceCell } from './PaceCell.js'
 import { PlannedCell } from './PlannedCell.js'
 import { RemoveCell } from './RemoveCell.js'
-import { RolloverCell } from './RolloverCell.js'
 
 /** Props for {@link BudgetLinesTable}. */
 export interface BudgetLinesTableProps {
@@ -28,8 +26,8 @@ export interface BudgetLinesTableProps {
 }
 
 /**
- * The month's budget lines as an editable table: plan, spend, what is left, a
- * pace bar, a status and the rollover setting.
+ * The month's budget lines as an editable table: plan, spend, what is left and a pace bar. Rolling
+ * over is switched in the row's menu and written under the category.
  */
 export function BudgetLinesTable({
   month, edits, planErrors = {}, busy, formatMoney: money, formatDate, onEditPlan, onSave, onRemove, onEditWindow,
@@ -73,7 +71,10 @@ export function BudgetLinesTable({
           key: 'left',
           header: 'Left',
           numeric: true,
-          render: (l: MonthLine) => <span className="bud__num">{money(l.remaining)}</span>,
+          // Only "over" is said, in words and colour. A line that is fine has nothing to announce.
+          render: (l: MonthLine) => l.health === 'over'
+            ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
+            : <span className="bud__num">{money(l.remaining)}</span>,
         },
         {
           key: 'bar',
@@ -83,21 +84,14 @@ export function BudgetLinesTable({
           ),
         },
         {
-          key: 'health',
-          header: 'Status',
-          render: (l: MonthLine) => <HealthDot health={l.health} />,
-        },
-        {
-          key: 'rollover',
-          header: 'Rolls over',
-          render: (l: MonthLine) => (
-            <RolloverCell line={l} draftValue={edits[l.categoryId]} busy={busy} onSave={onSave} />
-          ),
-        },
-        {
           key: 'del',
           header: '',
-          render: (l: MonthLine) => <RemoveCell line={l} busy={busy} onRemove={onRemove} onEdit={onEditWindow} />,
+          render: (l: MonthLine) => (
+            <RemoveCell
+              line={l} busy={busy} onRemove={onRemove} onEdit={onEditWindow}
+              onToggleRollover={(line) => onSave(line, edits[line.categoryId] ?? line.planned, !line.rollover)}
+            />
+          ),
         },
       ]}
       rows={[...month.lines]}
