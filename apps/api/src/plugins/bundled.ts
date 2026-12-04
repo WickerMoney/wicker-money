@@ -56,6 +56,16 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
       pages: [],
       widgets: [
         {
+          // Three figures across the top of the dashboard. `full` is how the host knows to draw them as bare
+          // tiles on the page instead of inside a card.
+          id: 'headline',
+          slot: 'dashboard.primary',
+          title: 'This period',
+          defaultSize: 'full',
+          order: 1,
+          module: './HeadlineWidget',
+        },
+        {
           id: 'spend-trend',
           slot: 'dashboard.primary',
           // Not "Spending by month" any more: the chart shows both directions,

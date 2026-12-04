@@ -6,5 +6,6 @@
  * anything consuming the plugin directly (tests, or a future static bundling of
  * bundled plugins).
  */
+export { default as HeadlineWidget } from './HeadlineWidget.js'
 export { default as TrendWidget } from './TrendWidget.js'
 export { default as DonutWidget } from './DonutWidget.js'

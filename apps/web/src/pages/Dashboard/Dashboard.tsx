@@ -5,6 +5,7 @@ import {
 import { EmptyState, PageHeader, Surface } from '@wickermoney/ui-kit'
 import { useAuth } from '../../auth/index.js'
 import { PluginSlot } from '../../plugins/PluginSlot.js'
+import { DashboardPrimary } from './components/DashboardPrimary.js'
 import { RangeSelector } from './components/RangeSelector.js'
 import { rememberRange, storedRange } from './helpers/rangeStorage.js'
 import { todayIn } from './helpers/todayIn.js'
@@ -65,9 +66,7 @@ export function Dashboard({ plugins, contextFor }: DashboardProps) {
       ) : (
         <>
           <div className="slot slot--primary">
-            <PluginSlot
-              slot="dashboard.primary" plugins={plugins} contextFor={contextFor} range={range}
-            />
+            <DashboardPrimary plugins={plugins} contextFor={contextFor} range={range} />
           </div>
           <div className="slot slot--secondary">
             <PluginSlot

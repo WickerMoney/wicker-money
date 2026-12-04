@@ -1,39 +1,22 @@
-import { subtractMoney } from '@wickermoney/plugin-sdk/money'
-
-/** Props for {@link TrendLegend}. */
-export interface TrendLegendProps {
-  /** Sum of income and of expense across every month shown, as decimal strings. */
-  readonly totals: { readonly income: string; readonly expense: string }
-  /** Formats a decimal string as money. */
-  readonly formatMoney: (value: string) => string
-}
-
 /**
- * The legend for the income/spending chart, with the range totals beside each key.
+ * The key for the income/spending chart. The totals are the headline tiles above it, not repeated here.
  *
- * Two series, so a legend is not optional. Putting the values beside each key
- * also provides the contrast relief the light-mode palette requires.
+ * Two series, so a key is not optional.
  */
-export function TrendLegend({ totals, formatMoney }: TrendLegendProps) {
-  const net = subtractMoney(totals.income, totals.expense)
+export function TrendLegend() {
   return (
     <div className="viz__legend viz__legend--inline">
       <div className="viz__legend-row">
         <span className="viz__swatch" style={{ background: 'var(--viz-1)' }} />
         <span>Income</span>
-        <span className="viz__legend-value">{formatMoney(totals.income)}</span>
       </div>
       <div className="viz__legend-row">
         <span className="viz__swatch" style={{ background: 'var(--viz-2)' }} />
         <span>Spending</span>
-        <span className="viz__legend-value">{formatMoney(totals.expense)}</span>
       </div>
       <div className="viz__legend-row">
         <span className="viz__net-key" aria-hidden="true" />
         <span>Net</span>
-        <span className="viz__legend-value">
-          {formatMoney(net)}
-        </span>
       </div>
     </div>
   )

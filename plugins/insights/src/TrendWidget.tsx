@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginWidgetProps } from '@wickermoney/plugin-sdk/runtime'
-import { isZeroMoney, sumMoney } from '@wickermoney/plugin-sdk/money'
+import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
 import { Alert, Button, EmptyState, Spinner } from '@wickermoney/ui-kit'
 import { TrendGrid } from './components/TrendGrid.js'
 import { TrendLegend } from './components/TrendLegend.js'
@@ -92,10 +92,6 @@ export default function TrendWidget({ ctx, range }: PluginWidgetProps) {
   const scale = (v: number): number => (v / peak) * half
 
   const hovered = hover === null ? undefined : months[hover]
-  const totals = {
-    income: sumMoney(months.map((m) => m.income)),
-    expense: sumMoney(months.map((m) => m.expense)),
-  }
 
   const describe = (m: MonthTotal): string =>
     `${monthLabelLong(m.month)}: ${ctx.formatMoney(m.income)} in, ` +
@@ -103,7 +99,7 @@ export default function TrendWidget({ ctx, range }: PluginWidgetProps) {
 
   return (
     <div className="viz viz--trend" ref={setChart}>
-      <TrendLegend totals={totals} formatMoney={ctx.formatMoney} />
+      <TrendLegend />
 
       <div className="viz__view">
         <Button
