@@ -394,7 +394,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     // 20 clicks, 30 ms apart.
     const t0 = Date.now()
     await frame.evaluate(async () => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.includes('Previous'))!
+      const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Previous month')!
       for (let i = 0; i < 20; i++) { b.click(); await new Promise((r) => setTimeout(r, 30)) }
     })
     const target = shiftMonthKey(now, -20)
@@ -430,7 +430,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     check(`nav: a held Enter on Previous (45 repeats) ends on ${labelOf(target2)}`, (await label(frame)) === labelOf(target2), await label(frame))
     check('nav: a held Enter draws no "sending requests too fast"', alerts2.length === 0, alerts2)
     check('nav: a held Enter asks for the month it stops on, and the broker refuses nothing', monthReads(held).length <= 2 && held.every((c) => c.status === 200), held.map((c) => `${c.path} ${c.status}`))
-    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.textContent ?? '')).includes('Previous'))
+    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).includes('Previous'))
 
     // One click is one load, after the pause.
     await frame.getByRole('button', { name: 'This month' }).click()
@@ -807,7 +807,7 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
 
     // 2. "Start this month": next month is a draft of this one.
     const f3 = pageFrame(o.page)!
-    await f3.getByRole('button', { name: 'Next →' }).click()
+    await f3.getByRole('button', { name: 'Next month' }).click()
     await eventually(() => label(f3), (t) => t === labelOf(next))
     const start = f3.getByRole('button', { name: new RegExp(`Start ${labelOf(next)} from these`) })
     await start.waitFor({ timeout: 8000 })
@@ -851,7 +851,9 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o2.page.evaluate(() => window.scrollY)
     const sectionTop = await rect(f.locator('section').filter({ has: f.getByRole('heading', { name: 'Account allowances' }) }).first())
-    await row.getByRole('button', { name: 'Remove', exact: true }).click()
+    // Remove lives in the allowance row's ⋯ menu.
+    await row.getByRole('button', { name: /^Actions for / }).click()
+    await f.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)
@@ -915,7 +917,7 @@ async function sizeChecks(pw: typeof Playwright, base: string): Promise<void> {
     for (const step of ['Previous', 'Next', 'Next']) {
       const before = await hostHeight()
       const t0 = Date.now()
-      await frame.getByRole('button', { name: new RegExp(step) }).click()
+      await frame.getByRole('button', { name: new RegExp(step === 'Previous' ? 'Previous month' : 'Next month') }).click()
       let settled = -1
       let lastChange = t0
       let last = before
@@ -1099,7 +1101,7 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
     const o = await open(pw, base, { width: 1280, height: 900 })
     try {
       const frame = await gotoPage(o, base, 'isolated')
-      await frame.getByRole('button', { name: 'Next →' }).click()
+      await frame.getByRole('button', { name: 'Next month' }).click()
       await eventually(() => label(frame), (t) => t.length > 0)
       const cdp = await o.ctx.newCDPSession(frame).catch(() => null)
       note('accessibility tree of the page frame', cdp === null ? 'the frame has no CDP target of its own' : 'checked below')
