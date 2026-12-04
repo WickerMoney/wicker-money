@@ -94,7 +94,7 @@ describe('listing every registered plugin', () => {
     expect(body.plugins.map((p) => p.id).sort()).toEqual(BUNDLED_PLUGINS.map((m) => m.id).sort())
     expect(body.plugins.find((p) => p.id === BUDGETS)).toMatchObject({
       name: 'Budgets', version: '0.1.0', bundled: true, enabled: true, status: 'enabled', failure: null,
-      contributes: { pages: ['Budgets'], widgets: ['Needs attention'], endpoints: true },
+      contributes: { pages: ['Budgets'], widgets: ['Budget breakdown'], endpoints: true },
     })
   })
 

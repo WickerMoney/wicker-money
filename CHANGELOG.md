@@ -32,7 +32,7 @@ curated, human-readable version.
   checkboxes only show after pressing Select, a date is shown once per day, and
   an uncategorized row says "+ Add category". The rule marker moved to a tooltip.
 - Dashboard: "Coming up" groups items by day and drops the repeated account
-  line; the budget widget is renamed **Needs attention** and lists only lines
+  line; the budget widget is renamed **Budget breakdown** and lists only lines
   that need it, with "All N lines" to the Budgets page.
 - Reports: changes read as an arrow, size and percentage, categories show a
   share bar, and "By month" appears only for more than one month. On a debt's

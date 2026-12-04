@@ -43,7 +43,7 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
 
   // Called ahead of the early returns below, which would otherwise change the
   // number of hooks between renders. The count comes from the loaded data.
-  const tileCount = data === null ? 0 : data.lines.length
+  const tileCount = data === null ? 0 : (data.breakdown ?? data.lines).length
   const { viewportRef, tilesRef, flow } = useTileFlow(tileCount, TILE_GAP, MIN_TILE_WIDTH)
 
   useEffect(() => {
@@ -77,24 +77,11 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
     )
   }
 
-  // Only what needs attention: a card of tiles that are mostly fine hides the ones that are not.
-  // The full breakdown is on the Budgets page, one button away.
-  const tiles = data.lines
+  // The breakdown is attention first, then the rest by how much is used, so what is in trouble leads
+  // and the others are still there. Older servers send only the ranked lines.
+  const tiles = data.breakdown ?? data.lines
   const total = data.total ?? tiles.length
-  if (tiles.length === 0) {
-    return (
-      <div className="budw">
-        <p className="budw__ok">
-          All {total} budget lines are on pace. Nothing needs attention today.
-        </p>
-        <div className="budw__foot">
-          <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>Open budgets</Button>
-        </div>
-      </div>
-    )
-  }
-
-  const attention = tiles.length
+  const attention = data.lines.length
 
   return (
     <div className="budw">

@@ -34,7 +34,7 @@ describe('AtRiskWidget', () => {
     })
   })
 
-  it('lists only the lines that need attention, with the month\'s totals and a way to the full page', async () => {
+  it('lists the lines that need attention first, then the rest, with the month\'s totals and a way to the full page', async () => {
     const fine: MonthLine = {
       ...overLine, id: 'l2', categoryId: 'c2', categoryName: 'Groceries', available: '450.0000',
       planned: '450.0000', spent: '312.0000', remaining: '138.0000', used: 312 / 450, pace: 1, health: 'on-track',
@@ -46,8 +46,8 @@ describe('AtRiskWidget', () => {
     render(<AtRiskWidget ctx={ctx} size="md" />)
 
     expect(await screen.findByText(overLine.categoryName)).toBeTruthy()
-    // A line that is fine is on the Budgets page, not on the dashboard.
-    expect(screen.queryByText('Groceries')).toBeNull()
+    // Lines that are fine are still shown, after the ones in trouble.
+    expect(screen.getByText('Groceries')).toBeTruthy()
     expect(screen.getByText(/1 of 9 lines need attention\. \$442\.0000 of \$550\.0000 spent\./)).toBeTruthy()
     act(() => { screen.getByRole('button', { name: 'All 9 lines' }).click() })
     expect(ctx.navigate).toHaveBeenCalledWith('/p/wickermoney.budgets/budgets')
@@ -61,7 +61,7 @@ describe('AtRiskWidget', () => {
     render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
 
     expect(await screen.findByText(/All 1 budget lines are on pace\./)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /lines$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'All 1 lines' })).toBeTruthy()
   })
 
   it('says so when the month has no budget', async () => {
@@ -139,7 +139,7 @@ describe('AtRiskWidget', () => {
     expect(init.signal?.aborted).toBe(true)
   })
 
-  it('says nothing needs attention, and leaves an account allowance that is on pace to the page', async () => {
+  it('shows an account allowance that is on pace, and says every line is on pace', async () => {
     const allowance = {
       ...overLine, id: 'al1', categoryId: 'account:a1', categoryName: 'Joint Checking spending',
       available: '190.0000', planned: '150.0000', spent: '60.0000', remaining: '130.0000',
@@ -152,9 +152,8 @@ describe('AtRiskWidget', () => {
 
     render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
 
-    expect(await screen.findByText(/Nothing needs attention today/)).toBeTruthy()
-    expect(screen.queryByText('Joint Checking spending')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Open budgets' })).toBeTruthy()
+    expect(await screen.findByText('Joint Checking spending')).toBeTruthy()
+    expect(screen.getByText(/All 1 budget lines are on pace/)).toBeTruthy()
   })
 
 })

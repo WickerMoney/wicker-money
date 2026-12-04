@@ -1,6 +1,6 @@
 /**
  * Browser check and measurements for the Budgets plugin in sandboxed frames: its page (month navigation, three forms,
- * a result message low on a tall page) and its "Needs attention" widget, against the in-realm page the plugin shipped as.
+ * a result message low on a tall page) and its "Budget breakdown" widget, against the in-realm page the plugin shipped as.
  *
  * Starts the real API (built web app, frame document route, broker) against a seeded development database, once per
  * runtime, by putting the plugin's id in or out of `IN_REALM_PLUGIN_IDS` for the run, so both come from one build. It
@@ -65,7 +65,7 @@ const BUDGETS = 'wickermoney.budgets'
 const PAGE_PATH = `/p/${BUDGETS}/budgets`
 const API_BASE = `/api/v1/p/${BUDGETS}`
 const PAGE_TITLE = 'Budgets · Budgets'
-const WIDGET_TITLE = 'Budgets · Needs attention'
+const WIDGET_TITLE = 'Budgets · Budget breakdown'
 const PERSONA = { email: 'hero@seed.wickermoney.test', password: 'SeedHero!2026' }
 /** Marks everything this check writes that has a note, so a run that died half way is swept by the next. */
 const MARK = 'b1-check'
@@ -352,7 +352,7 @@ async function loadChecks(pw: typeof Playwright, base: string): Promise<void> {
     await w.page.goto(`${base}/`)
     await dismissWizard(w.page)
     const f = await (async () => { for (let i = 0; i < 300; i++) { const x = widgetFrame(w.page); if (x !== undefined && (await x.evaluate(() => document.querySelector('.budw') !== null).catch(() => false))) return x; await sleep(50) } return undefined })()
-    check('load: the Needs attention widget runs in a widget frame and draws', f !== undefined)
+    check('load: the Budget breakdown widget runs in a widget frame and draws', f !== undefined)
     if (f !== undefined) {
       const iframe = w.page.locator(`iframe[title="${WIDGET_TITLE}"]`)
       check('load: widget frame is titled and sandboxed', (await iframe.count()) === 1 && (await iframe.getAttribute('sandbox')) === 'allow-scripts')
