@@ -10,9 +10,9 @@ export interface TransactionAmountCellProps {
 }
 
 /**
- * A row's amount. Income is coloured; spending is plain text with a true minus sign.
+ * A row's amount. Income is coloured, a transfer leg is not (it is money moving, not money earned); spending is plain text with a true minus sign.
  * Editing it happens in the edit dialog. Memoized.
  */
 export const TransactionAmountCell = memo(function TransactionAmountCell({ transaction: t }: TransactionAmountCellProps) {
-  return <Amount value={formatMoney(t.amount)} tone={amountTone(t.amount)} />
+  return <Amount value={formatMoney(t.amount)} tone={t.transfer_id !== null ? 'neutral' : amountTone(t.amount)} />
 })

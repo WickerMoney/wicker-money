@@ -319,6 +319,8 @@
   border: 1px solid var(--wm-border);
   border-radius: 6px;
 }
+/* In the list the category reads as text: the frame appears on hover and focus. */
+.txn-table .cat-cell__select:not(:hover):not(:focus-visible) { background-color: transparent; border-color: transparent; }
 
 .check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; }
 .check input { margin-top: 2px; }
@@ -713,6 +715,9 @@
 /* The Link button: same family as Edit and Delete (wm-btn wm-icon-btn: 32px, 40px on phones).
    Muted when there is nothing to link; accent colour AND a dot when there is a suggestion. */
 .recur-linkbtn { position: relative; color: var(--wm-text-muted); }
+/* Quiet until there is something to act on: no frame around an icon on every row. */
+.recur-linkbtn:not(.recur-linkbtn--suggest):not([aria-expanded="true"]) { background: transparent; border-color: transparent; }
+.recur-linkbtn:not(.recur-linkbtn--suggest):not([aria-expanded="true"]):hover:not(:disabled) { border-color: var(--wm-border); }
 .recur-linkbtn:hover:not(:disabled) { color: var(--wm-text); }
 .recur-linkbtn[aria-expanded="true"] { background: var(--wm-surface-alt); color: var(--wm-text); }
 .recur-linkbtn--suggest, .recur-linkbtn--suggest:hover:not(:disabled), .recur-linkbtn--suggest[aria-expanded="true"] {

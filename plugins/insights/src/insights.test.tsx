@@ -367,7 +367,7 @@ describe('HeadlineWidget', () => {
     expect(await screen.findByText('$1000.00')).toBeTruthy()
     expect(screen.getByText('$200.00').className).not.toContain('wm-amount--')
     expect(screen.getByText('$1000.00').className).toContain('wm-amount--income')
-    expect(screen.getByText('$800.00').className).toContain('wm-amount--income')
+    expect(screen.getByText('$800.00').className).not.toContain('wm-amount--')
     expect(screen.getByText('Income')).toBeTruthy()
     expect(screen.getByText('Spending')).toBeTruthy()
     expect(screen.getByText('Left over')).toBeTruthy()

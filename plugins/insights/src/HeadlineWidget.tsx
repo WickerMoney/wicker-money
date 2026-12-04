@@ -30,7 +30,7 @@ export default function HeadlineWidget({ ctx, range }: PluginWidgetProps) {
   const tiles: { name: string; value: string; tone: AmountTone }[] = [
     { name: 'Income', value: income, tone: amountTone(income) },
     { name: 'Spending', value: expense, tone: 'neutral' },
-    { name: 'Left over', value: net, tone: amountTone(net) },
+    { name: 'Left over', value: net, tone: 'neutral' },
   ]
 
   return (
