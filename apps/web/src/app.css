@@ -239,7 +239,6 @@
   .page__title { font-size: var(--wm-text-xl); }
   .page__head { gap: 8px; }
   .settings-facts > div { grid-template-columns: 1fr; gap: 0; }
-  .plugin-card { flex-direction: column; gap: 10px; }
   .txn__filter-actions, .txn__pager-controls { flex-wrap: wrap; }
   /* Icon buttons are tapped as often as text ones: same 40px floor. */
   .wm-icon-btn, .wm-icon-slot { width: 40px; height: 40px; }
@@ -832,7 +831,9 @@
 .plugin-card__head .tag { margin-left: 0; }
 .plugin-card__name { font-weight: 600; }
 .plugin-card__version { font-size: 12px; color: var(--wm-text-muted); font-family: var(--wm-mono); }
-.plugin-card__desc { margin: 0; }
+.plugin-card__desc { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plugin-card__more > summary { cursor: pointer; font-size: 12px; color: var(--wm-text-muted); width: fit-content; }
+.plugin-card__more[open] .plugin-card__adds { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-top: 4px; }
 .plugin-card__adds { margin: 0; font-size: 12px; color: var(--wm-text-muted); }
 .plugin-card__failure { margin: 0; font-size: 12px; color: var(--wm-negative); font-family: var(--wm-mono); overflow-wrap: anywhere; }
 .plugin-card .wm-alert { margin: 4px 0 0; }
