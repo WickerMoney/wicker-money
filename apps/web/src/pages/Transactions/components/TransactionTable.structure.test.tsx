@@ -56,7 +56,7 @@ function Harness({ withMatches = true, onToggleAll = () => undefined }: {
   )
 }
 
-const COLUMNS = ['sel', 'date', 'merchant', 'cat', 'amt', 'recur', 'actions']
+const COLUMNS = ['sel', 'merchant', 'cat', 'amt', 'recur', 'actions']
 
 describe('TransactionTable structure', () => {
   it('names the table and gives every header cell a scope and something to announce', () => {
@@ -78,16 +78,26 @@ describe('TransactionTable structure', () => {
     renderWithToasts(<Harness />)
     const table = screen.getByRole('table', { name: 'Transactions' })
     expect([...table.querySelectorAll('thead th')].map((th) => th.getAttribute('data-col'))).toEqual(COLUMNS)
-    for (const tr of table.querySelectorAll('tbody tr')) {
+    for (const tr of table.querySelectorAll('tbody tr:not(.wm-table__group)')) {
       expect([...tr.querySelectorAll('td')].map((td) => td.getAttribute('data-col'))).toEqual(COLUMNS)
     }
+  })
+
+  it('says each day once, in a heading row above its transactions, instead of a Date column', () => {
+    renderWithToasts(<Harness />)
+    const table = screen.getByRole('table', { name: 'Transactions' })
+    expect(within(table).queryByRole('columnheader', { name: 'Date' })).toBeNull()
+    const groups = [...table.querySelectorAll('tr.wm-table__group th')]
+    expect(groups).toHaveLength(2)
+    expect(groups.every((g) => g.getAttribute('colspan') === '6' && g.getAttribute('scope') === 'colgroup')).toBe(true)
+    expect(groups[0]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-01')
   })
 
   it('leaves the Recurring column out without matches, and the other columns in their order', () => {
     renderWithToasts(<Harness withMatches={false} />)
     const table = screen.getByRole('table', { name: 'Transactions' })
     expect([...table.querySelectorAll('thead th')].map((th) => th.getAttribute('data-col')))
-      .toEqual(['sel', 'date', 'merchant', 'cat', 'amt', 'actions'])
+      .toEqual(['sel', 'merchant', 'cat', 'amt', 'actions'])
   })
 
   it('puts the select-all and the table in the one wrapper the container query measures', () => {

@@ -70,6 +70,12 @@
   text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--wm-border);
 }
 .wm-table__row--open > td { border-bottom-color: transparent; }
+/* A heading row for the rows under it (a day, say): quiet, left-aligned, no rule of its own. */
+.wm-table .wm-table__group > th {
+  text-align: left; padding: 16px 10px 6px; border-bottom: 0;
+  font-size: var(--wm-text-sm); font-weight: 600; color: var(--wm-text);
+}
+.wm-table tbody > .wm-table__group:first-child > th { padding-top: 8px; }
 .wm-table th { font-size: var(--wm-text-sm); color: var(--wm-text-muted); font-weight: 500; }
 /* Only figures are monospaced: a numeric column's header stays in the UI font, right-aligned over them. */
 .wm-table th.wm-num { text-align: right; }

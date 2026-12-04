@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { EmptyState, Spinner, Table } from '@wickermoney/ui-kit'
-import { formatDateShort } from '../../../lib/formatDate.js'
+import { formatDateGroup } from '../../../lib/formatDate.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category, Transaction } from '../../../models/index.js'
 import { useTransactionEditing } from '../hooks/useTransactionEditing.js'
@@ -55,17 +55,6 @@ export function TransactionTable({
     else closePicker?.()
   }, [openPicker, closePicker])
 
-  // A date is said once per day: later rows of the same day leave it to the first (a screen reader still gets it).
-  const firstOfDay = useMemo(() => {
-    const first = new Set<string>()
-    let previous = ''
-    for (const t of items ?? []) {
-      if (t.transaction_date !== previous) first.add(t.id)
-      previous = t.transaction_date
-    }
-    return first
-  }, [items])
-
   if (items === null) return <Spinner />
 
   const allSelected = items.length > 0 && items.every((t) => selected.has(t.id))
@@ -103,12 +92,9 @@ export function TransactionTable({
                        onChange={() => onToggleSelected(t.id)} />
               ) }
             ] : []),
-            { key: 'date', header: 'Date',
-              render: (t: Transaction) => (firstOfDay.has(t.id)
-                ? <time dateTime={t.transaction_date}>{formatDateShort(t.transaction_date)}</time>
-                : <span className="wm-visually-hidden">{formatDateShort(t.transaction_date)}</span>) },
+            // One line, cut with an ellipsis when it is long; the whole text is the tooltip.
             { key: 'merchant', header: 'Merchant',
-              render: (t: Transaction) => t.merchant },
+              render: (t: Transaction) => <span className="txn-merchant" title={t.merchant}>{t.merchant}</span> },
             { key: 'cat', header: 'Category',
               render: (t: Transaction) => (
                 <TransactionCategoryCell transaction={t} onAssign={row.assign} categoryOptionsFor={categoryOptionsFor} />
@@ -129,6 +115,10 @@ export function TransactionTable({
           ]}
           rows={items}
           rowKey={(t) => t.id}
+          // The day is said once, above the rows it belongs to, rather than in a column of repeated dates.
+          groupHeader={(t, previous) => (previous?.transaction_date === t.transaction_date
+            ? null
+            : <time dateTime={t.transaction_date}>{formatDateGroup(t.transaction_date)}</time>)}
           rowDetail={(t) => (
             matches !== undefined && matches.picker?.transactionId === t.id
               ? <TransactionRecurringPicker transaction={t} matches={matches} busy={busy} />

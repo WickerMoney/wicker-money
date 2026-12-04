@@ -54,7 +54,7 @@ A federated remote's emitted stylesheet is never requested.
 | `Dialog` | Modal built on the native `<dialog>` (`showModal()`): a side drawer on a desktop window, a full-screen sheet on a phone. `title` is the heading and the accessible name; `describedBy` (optional) is the id of an element in the body that gives its accessible description; `onClose` is called on Escape, the close button or a click on the backdrop. The page behind is inert, Tab stays inside, the first input in the body gets focus, and focus returns to what opened it when it unmounts. Render it only while it is wanted |
 | `Field`, `SelectField` | Labelled form inputs; optional `hint` and `error` (wires `aria-invalid` and `aria-describedby`); `busy` while a request that uses the field runs (see [Busy controls](#busy-controls)) |
 | `FormError` | A form-level error, shown beside the form's submit button |
-| `Table` | Typed table: `columns`, `rows`, `rowKey`; `numeric` columns right-align. `empty` is rendered instead of the table when `rows` is empty; `className` adds a class to the table's scroller. Optional `caption` names the table: it is rendered as a visually hidden `<caption>` that a screen reader announces. Header cells carry `scope="col"`, and a column whose `header` is an empty string (a column of row buttons) gets a visually hidden "Actions" label in its header cell, so no header cell is empty. Optional `rowDetail(row)` adds a full-width detail row under a row (experimental, see [Table row detail](#table-row-detail)) |
+| `Table` | Typed table: `columns`, `rows`, `rowKey`; `numeric` columns right-align. `empty` is rendered instead of the table when `rows` is empty; `className` adds a class to the table's scroller. Optional `caption` names the table: it is rendered as a visually hidden `<caption>` that a screen reader announces. Header cells carry `scope="col"`, and a column whose `header` is an empty string (a column of row buttons) gets a visually hidden "Actions" label in its header cell, so no header cell is empty. Optional `rowDetail(row)` adds a full-width detail row under a row (experimental, see [Table row detail](#table-row-detail)). Optional `groupHeader(row, previous)` starts a group with a full-width heading row, for what several rows share such as a day (experimental) |
 | `Stat` | Label + value; `tone="auto"` colours by sign (use `neutral` for spending; see `Amount`) |
 | `CategoryOptions`, `orderByParent` | Category `<option>` list grouped under parents |
 | `Alert` | Inline error or notice (`role="alert"`) |
@@ -87,7 +87,7 @@ Every component's props type is exported alongside it (`SurfaceProps`,
 
 ### Table row detail
 
-> **Stability: experimental.** `Table`'s `rowDetail` prop may change in any 0.x
+> **Stability: experimental.** `Table`'s `rowDetail` and `groupHeader` props may change in any 0.x
 > minor release, and it is **for the core app only until it has a second user**.
 > Every other part of `Table` keeps the "Pre-1.0" rule above.
 
