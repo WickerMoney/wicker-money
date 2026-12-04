@@ -4,7 +4,7 @@ import { subtractMoney } from '@wickermoney/plugin-sdk/money'
 import { Alert, EmptyState, Stat, Surface, Table, type Column } from '@wickermoney/ui-kit'
 import type { CategoryLine, MonthRow, SavedAccount, SinkingFund, SummaryResponse } from '../../shared/index.js'
 import { changeText, signedMoney } from '../helpers/changeText.js'
-import { runwayText } from '../helpers/runwayText.js'
+import { runwayBasis, runwayText } from '../helpers/runwayText.js'
 
 /** Props for {@link SummaryView}. */
 export interface SummaryViewProps {
@@ -93,7 +93,13 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
             {' '}{formatMoney(shortfall.otherSources)} came from somewhere the ledger does not show, such as cards, cash or income not recorded.
           </Alert>
         ) : null}
-        <p className="rp-note">{runwayText(summary.runway, formatMoney, formatDate)}</p>
+        <p className="rp-note rp-runway">{runwayText(summary.runway, formatMoney, formatDate)}</p>
+        {runwayBasis(summary.runway, formatDate) !== null ? (
+          <details className="rp-more">
+            <summary>How this is worked out</summary>
+            <p className="rp-note">{runwayBasis(summary.runway, formatDate)}</p>
+          </details>
+        ) : null}
       </Surface>
 
       {/* One month is the headline row above; a table of one row says nothing new. */}
