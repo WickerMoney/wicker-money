@@ -42,12 +42,16 @@ export function AccountsPanel({
   const busy = status.busy
 
   return (
-    <Surface title="Your accounts">
-      <label className="check">
-        <input type="checkbox" checked={includeArchived}
-               onChange={(e) => onIncludeArchivedChange(e.target.checked)} />
-        <span>Show archived accounts</span>
-      </label>
+    <Surface
+      title="Your accounts"
+      action={(
+        <label className="check">
+          <input type="checkbox" checked={includeArchived}
+                 onChange={(e) => onIncludeArchivedChange(e.target.checked)} />
+          <span>Show archived</span>
+        </label>
+      )}
+    >
 
       {accounts === null ? <Spinner /> : (
         <Table

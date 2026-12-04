@@ -37,7 +37,19 @@ curated, human-readable version.
 - Reports: changes read as an arrow, size and percentage, categories show a
   share bar, and "By month" appears only for more than one month. On a debt's
   page, Reconcile and the payment-source picker sit behind one disclosure.
-- Settings: About and Config are under a "Details" disclosure.
+- Settings: About and Config are under a "Details" disclosure. A plugin row is a
+  name, one line and a switch; version, "bundled" and what it adds are under Details.
+- Transactions: each day is a heading row above its transactions instead of a
+  Date column, and the merchant is one line with the full text as a tooltip.
+  `Table` gains an experimental `groupHeader` prop.
+- Dashboard: three headline tiles (Income, Spending, Left over) lead the page and
+  the chart widgets share one card with tabs. Budgets: the month stepper is in
+  the header, one summary bar replaces the totals block, Status and Rolls-over
+  columns are gone ("over" is spelled out in the Left cell, rollover is in the
+  row menu), and unbudgeted spending shows five rows with the rest folded.
+- Forecast: the status line sits in the chart card and stats that are zero are
+  not shown. Reports: runway is one sentence, with how it is worked out folded.
+  Accounts: "Show archived" sits in the card header.
 - Table headers, stat labels and field labels share one style; numeric column
   headers are no longer monospaced.
 

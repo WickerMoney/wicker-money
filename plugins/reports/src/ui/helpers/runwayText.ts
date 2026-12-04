@@ -5,9 +5,8 @@ import type { Runway } from '../../shared/index.js'
  *
  * @param runway - The server's figure.
  * @param formatMoney - The host's money formatter.
- * @param formatDate - The host's date formatter.
  */
-export function runwayText(runway: Runway, formatMoney: (v: string) => string, formatDate: (v: string) => string): string {
+export function runwayText(runway: Runway, formatMoney: (v: string) => string): string {
   if (runway.reason === 'no_emergency_fund') {
     return 'Runway needs an account marked Emergency fund. Set one under Setup.'
   }

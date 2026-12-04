@@ -93,7 +93,7 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
             {' '}{formatMoney(shortfall.otherSources)} came from somewhere the ledger does not show, such as cards, cash or income not recorded.
           </Alert>
         ) : null}
-        <p className="rp-note rp-runway">{runwayText(summary.runway, formatMoney, formatDate)}</p>
+        <p className="rp-note rp-runway">{runwayText(summary.runway, formatMoney)}</p>
         {runwayBasis(summary.runway, formatDate) !== null ? (
           <details className="rp-more">
             <summary>How this is worked out</summary>
