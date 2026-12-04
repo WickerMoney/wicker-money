@@ -1,5 +1,5 @@
-import { useCallback } from 'react'
-import { Surface } from '@wickermoney/ui-kit'
+import { useCallback, useState } from 'react'
+import { Surface, tabPanelProps } from '@wickermoney/ui-kit'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { ReferenceData } from '../hooks/useReferenceData.js'
 import type { TransactionList } from '../hooks/useTransactionList.js'
@@ -25,6 +25,9 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
   const { accounts, categories, enabledCategories } = reference
   const { filters, items } = list
   const matches = useTransactionMatches(items, status, list.revision)
+  // Row checkboxes only exist while selecting: a column of empty boxes is clutter when nobody is bulk-editing.
+  const [selecting, setSelecting] = useState(false)
+  const toggleSelecting = () => { if (selecting) list.clearSelection(); setSelecting(!selecting) }
 
   const optionsFor = useCallback(
     (currentId: string | null) => categoryOptionsFor(categories, enabledCategories, currentId),
@@ -32,7 +35,7 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
   )
 
   return (
-    <Surface title={filters.onlyUncategorized ? 'Uncategorized' : 'Transactions'}>
+    <Surface>
       <TransactionFiltersForm
         filters={filters}
         accounts={accounts}
@@ -45,15 +48,20 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
       <TriageBar
         onlyUncategorized={filters.onlyUncategorized}
         onOnlyUncategorizedChange={(checked) => list.changeFilters({ onlyUncategorized: checked })}
+        selecting={selecting}
+        onToggleSelecting={toggleSelecting}
         selectedIds={list.selected}
         enabledCategories={enabledCategories}
         status={status}
-        onApplied={async () => { list.clearSelection(); await list.reload() }}
+        onApplied={async () => { list.clearSelection(); setSelecting(false); await list.reload() }}
       />
 
+      {/* The panel the All / Uncategorized tabs in the triage bar control. */}
+      <div {...tabPanelProps('txn-view', filters.onlyUncategorized ? 'uncategorized' : 'all')}>
       <TransactionTable
         items={items}
         selected={list.selected}
+        selectable={selecting}
         onlyUncategorized={filters.onlyUncategorized}
         categoryOptionsFor={optionsFor}
         status={status}
@@ -74,6 +82,7 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
         onPrevious={list.goToPreviousPage}
         onNext={list.goToNextPage}
       />
+      </div>
     </Surface>
   )
 }

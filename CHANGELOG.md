@@ -9,6 +9,56 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+### Changed
+
+- Only money coming in is coloured. Spending, bills and debt payments are plain
+  text with a true minus sign (−); red is kept for over-budget and alarm
+  states. This reaches Transactions, Recurring, Upcoming, Forecast, Insights and
+  Spending trends. `Stat` with `tone="auto"` is unchanged.
+- Row actions sit behind a "⋯" menu on Transactions, Recurring, Accounts,
+  Categories and Budgets lines. The Link-to-recurring button stays inline on
+  Transactions.
+- One page header on every page. Transactions has All and Uncategorized tabs in
+  place of the "Only uncategorized" checkbox, and shows short dates ("Oct 22").
+- Budgets collapses Windows and Account allowances behind "Add" sections and
+  moves the long help text into "?" popovers. Debt payoff leads with the plan,
+  drops the repeated debt-free date and the empty "Extra a month" column, and
+  "In plan" is a switch. Recurring shows the monthly figure under each amount.
+- Settings shows a plugin's status word only when it failed or when there is no
+  switch. The active navigation item is a soft tint, and the plugin links sit
+  under a "Plan" label.
+- Transactions: search stays in view and the date, account, category and sort
+  controls sit behind a Filters row that opens itself when any is in use. Row
+  checkboxes only show after pressing Select, a date is shown once per day, and
+  an uncategorized row says "+ Add category". The rule marker moved to a tooltip.
+- Dashboard: "Coming up" groups items by day and drops the repeated account
+  line; the budget widget is renamed **Budget breakdown** and lists only lines
+  that need it, with "All N lines" to the Budgets page.
+- Reports: changes read as an arrow, size and percentage, categories show a
+  share bar, and "By month" appears only for more than one month. On a debt's
+  page, Reconcile and the payment-source picker sit behind one disclosure.
+- Settings: About and Config are under a "Details" disclosure. A plugin row is a
+  name, one line and a switch; version, "bundled" and what it adds are under Details.
+- Transactions: each day is a heading row above its transactions instead of a
+  Date column, and the merchant is one line with the full text as a tooltip.
+  `Table` gains an experimental `groupHeader` prop.
+- Dashboard: three headline tiles (Income, Spending, Left over) lead the page and
+  the chart widgets share one card with tabs. Budgets: the month stepper is in
+  the header, one summary bar replaces the totals block, Status and Rolls-over
+  columns are gone ("over" is spelled out in the Left cell, rollover is in the
+  row menu), and unbudgeted spending shows five rows with the rest folded.
+- Forecast: the status line sits in the chart card and stats that are zero are
+  not shown. Reports: runway is one sentence, with how it is worked out folded.
+  Accounts: "Show archived" sits in the card header.
+- Table headers, stat labels and field labels share one style; numeric column
+  headers are no longer monospaced.
+
+### Added
+
+- `@wickermoney/ui-kit` (all experimental): `Amount`, `amountTone`,
+  `withTrueMinus`, `PageHeader`, `Tabs`, `Segmented`, `Switch`, `Chip`,
+  `Disclosure`, `Help`, `RowMenu`, and the `--wm-text-*` type scale.
+
 ## [0.9.0] - 2026-12-01
 
 Debt payoff grows a custom order, lump sums with a what-if, a page for each debt

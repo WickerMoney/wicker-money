@@ -31,7 +31,6 @@ describe('the plan', () => {
     expect(within(debts).getAllByRole('row')).toHaveLength(4)
     expect(within(debts).getByText('Car loan')).not.toBeNull()
     expect(screen.getByText(/Debt free on \d{4}-\d{2}-\d{2}, .* from now\./)).not.toBeNull()
-    expect(screen.getByText('Debt-free date')).not.toBeNull()
     expect(screen.getByText('Interest saved vs minimums only')).not.toBeNull()
     expect(screen.getByText(/Paying only the minimums: debt free/)).not.toBeNull()
   })
@@ -105,12 +104,13 @@ describe('the plan', () => {
 describe('leaving a debt out of the plan', () => {
   const mortgage = (): Debt =>
     makeDebt({ id: 'mortgage', name: 'Mortgage', balance: '300000.0000', apr: '6.0000', minimumPayment: '1800.0000' })
-  const inPlan = (name: string) => screen.getByRole('checkbox', { name: `Include ${name} in the payoff plan` }) as HTMLInputElement
+  const inPlan = (name: string) => screen.getByRole('switch', { name: `Include ${name} in the payoff plan` }) as HTMLButtonElement
+  const isOn = (el: HTMLElement) => el.getAttribute('aria-checked') === 'true'
 
   it('has a box for every debt, ticked unless the debt is left out', async () => {
     await open(makeBackend([visa(), makeDebt({ id: 'out', name: 'Out', included: false })]))
-    expect(inPlan('Visa').checked).toBe(true)
-    expect(inPlan('Out').checked).toBe(false)
+    expect(isOn(inPlan('Visa'))).toBe(true)
+    expect(isOn(inPlan('Out'))).toBe(false)
   })
 
   it('saves at once, takes the debt out of the plan, and says what the date leaves out', async () => {
@@ -149,7 +149,7 @@ describe('leaving a debt out of the plan', () => {
     const backend = makeBackend([mortgage(), visa(), store()])
     const { user } = await open(backend)
     await user.click(inPlan('Visa'))
-    await waitFor(() => expect(inPlan('Visa').checked).toBe(false))
+    await waitFor(() => expect(isOn(inPlan('Visa'))).toBe(false))
     await user.click(inPlan('Store card'))
     await waitFor(() => expect(screen.getByText(/^Debt free \(excluding Visa and Store card\) on /)).not.toBeNull())
 
@@ -157,7 +157,7 @@ describe('leaving a debt out of the plan', () => {
     expect((await screen.findByText(/Nothing is in the plan/)).getAttribute('role')).toBe('status')
     expect(screen.queryByText(/Debt free/)).toBeNull()
     // The list is still there, and so is the way back.
-    expect(screen.getAllByRole('checkbox', { name: /in the payoff plan$/ })).toHaveLength(3)
+    expect(screen.getAllByRole('switch', { name: /in the payoff plan$/ })).toHaveLength(3)
   })
 
   it('disables the box on an archived debt', async () => {
@@ -166,7 +166,7 @@ describe('leaving a debt out of the plan', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Show archived' }))
     await screen.findByText('Old')
     expect(inPlan('Old').disabled).toBe(true)
-    expect(inPlan('Old').checked).toBe(false)
+    expect(isOn(inPlan('Old'))).toBe(false)
   })
 
   it('shows a failure to save as an alert and leaves the box as it was', async () => {
@@ -175,7 +175,7 @@ describe('leaving a debt out of the plan', () => {
     backend.api.put.mockRejectedValueOnce(new Error('Could not reach the server.'))
     await user.click(inPlan('Visa'))
     expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server.')
-    expect(inPlan('Visa').checked).toBe(true)
+    expect(isOn(inPlan('Visa'))).toBe(true)
   })
 
   it('is offered in the dialog, on by default, and sent with the debt', async () => {
@@ -208,13 +208,13 @@ describe('leaving a debt out of the plan', () => {
     expect(within(dialog).getByText(/An archived debt is never in the plan/)).not.toBeNull()
   })
 
-  it('keeps keyboard focus on the In plan box while the change saves', async () => {
+  it('keeps keyboard focus on the In plan switch while the change saves', async () => {
     const { user } = await open(makeBackend([makeDebt({ id: 'm', name: 'Mortgage' }), visa()]))
-    const box = screen.getByRole('checkbox', { name: 'Include Mortgage in the payoff plan' }) as HTMLInputElement
+    const box = inPlan('Mortgage')
     box.focus()
     await user.keyboard(' ')
     await screen.findByText(/Not in this plan: Mortgage\./)
-    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Include Mortgage in the payoff plan' }))
+    expect(document.activeElement).toBe(inPlan('Mortgage'))
   })
 
   it('states the rule on the page', async () => {

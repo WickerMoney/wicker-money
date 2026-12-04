@@ -15,7 +15,7 @@ const TILE_GAP = 10
 const MIN_TILE_WIDTH = 230
 
 /**
- * A dashboard widget breaking the month's budget down line by line, trouble first.
+ * A dashboard widget listing the budget lines that need attention this month.
  *
  * It sits beside "Until payday" at half width, which is room for about six
  * tiles. Lines that are over, or spending faster than the month is arriving,
@@ -77,16 +77,9 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
     )
   }
 
-  // Servers from before the breakdown send only the ranked lines.
+  // The breakdown is attention first, then the rest by how much is used, so what is in trouble leads
+  // and the others are still there. Older servers send only the ranked lines.
   const tiles = data.breakdown ?? data.lines
-  if (tiles.length === 0) {
-    return (
-      <p className="budw__ok">
-        All {data.total} budget lines are on pace. Nothing needs attention today.
-      </p>
-    )
-  }
-
   const total = data.total ?? tiles.length
   const attention = data.lines.length
 
@@ -141,11 +134,9 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
             ` ${ctx.formatMoney(data.summary.spent)} of ${ctx.formatMoney(data.summary.available)} spent.`}
           {' '}The mark on each bar is today.
         </p>
-        {total > tiles.length && (
-          <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
-            All {total} lines
-          </Button>
-        )}
+        <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
+          All {total} lines
+        </Button>
       </div>
     </div>
   )

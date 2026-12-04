@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PluginContext } from '@wickermoney/plugin-sdk'
 import DonutWidget from './DonutWidget.js'
+import HeadlineWidget from './HeadlineWidget.js'
 import TrendWidget from './TrendWidget.js'
 import { labelEvery } from './helpers/labelEvery.js'
 import { monthLabel } from './helpers/monthLabel.js'
@@ -351,5 +352,35 @@ describe('the income and spending chart as a table', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show as chart' }))
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByRole('list', { name: /income and spending/i })).toBeTruthy()
+  })
+})
+
+describe('HeadlineWidget', () => {
+  const mixed: SummaryRow[] = [
+    { month: '2026-07', categoryId: 'i', categoryName: 'Salary', kind: 'income', total: '1000.00' },
+    { month: '2026-07', categoryId: 'a', categoryName: 'Groceries', kind: 'expense', total: '120.00' },
+    { month: '2026-08', categoryId: 'a', categoryName: 'Groceries', kind: 'expense', total: '80.00' },
+  ]
+
+  it('shows income, spending and what was left for the range, and colours only the income', async () => {
+    render(<HeadlineWidget ctx={ctxWith(mixed)} size="full" />)
+    expect(await screen.findByText('$1000.00')).toBeTruthy()
+    expect(screen.getByText('$200.00').className).not.toContain('wm-amount--')
+    expect(screen.getByText('$1000.00').className).toContain('wm-amount--income')
+    expect(screen.getByText('$800.00').className).not.toContain('wm-amount--')
+    expect(screen.getByText('Income')).toBeTruthy()
+    expect(screen.getByText('Spending')).toBeTruthy()
+    expect(screen.getByText('Left over')).toBeTruthy()
+  })
+
+  it('does not colour a negative amount left over', async () => {
+    render(<HeadlineWidget ctx={ctxWith(rows)} size="full" />)
+    expect(await screen.findByText('$−250.00')).toBeTruthy()
+    expect(screen.getByText('$−250.00').className).not.toContain('wm-amount--')
+  })
+
+  it('says what went wrong when the totals cannot load', async () => {
+    render(<HeadlineWidget ctx={ctxWith([], 'boom')} size="full" />)
+    expect(await screen.findByText(/boom/)).toBeTruthy()
   })
 })

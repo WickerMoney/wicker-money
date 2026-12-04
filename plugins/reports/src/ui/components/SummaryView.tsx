@@ -4,7 +4,7 @@ import { subtractMoney } from '@wickermoney/plugin-sdk/money'
 import { Alert, EmptyState, Stat, Surface, Table, type Column } from '@wickermoney/ui-kit'
 import type { CategoryLine, MonthRow, SavedAccount, SinkingFund, SummaryResponse } from '../../shared/index.js'
 import { changeText, signedMoney } from '../helpers/changeText.js'
-import { runwayText } from '../helpers/runwayText.js'
+import { runwayBasis, runwayText } from '../helpers/runwayText.js'
 
 /** Props for {@link SummaryView}. */
 export interface SummaryViewProps {
@@ -40,11 +40,17 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
     { key: 'debt', header: 'Debt payments', numeric: true, render: (m) => formatMoney(m.debtPayments) },
     { key: 'left', header: 'Left over', numeric: true, render: (m) => formatMoney(m.leftOver) },
   ]
+  const biggest = Math.max(1, ...summary.categories.map((c) => Number(c.amount)))
   const categories: Column<CategoryLine>[] = [
     { key: 'name', header: 'Category', render: (c) => c.name },
     { key: 'amount', header: current.period.label, numeric: true, render: (c) => formatMoney(c.amount) },
-    { key: 'prior', header: prior, numeric: true, render: (c) => formatMoney(c.prior) },
-    { key: 'change', header: 'Change', numeric: true, render: (c) => signedMoney(c.change, formatMoney) },
+    {
+      key: 'share', header: 'Share',
+      render: (c) => (
+        <span className="rp-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, (Number(c.amount) / biggest) * 100)}%` }} /></span>
+      ),
+    },
+    { key: 'change', header: `Change from ${prior}`, numeric: true, render: (c) => signedMoney(c.change, formatMoney) },
   ]
   const saved: Column<SavedAccount>[] = [
     { key: 'name', header: 'Account', render: (a) => `${a.name} (${a.role === 'savings' ? 'Savings' : 'Emergency fund'})` },
@@ -68,11 +74,11 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
       <Surface title={`${current.period.label}, ${current.period.days} days`}>
         <p className="rp-muted">{formatDate(current.period.from)} to {formatDate(addDays(current.period.from, current.period.days - 1))}, compared with {prior}.</p>
         <div className="rp-stats">
-          <Figure label="Income" value={formatMoney(current.totals.income)} note={changeText(comparison.income, formatMoney, prior)} />
-          <Figure label="Spending" value={formatMoney(spending)} note={excludeSinking ? 'without what came out of sinking funds' : changeText(comparison.spending, formatMoney, prior)} />
-          <Figure label="Debt payments" value={formatMoney(current.totals.debtPayments)} note={changeText(comparison.debtPayments, formatMoney, prior)} />
-          <Figure label="Left over" value={formatMoney(leftOver)} tone="auto" note={excludeSinking ? 'without sinking-fund spending' : changeText(comparison.leftOver, formatMoney, prior)} />
-          <Figure label="Saved" value={formatMoney(current.saved.net)} tone="auto" note={changeText(comparison.saved, formatMoney, prior)} />
+          <Figure label="Income" value={formatMoney(current.totals.income)} note={changeText(comparison.income, formatMoney)} />
+          <Figure label="Spending" value={formatMoney(spending)} note={excludeSinking ? 'without what came out of sinking funds' : changeText(comparison.spending, formatMoney)} />
+          <Figure label="Debt payments" value={formatMoney(current.totals.debtPayments)} note={changeText(comparison.debtPayments, formatMoney)} />
+          <Figure label="Left over" value={formatMoney(leftOver)} tone="auto" note={excludeSinking ? 'without sinking-fund spending' : changeText(comparison.leftOver, formatMoney)} />
+          <Figure label="Saved" value={formatMoney(current.saved.net)} tone="auto" note={changeText(comparison.saved, formatMoney)} />
         </div>
         {Number(sinking.withdrawals) > 0 ? (
           <label className="rp-check">
@@ -87,12 +93,21 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
             {' '}{formatMoney(shortfall.otherSources)} came from somewhere the ledger does not show, such as cards, cash or income not recorded.
           </Alert>
         ) : null}
-        <p className="rp-note">{runwayText(summary.runway, formatMoney, formatDate)}</p>
+        <p className="rp-note rp-runway">{runwayText(summary.runway, formatMoney)}</p>
+        {runwayBasis(summary.runway, formatDate) !== null ? (
+          <details className="rp-more">
+            <summary>How this is worked out</summary>
+            <p className="rp-note">{runwayBasis(summary.runway, formatDate)}</p>
+          </details>
+        ) : null}
       </Surface>
 
-      <Surface title="By month">
-        <Table caption={`Income, spending and what was left, by month, ${current.period.label}`} columns={months} rows={current.months} rowKey={(m) => m.month} />
-      </Surface>
+      {/* One month is the headline row above; a table of one row says nothing new. */}
+      {current.months.length > 1 ? (
+        <Surface title="By month">
+          <Table caption={`Income, spending and what was left, by month, ${current.period.label}`} columns={months} rows={current.months} rowKey={(m) => m.month} />
+        </Surface>
+      ) : null}
 
       <Surface title="Spending by category">
         <Table

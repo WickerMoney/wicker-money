@@ -1,7 +1,8 @@
 import type { Health } from '../../shared/index.js'
 import { HEALTH_CLASS } from '../helpers/healthClass.js'
 
-const TEXT: Record<Health, string> = {
+/** Plain words for each health state. */
+export const HEALTH_TEXT: Record<Health, string> = {
   over: 'Over',
   'at-risk': 'Ahead of pace',
   ahead: 'Under pace',
@@ -19,7 +20,7 @@ export function HealthDot({ health }: HealthDotProps) {
   return (
     <span className="bud__health">
       <span className={`bud__dot ${HEALTH_CLASS[health]}`} aria-hidden="true" />
-      {TEXT[health]}
+      {HEALTH_TEXT[health]}
     </span>
   )
 }

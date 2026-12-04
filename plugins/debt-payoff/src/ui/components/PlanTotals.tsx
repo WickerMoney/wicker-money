@@ -10,8 +10,8 @@ export interface PlanTotalsProps {
 }
 
 /**
- * The headline numbers: when the last debt is paid, what it costs, and what the
- * plan saves against paying only the minimums.
+ * The supporting numbers under the headline: what the plan costs and what it saves against paying only the
+ * minimums. The debt-free date itself is the headline above, so it is not repeated here.
  *
  * "Saved" figures are the API's own comparison. When either scenario never
  * pays off within the limit there is nothing honest to subtract, so the tile
@@ -27,8 +27,6 @@ export function PlanTotals({ plan, formatMoney, formatDate }: PlanTotalsProps) {
   return (
     <div className="dp-totals-block">
       <div className="dp-totals">
-        <div><Stat label="Debt-free date" value={plan.debtFreeDate === null ? `Not within ${limit}` : formatDate(plan.debtFreeDate)} /></div>
-        <div><Stat label="Time to go" value={plan.capped ? `More than ${limit}` : durationText(plan.months)} /></div>
         <div><Stat label="Interest you pay" value={formatMoney(plan.totalInterest)} /></div>
         <div>
           <Stat

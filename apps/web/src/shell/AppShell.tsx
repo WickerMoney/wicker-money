@@ -157,7 +157,7 @@ export function AppShell({ plugins }: AppShellProps) {
             </NavLink>
           ))}
 
-          {mainNav.length > 0 ? <div className="shell__nav-divider" /> : null}
+          {mainNav.length > 0 ? <div className="shell__nav-label" aria-hidden="true">Plan</div> : null}
           <NavLinks items={mainNav} />
 
           {reportsNav.length > 0 ? (

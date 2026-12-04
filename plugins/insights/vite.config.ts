@@ -20,6 +20,7 @@ export default defineConfig({
       name: 'wickermoney_insights',
       filename: 'remoteEntry.js',
       exposes: {
+        './HeadlineWidget': './src/HeadlineWidget.tsx',
         './TrendWidget': './src/TrendWidget.tsx',
         './DonutWidget': './src/DonutWidget.tsx',
       },

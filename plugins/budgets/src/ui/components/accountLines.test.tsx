@@ -50,16 +50,19 @@ describe('AccountLinesTable', () => {
 
   it('edits and removes a saved allowance', () => {
     const { onEdit, onRemove } = renderTable([allowance])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
     expect(onEdit).toHaveBeenCalledWith(allowance)
     expect(onRemove).toHaveBeenCalledWith(allowance)
   })
 
   it('offers no Remove for a draft, which has nothing stored', () => {
     renderTable([{ ...allowance, id: null, draft: true }])
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Remove' })).toBeNull()
   })
 })
 

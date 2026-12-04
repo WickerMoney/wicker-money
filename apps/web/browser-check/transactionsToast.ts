@@ -178,7 +178,8 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         // 2. Saving the edit dialog: the toast is delivered after the dialog has closed.
         const editLong = async (n: number): Promise<void> => {
-          await rows().nth(n).getByRole('button', { name: 'Edit', exact: true }).click()
+          await rows().nth(n).getByRole('button', { name: /^Actions for / }).click()
+          await page.getByRole('menuitem', { name: 'Edit' }).click()
           const dialog = page.getByRole('dialog')
           await dialog.getByLabel('Merchant').fill(LONG_MERCHANT)
           await dialog.getByRole('button', { name: 'Save' }).click()
@@ -217,8 +218,10 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
           // `unroute` below can tear this route down while the released request is still being continued.
           await route.continue().catch(() => undefined)
         })
-        const deleteButton = third.getByRole('button', { name: 'Delete' })
+        // Delete lives in the row's ⋯ menu; while the request runs, the ⋯ button is the busy control.
+        const deleteButton = third.getByRole('button', { name: /^Actions for / })
         await deleteButton.click()
+        await page.getByRole('menuitem', { name: 'Delete' }).click()
         for (let i = 0; i < 40 && lastConfirm === ''; i++) await sleep(50) // the dialog event arrives separately from the click
         for (let i = 0; i < 40 && deleteRequests === 0; i++) await sleep(50)
         const during = await deleteButton.evaluate((el) => {
@@ -286,7 +289,8 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
         await page.route('**/api/v1/transaction-undos/*/restore', (route) => route.fulfill({
           status: 410, contentType: 'application/json', body: JSON.stringify({ code: 'undo_expired', message: 'It is too late to undo that.' }),
         }))
-        await rows().nth(2).getByRole('button', { name: 'Delete' }).click()
+        await rows().nth(2).getByRole('button', { name: /^Actions for / }).click()
+        await page.getByRole('menuitem', { name: 'Delete' }).click()
         check(`${tag}: a second delete offers Undo again`, await waitToast(page, /^Deleted /), await toastTexts(page))
         await page.getByRole('button', { name: 'Undo' }).click()
         check(`${tag}: a late Undo says so`, await waitToast(page, /It is too late to undo that\./), await toastTexts(page))
@@ -298,7 +302,8 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
         // the top, and Shift+Tab up the list must not leave the focused control behind it.
         await select.selectOption(options.find((o) => o.value !== '' && o.value !== next.value)!.value)
         await editLong(3)
-        await rows().nth(4).getByRole('button', { name: 'Delete' }).click()
+        await rows().nth(4).getByRole('button', { name: /^Actions for / }).click()
+        await page.getByRole('menuitem', { name: 'Delete' }).click()
         await sleep(500)
         const stack = await bannerHeights(page)
         measure(`${tag}: full stack (${vp.limit} show)`, { ...stack, texts: await toastTexts(page) })
@@ -317,7 +322,7 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
           Math.abs(margin.margin - margin.expected) <= 1 && margin.published === `${margin.banner}px`, margin)
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         await sleep(200)
-        await rows().last().getByRole('button', { name: 'Edit', exact: true }).focus()
+        await rows().last().getByRole('button', { name: /^Actions for / }).focus()
         let hidden: unknown = null
         let steps = 0
         const covered = (): Promise<{ id: string; top: number; bannerBottom: number; margin: string; clear: string } | null> => page.evaluate(() => {

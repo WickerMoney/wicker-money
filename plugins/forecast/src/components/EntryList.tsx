@@ -36,7 +36,7 @@ export function EntryList({ accountId, entries, days, accountName, formatMoney, 
       </thead>
       <tbody>
         {entries.map((e, i) => {
-          const tone = e.kind === 'transfer' ? '' : e.amount.startsWith('-') ? 'fc-neg' : 'fc-pos'
+          const tone = e.kind === 'transfer' || e.amount.startsWith('-') ? '' : 'fc-pos'
           const lastOfDay = entries[i + 1]?.date !== e.date
           const other = counterpart(e, accountId, accountName)
           return (

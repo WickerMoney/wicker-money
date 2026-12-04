@@ -394,7 +394,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     // 20 clicks, 30 ms apart.
     const t0 = Date.now()
     await frame.evaluate(async () => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.includes('Previous'))!
+      const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Previous month')!
       for (let i = 0; i < 20; i++) { b.click(); await new Promise((r) => setTimeout(r, 30)) }
     })
     const target = shiftMonthKey(now, -20)
@@ -430,7 +430,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     check(`nav: a held Enter on Previous (45 repeats) ends on ${labelOf(target2)}`, (await label(frame)) === labelOf(target2), await label(frame))
     check('nav: a held Enter draws no "sending requests too fast"', alerts2.length === 0, alerts2)
     check('nav: a held Enter asks for the month it stops on, and the broker refuses nothing', monthReads(held).length <= 2 && held.every((c) => c.status === 200), held.map((c) => `${c.path} ${c.status}`))
-    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.textContent ?? '')).includes('Previous'))
+    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).includes('Previous'))
 
     // One click is one load, after the pause.
     await frame.getByRole('button', { name: 'This month' }).click()
@@ -530,6 +530,8 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('forms: Enter in the plan field saves it once (PUT /line with the new plan)', writes(calls).length === nPut + 1 && lastWrite(calls)?.path === '/line' && (lastWrite(calls)?.body as Record<string, unknown>)['planned'] === '12.50' && lastWrite(calls)?.status === 200, writes(calls).slice(nPut))
 
     // 3. A window: dates are native date inputs.
+    // Windows and allowances start collapsed; open them so the forms can be filled.
+    await frame.locator('details.wm-disclosure').evaluateAll((els) => { for (const d of els) (d as HTMLDetailsElement).open = true })
     const winForm = frame.locator('.bud__window-form').first()
     const winCat = winForm.getByLabel('Category')
     // A category with no line this month (a window overlapping a line is refused), other than the one just added.
@@ -545,7 +547,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     const wput = lastWrite(calls)
     check('forms: add window is PUT /window with its dates and amount, answered 200 (or the server\'s refusal of an overlap, shown on the form)', wput?.path === '/window' && (wput.status === 200 || wput.status === 409), wput)
     if (wput?.status === 200) {
-      check('forms: the window is in the table with its Remove window button', (await eventually(async () => frame.getByRole('button', { name: 'Remove window' }).count(), (n) => n > 0)) > 0)
+      check('forms: the window is in the table with its actions menu', (await eventually(async () => frame.getByRole('button', { name: /^Actions for / }).count(), (n) => n > 0)) > 0)
       const month = await readMonth(base, session, now)
       windowId = month.lines.find((l) => l.window != null && l.note === MARK)?.id ?? null
     } else note('window refused by the server', await frame.locator('.wm-form-error').allInnerTexts())
@@ -784,9 +786,11 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o.page.evaluate(() => window.scrollY)
     const sectionTop = await rectIn(f2.locator('section').filter({ has: f2.getByRole('heading', { name: 'Lines', exact: true }) }).first())
-    const removeBtn = row.getByRole('button', { name: 'Remove', exact: true })
+    // Remove lives in the row's ⋯ menu.
+    const removeBtn = row.getByRole('button', { name: /^Actions for / })
     const btnRect = await rectIn(removeBtn)
     await removeBtn.click()
+    await f2.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f2.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)
@@ -803,7 +807,7 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
 
     // 2. "Start this month": next month is a draft of this one.
     const f3 = pageFrame(o.page)!
-    await f3.getByRole('button', { name: 'Next →' }).click()
+    await f3.getByRole('button', { name: 'Next month' }).click()
     await eventually(() => label(f3), (t) => t === labelOf(next))
     const start = f3.getByRole('button', { name: new RegExp(`Start ${labelOf(next)} from these`) })
     await start.waitFor({ timeout: 8000 })
@@ -847,7 +851,9 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o2.page.evaluate(() => window.scrollY)
     const sectionTop = await rect(f.locator('section').filter({ has: f.getByRole('heading', { name: 'Account allowances' }) }).first())
-    await row.getByRole('button', { name: 'Remove', exact: true }).click()
+    // Remove lives in the allowance row's ⋯ menu.
+    await row.getByRole('button', { name: /^Actions for / }).click()
+    await f.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)
@@ -911,7 +917,7 @@ async function sizeChecks(pw: typeof Playwright, base: string): Promise<void> {
     for (const step of ['Previous', 'Next', 'Next']) {
       const before = await hostHeight()
       const t0 = Date.now()
-      await frame.getByRole('button', { name: new RegExp(step) }).click()
+      await frame.getByRole('button', { name: new RegExp(step === 'Previous' ? 'Previous month' : 'Next month') }).click()
       let settled = -1
       let lastChange = t0
       let last = before
@@ -1095,7 +1101,7 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
     const o = await open(pw, base, { width: 1280, height: 900 })
     try {
       const frame = await gotoPage(o, base, 'isolated')
-      await frame.getByRole('button', { name: 'Next →' }).click()
+      await frame.getByRole('button', { name: 'Next month' }).click()
       await eventually(() => label(frame), (t) => t.length > 0)
       const cdp = await o.ctx.newCDPSession(frame).catch(() => null)
       note('accessibility tree of the page frame', cdp === null ? 'the frame has no CDP target of its own' : 'checked below')

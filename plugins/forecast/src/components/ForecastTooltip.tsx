@@ -34,7 +34,7 @@ export function ForecastTooltip({
       ) : null}
       {entries.map((e) => (
         <span key={`${e.itemId}:${e.nominalDate ?? e.date}`} className="fc-tip__row fc-tip__entry">
-          {e.name} <span className={e.kind === 'transfer' ? '' : e.amount.startsWith('-') ? 'fc-neg' : 'fc-pos'}>{formatMoney(e.amount)}</span>
+          {e.name} <span className={e.kind === 'transfer' || e.amount.startsWith('-') ? '' : 'fc-pos'}>{formatMoney(e.amount)}</span>
         </span>
       ))}
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, CategoryOptions, Field, SelectField } from '@wickermoney/ui-kit'
+import { Button, CategoryOptions, Disclosure, Field, SelectField } from '@wickermoney/ui-kit'
 import type { AccountOption, Category } from '../../../models/index.js'
 import type { SortDirection } from '../state/SortDirection.js'
 import type { SortField } from '../state/SortField.js'
@@ -42,6 +42,10 @@ export function TransactionFiltersForm({
     ? 'Must be on or after From.'
     : undefined
 
+  // Anything besides the search text and the default order is a filter in use.
+  const narrowed = filters.from !== '' || filters.to !== '' || filters.accountId !== '' || filters.categoryId !== ''
+    || filters.sort !== 'date' || filters.direction !== 'desc'
+
   return (
     <form
       className="txn__filters"
@@ -54,6 +58,7 @@ export function TransactionFiltersForm({
         onChange({ search })
       }}
     >
+      <div className="txn__search-row">
       <Field
         label="Search merchant"
         value={search}
@@ -61,6 +66,25 @@ export function TransactionFiltersForm({
         error={searchError}
         onChange={(e) => { setSearch(e.target.value); setSearchError(undefined) }}
       />
+      <div className="txn__filter-actions">
+        <Button type="submit" busy={busy}>Search</Button>
+        <Button
+          type="button"
+          busy={busy}
+          onClick={() => { setSearch(''); setSearchError(undefined); onClear() }}
+        >
+          Clear
+        </Button>
+      </div>
+      </div>
+      {/* Search is always there; the rest waits behind "Filters" until it is in use. */}
+      <Disclosure
+        key={String(narrowed)}
+        title="Filters"
+        description={narrowed ? 'Narrowed' : 'Dates, account, category, sort'}
+        defaultOpen={narrowed}
+      >
+        <div className="txn__filter-grid">
       <Field label="From" type="date" value={filters.from}
              onChange={(e) => onChange({ from: e.target.value })} />
       <Field label="To" type="date" value={filters.to} error={rangeError}
@@ -89,16 +113,8 @@ export function TransactionFiltersForm({
         <option value="amount:desc">Largest income</option>
         <option value="merchant:asc">Merchant A–Z</option>
       </SelectField>
-      <div className="txn__filter-actions">
-        <Button type="submit" busy={busy}>Search</Button>
-        <Button
-          type="button"
-          busy={busy}
-          onClick={() => { setSearch(''); setSearchError(undefined); onClear() }}
-        >
-          Clear
-        </Button>
-      </div>
+        </div>
+      </Disclosure>
     </form>
   )
 }

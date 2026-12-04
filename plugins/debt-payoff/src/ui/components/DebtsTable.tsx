@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
-import { IconButton, Table, type Column } from '@wickermoney/ui-kit'
+import { IconButton, Switch, Table, type Column } from '@wickermoney/ui-kit'
 import { shownBalance } from '../helpers/shownBalance.js'
 import { EstimatedChip } from './EstimatedChip.js'
 import { rateText } from '../helpers/rateText.js'
@@ -37,6 +37,7 @@ export interface DebtsTableProps {
 export const DebtsTable = memo(function DebtsTable({
   debts, colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded,
 }: DebtsTableProps) {
+  const showExtra = debts.some((d) => !isZeroMoney(d.extraPayment))
   const columns = useMemo<readonly Column<Debt>[]>(() => [
     {
       key: 'name',
@@ -84,6 +85,8 @@ export const DebtsTable = memo(function DebtsTable({
     },
     { key: 'apr', header: 'Rate', numeric: true, render: (d) => rateText(d.apr) },
     { key: 'minimum', header: 'Minimum', numeric: true, render: (d) => formatMoney(d.minimumPayment) },
+    // The column is left out while no debt has one: a column of dashes is noise.
+    ...(showExtra ? ([
     {
       key: 'extra',
       header: 'Extra a month',
@@ -97,7 +100,8 @@ export const DebtsTable = memo(function DebtsTable({
           </>
         )
       },
-    },
+    }
+    ] satisfies Column<Debt>[]) : []),
     {
       key: 'payoff',
       header: 'Paid off',
@@ -113,12 +117,12 @@ export const DebtsTable = memo(function DebtsTable({
       key: 'included',
       header: 'In plan',
       render: (d) => (
-        <input
-          type="checkbox"
+        <Switch
           aria-label={`Include ${d.name} in the payoff plan`}
           checked={d.included && !d.archived}
           disabled={d.archived}
-          onChange={(e) => { if (!busy) onToggleIncluded(d, e.target.checked) }}
+          busy={busy}
+          onChange={(next) => { onToggleIncluded(d, next) }}
         />
       ),
     },
@@ -127,7 +131,7 @@ export const DebtsTable = memo(function DebtsTable({
       header: '',
       render: (d) => <IconButton icon="edit" label={`Edit ${d.name}`} onClick={() => onEdit(d)} />,
     },
-  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded])
+  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded, showExtra])
 
   return <Table columns={columns} rows={debts} rowKey={(d) => d.id} className="dp-debts" caption="Your debts" />
 })

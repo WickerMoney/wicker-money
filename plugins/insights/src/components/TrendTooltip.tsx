@@ -47,7 +47,7 @@ export function TrendTooltip({ month, leftPercent, formatMoney }: TrendTooltipPr
         <span className="viz__swatch" style={{ background: 'var(--viz-2)' }} />
         <strong>{formatMoney(month.expense)}</strong> out
       </span>
-      <span className={`viz__tip-net${down ? ' is-neg' : ''}`}>
+      <span className="viz__tip-net">
         {down ? 'Down ' : 'Up '}
         <strong>{formatMoney(absMoney(month.net))}</strong>
       </span>

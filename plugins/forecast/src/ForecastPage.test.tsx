@@ -80,13 +80,15 @@ describe('ForecastPage', () => {
     expect(await screen.findByText('Monthly Expenses stays above its $200.0000 buffer through 2026-10-06.')).toBeTruthy()
   })
 
-  it('lists what moves the line, with transfers in a neutral colour and their direction', async () => {
+  it('lists what moves the line, with only income coloured and transfers neutral', async () => {
     render(<ForecastPage ctx={ctxWith(() => base)} />)
     const transfer = (await screen.findByText('Vacation fund')).closest('tr')!
     expect(transfer.textContent).toContain('to Sinking Funds')
     expect(transfer.querySelector('.fc-neg, .fc-pos')).toBeNull()
     const rent = screen.getByText('Rent').closest('tr')!
-    expect(rent.querySelector('.fc-neg')?.textContent).toBe('$-500.0000')
+    // Spending is plain ink with its sign; only money coming in is coloured.
+    expect(rent.textContent).toContain('$-500.0000')
+    expect(rent.querySelector('.fc-neg')).toBeNull()
     // End-of-day balance only on the last entry of a day.
     expect(screen.getByText('Paycheck').closest('tr')!.lastElementChild?.textContent).toBe('')
     expect(rent.lastElementChild?.textContent).toBe('$900.0000')

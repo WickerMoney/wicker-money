@@ -1,4 +1,5 @@
 import type { MonthLine } from '../models/index.js'
+import { HEALTH_TEXT } from './HealthDot.js'
 import { LineBar } from './LineBar.js'
 
 /** Props for {@link PaceCell}. */
@@ -16,8 +17,8 @@ export interface PaceCellProps {
 export function PaceCell({ line, monthKey, today, formatMoney }: PaceCellProps) {
   // A window's bar is the whole pot, with the mark at how far through the window today is.
   const label = line.window != null
-    ? `${line.categoryName}: ${formatMoney(line.window.spentToDate)} of ${formatMoney(line.window.funded)} spent so far`
-    : `${line.categoryName}: ${formatMoney(line.spent)} of ${formatMoney(line.available)}`
+    ? `${line.categoryName}: ${formatMoney(line.window.spentToDate)} of ${formatMoney(line.window.funded)} spent so far, ${HEALTH_TEXT[line.health].toLowerCase()}`
+    : `${line.categoryName}: ${formatMoney(line.spent)} of ${formatMoney(line.available)}, ${HEALTH_TEXT[line.health].toLowerCase()}`
   return (
     <LineBar
       used={line.used}

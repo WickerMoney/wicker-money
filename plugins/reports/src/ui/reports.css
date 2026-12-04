@@ -37,6 +37,9 @@
 .rp-stat__change { display: block; font-size: 12px; color: var(--wm-text-muted); margin-top: 2px; }
 
 .rp-note { margin: 12px 0 0; font-size: 13px; max-width: 70ch; }
+.rp-runway { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--wm-border); }
+.rp-more > summary { cursor: pointer; font-size: 12px; color: var(--wm-text-muted); width: fit-content; margin-top: 4px; }
+.rp-more .rp-note { margin-top: 4px; }
 .rp-note strong { font-weight: 650; }
 .rp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 8px; }
 .rp-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; margin-bottom: 12px; }
@@ -78,3 +81,7 @@
   .rp-seg { display: flex; }
   .rp-seg__btn { flex: 1 1 auto; }
 }
+
+/* A category's share of the biggest line: shape only, the amount is beside it. */
+.rp-bar { display: block; width: 100%; min-width: 80px; max-width: 220px; height: 6px; border-radius: 3px; background: var(--wm-surface-alt); }
+.rp-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--wm-text-muted); opacity: .55; }

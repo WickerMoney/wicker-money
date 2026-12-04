@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, EmptyState, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, PageHeader, Spinner, Surface } from '@wickermoney/ui-kit'
 import { useActionStatus, type ActionStatus } from '../../hooks/useActionStatus.js'
 import type { Account, Category, RecurringItem, RecurringItemList } from '../../models/index.js'
 import { OccurrencesPanel } from './components/OccurrencesPanel.js'
@@ -32,14 +32,16 @@ export function RecurringPage() {
 
   return (
     <div className="page">
-      <div className="page__head">
-        <h1 className="page__title">Recurring</h1>
-        <label className="check">
-          <input type="checkbox" checked={data.includeEnded}
-                 onChange={(e) => data.setIncludeEnded(e.target.checked)} />
-          <span>Show ended</span>
-        </label>
-      </div>
+      <PageHeader
+        title="Recurring"
+        actions={(
+          <label className="check">
+            <input type="checkbox" checked={data.includeEnded}
+                   onChange={(e) => data.setIncludeEnded(e.target.checked)} />
+            <span>Show ended</span>
+          </label>
+        )}
+      />
       {status.message !== null ? <Alert>{status.message}</Alert> : null}
 
       {data.list === null ? <Spinner /> : (

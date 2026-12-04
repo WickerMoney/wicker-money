@@ -56,7 +56,8 @@ describe('TransactionTable row rendering', () => {
   it('does not re-render the rows while typing in the edit dialog', async () => {
     const optionsFor = vi.fn((): readonly Category[] => [])
     renderWithToasts(<Harness optionsFor={optionsFor} />)
-    await userEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!)
+    await userEvent.click(screen.getAllByRole('button', { name: /^Actions for / })[0]!)
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
     const afterOpen = optionsFor.mock.calls.length
 
     await userEvent.type(screen.getByRole('textbox', { name: /merchant/i }), 'abc')

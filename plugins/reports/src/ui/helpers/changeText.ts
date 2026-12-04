@@ -1,20 +1,20 @@
 import type { Change } from '../../shared/index.js'
 
 /**
- * Says how a figure moved against the period before it, in words and a sign so colour is never the only cue.
+ * Says how a figure moved against the period before it: an arrow, the size and the percentage.
+ * The period compared against is named once above the figures, not under each of them. An arrow
+ * and a sign are used so colour is never the only cue.
  *
  * @param change - The comparison.
  * @param formatMoney - The host's money formatter.
- * @param priorLabel - The name of the period compared against.
- * @returns For example `up $50.00 (+5.0%) from March 2026`, or `no change from March 2026`.
+ * @returns For example `↑ $50.00 (5.0%)`, or `no change`.
  */
-export function changeText(change: Change, formatMoney: (value: string) => string, priorLabel: string): string {
+export function changeText(change: Change, formatMoney: (value: string) => string): string {
   const negative = change.change.startsWith('-')
-  const zero = Number(change.change) === 0
-  if (zero) return `no change from ${priorLabel}`
+  if (Number(change.change) === 0) return 'no change'
   const size = formatMoney(negative ? change.change.slice(1) : change.change)
-  const pct = change.percent === null ? '' : ` (${negative ? '' : '+'}${change.percent}%)`
-  return `${negative ? 'down' : 'up'} ${size}${pct} from ${priorLabel}`
+  const pct = change.percent === null ? '' : ` (${change.percent.replace('-', '')}%)`
+  return `${negative ? '↓' : '↑'} ${size}${pct}`
 }
 
 /** A signed amount for a table cell: `+$5.00` or `-$5.00`; zero has no sign. */

@@ -34,7 +34,8 @@ describe('the Accounts page', () => {
     const user = userEvent.setup()
     renderWithToasts(<AccountsPage />)
     const row = (await screen.findByText('Checking')).closest('tr, li, [role="row"], .tbl-card') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Archive' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Archive' }))
 
     expect(await findToast("Archived 'Checking'.")).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -47,7 +48,8 @@ describe('the Accounts page', () => {
     const user = userEvent.setup()
     renderWithToasts(<AccountsPage />)
     const row = (await screen.findByText('Savings')).closest('tr, li, [role="row"], .tbl-card') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     expect(await findToast()).toEqual(["Deleted account 'Savings'."])
   })

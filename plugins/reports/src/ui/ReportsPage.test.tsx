@@ -32,12 +32,12 @@ async function open(api = backend()) {
 const lastGet = (api: MockApi) => String(api.get.mock.calls.at(-1)![0])
 
 describe('the summary', () => {
-  it('has one h1, shows the figures with their change in words, and announces the result', async () => {
+  it('has one h1, shows the figures with their change as an arrow and a size, and announces the result', async () => {
     await open()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getAllByText('$10005.0000').length).toBeGreaterThan(0)
-    expect(screen.getByText('up $6005.0000 (+150.1%) from Q2 2026')).not.toBeNull()
-    expect(screen.getAllByText('no change from Q2 2026')).toHaveLength(2)
+    expect(screen.getByText('↑ $6005.0000 (150.1%)')).not.toBeNull()
+    expect(screen.getAllByText('no change')).toHaveLength(2)
     expect(screen.getByText(/covers about 3.4 months/)).not.toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Q3 2026: 10005.0000 income')
   })
