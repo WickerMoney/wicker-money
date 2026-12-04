@@ -68,17 +68,16 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
 
     return (
       <>
-        {messages.length > 0 ? (
-          <div className="fc-alert" role="status">
-            {messages.map((m) => <p key={m}>{m}</p>)}
-          </div>
-        ) : account.cash ? (
-          <p className="fc-ok" role="status">
-            {account.name} stays above {line} through {date(data.window.through)}.
-          </p>
-        ) : null}
-
         <Surface title={`${account.name}, next ${horizonLabel}`}>
+          {messages.length > 0 ? (
+            <div className="fc-alert" role="status">
+              {messages.map((m) => <p key={m}>{m}</p>)}
+            </div>
+          ) : account.cash ? (
+            <p className="fc-ok" role="status">
+              {account.name} stays above {line} through {date(data.window.through)}.
+            </p>
+          ) : null}
           <ForecastChart
             today={data.today}
             start={account.balance}
