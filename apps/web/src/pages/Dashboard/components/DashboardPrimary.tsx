@@ -22,7 +22,7 @@ interface Entry { readonly manifest: PluginManifest; readonly contribution: Widg
  * The main area of the dashboard, laid out by what a widget says its size is.
  *
  * - `full` widgets are headline figures: drawn bare, on the page, first.
- * - `sm` and `md` widgets are cards in a two-column grid.
+ * - `md` widgets are cards two columns wide; `sm` widgets are one column, the second and later stacked in one column.
  * - `lg` widgets are the charts. Two big charts stacked is a long scroll, so they share one card and the
  *   person picks the view with tabs. Only the chosen one is mounted, so an unseen chart costs nothing.
  *
@@ -39,7 +39,11 @@ export function DashboardPrimary({ plugins, contextFor, range }: DashboardPrimar
     .sort((a, b) => a.contribution.order - b.contribution.order)
 
   const headlines = entries.filter((e) => e.contribution.defaultSize === 'full')
-  const cards = entries.filter((e) => e.contribution.defaultSize === 'sm' || e.contribution.defaultSize === 'md')
+  const wide = entries.filter((e) => e.contribution.defaultSize === 'md')
+  const narrow = entries.filter((e) => e.contribution.defaultSize === 'sm')
+  // The first narrow card is a column of its own; the rest share the next column, stacked, so a short card
+  // and another fit in the height of one tall neighbour. The row is as tall as its tallest column.
+  const [firstNarrow, ...stacked] = narrow
   const charts = entries.filter((e) => e.contribution.defaultSize === 'lg')
 
   const key = (e: Entry): string => `${e.manifest.id}:${e.contribution.id}`
@@ -54,9 +58,21 @@ export function DashboardPrimary({ plugins, contextFor, range }: DashboardPrimar
         </div>
       ))}
 
-      {cards.map((e) => (
+      {wide.map((e) => (
         <MountedWidget key={key(e)} manifest={e.manifest} contribution={e.contribution} ctx={contextOf(e.manifest)} range={range} />
       ))}
+
+      {firstNarrow !== undefined ? (
+        <MountedWidget manifest={firstNarrow.manifest} contribution={firstNarrow.contribution} ctx={contextOf(firstNarrow.manifest)} range={range} />
+      ) : null}
+
+      {stacked.length > 0 ? (
+        <div className="slot-stack">
+          {stacked.map((e) => (
+            <MountedWidget key={key(e)} manifest={e.manifest} contribution={e.contribution} ctx={contextOf(e.manifest)} range={range} />
+          ))}
+        </div>
+      ) : null}
 
       {charts.length === 1 && active !== undefined ? (
         <MountedWidget manifest={active.manifest} contribution={active.contribution} ctx={contextOf(active.manifest)} range={range} />

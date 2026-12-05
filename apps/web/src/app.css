@@ -132,6 +132,10 @@
 .slot--primary > .slot-item--full { grid-column: 1 / -1; }
 .slot--primary > .slot-item--md { grid-column: span 2; }
 .slot--primary > .slot-item--sm { grid-column: span 1; }
+.slot-stack { display: flex; flex-direction: column; gap: var(--wm-gap); min-width: 0; grid-column: span 1; }
+/* The stacked cards share the column's height, so it is no taller than its neighbours unless it has to be. */
+.slot-stack > .slot-item { flex: 1 1 auto; }
+.slot-stack > .slot-item > .wm-surface { height: 100%; }
 /* Narrower: two columns, so a wide card is a row and two small ones share one. */
 @media (max-width: 1100px) {
   .slot--primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -225,7 +229,7 @@
   .shell__failures { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: none; }
   .page__split { grid-template-columns: minmax(0, 1fr); }
   .slot--primary { grid-template-columns: minmax(0, 1fr); }
-  .slot--primary > .slot-item--md, .slot--primary > .slot-item--sm { grid-column: auto; }
+  .slot--primary > .slot-item--md, .slot--primary > .slot-item--sm, .slot-stack { grid-column: auto; }
 
   /* A wide table inside a card scrolls inside the card. Without this a table a
      plugin did not wrap (the dashboard's account table) pushes the whole page

@@ -78,10 +78,11 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
         },
         {
           id: 'category-breakdown',
-          slot: 'dashboard.secondary',
+          // One column, under "Debt-free date": narrow cards after the first share a column.
+          slot: 'dashboard.primary',
           title: 'Where it went',
-          defaultSize: 'md',
-          order: 20,
+          defaultSize: 'sm',
+          order: 8,
           module: './DonutWidget',
         },
       ],
