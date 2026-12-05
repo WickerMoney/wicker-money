@@ -358,7 +358,8 @@ describe('adding and editing a debt', () => {
     for (const label of ['Name', 'Balance', 'Interest rate (% a year)', 'Minimum payment (a month)']) {
       expect(within(dialog).getByLabelText(label).getAttribute('aria-invalid')).toBe('true')
     }
-    expect(document.activeElement).toBe(within(dialog).getByLabelText('Name'))
+    // Focus moves in an effect after the errors render, so wait for it rather than assume it has run.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Name')))
     expect(backend.api.post).not.toHaveBeenCalled()
 
     // Fixing a field clears its message.
@@ -727,8 +728,11 @@ describe('Custom order', () => {
     await user.keyboard('{Enter}')
     expect((await screen.findByRole('alert')).textContent).toContain('Send every debt that is not archived.')
     expect(names()).toEqual(['Visa', 'Car loan', 'Store card'])
-    expect(document.activeElement).toBe(up)
-    expect(up.getAttribute('aria-disabled')).toBeNull()
+    // The alert can show before the request settles and the control is released: wait for that.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(up)
+      expect(up.getAttribute('aria-disabled')).toBeNull()
+    })
   })
 
   it('sends only the debts that are not archived, and keeps archived ones out of the list', async () => {

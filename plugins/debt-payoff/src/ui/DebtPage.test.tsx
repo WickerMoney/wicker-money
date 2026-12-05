@@ -202,7 +202,7 @@ describe('put money here', () => {
     await user.type(form().getByLabelText('Extra each month'), '1,5')
     await user.click(form().getByRole('button', { name: 'Show what it changes' }))
     expect(form().getByLabelText('Extra each month').getAttribute('aria-invalid')).toBe('true')
-    expect(document.activeElement).toBe(form().getByLabelText('Extra each month'))
+    await waitFor(() => expect(document.activeElement).toBe(form().getByLabelText('Extra each month')))
     expect(posts()).toBe(0)
     await user.clear(form().getByLabelText('Extra each month'))
     await user.type(form().getByLabelText('Extra each month'), '0')
