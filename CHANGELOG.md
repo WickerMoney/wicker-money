@@ -42,6 +42,8 @@ curated, human-readable version.
   `Oct 22` are US English too.
 - Seed: the hero persona's Everyday Checking allowance leaves out fixed bills, so it no
   longer starts the month with a large negative balance carried in.
+- Dashboard: the main area is four columns (two on narrower windows, one on a phone). "Until payday" is two
+  wide; "Budget breakdown" and "Debt-free date" are one each, side by side.
 - Settings: About and Config are under a "Details" disclosure. A plugin row is a
   name, one line and a switch; version, "bundled" and what it adds are under Details.
 - Transactions: each day is a heading row above its transactions instead of a

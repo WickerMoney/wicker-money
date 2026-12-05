@@ -230,10 +230,10 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
         {
           id: 'budget-at-risk',
           // Beside "Until payday" at the top: what is safe to spend next to
-          // which budgets need attention. `md` is half of the primary slot.
+          // which budgets need attention. `sm` is one column of the primary slot's four.
           slot: 'dashboard.primary',
           title: 'Budget breakdown',
-          defaultSize: 'md',
+          defaultSize: 'sm',
           order: 6,
           module: './AtRiskWidget',
         },
@@ -372,11 +372,11 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
       widgets: [
         {
           id: 'debt-free',
-          slot: 'dashboard.secondary',
+          // Small: a date and the next debt in line. One column, beside the budgets.
+          slot: 'dashboard.primary',
           title: 'Debt-free date',
-          // Small: a date and the next debt in line. It is also laid out for md.
           defaultSize: 'sm',
-          order: 30,
+          order: 7,
           module: './DebtFreeWidget',
         },
       ],
