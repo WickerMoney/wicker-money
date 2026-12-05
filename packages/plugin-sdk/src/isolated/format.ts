@@ -46,15 +46,16 @@ export function formatMoneyIn(locale: string | undefined, value: string, currenc
 }
 
 /**
- * Formats a date in `locale`. A calendar date (`YYYY-MM-DD`) is shown as that
- * day whatever the time zone, exactly as the host's `ctx.formatDate` does.
+ * Formats a date as `MM-DD-YYYY`, exactly as the host's `ctx.formatDate` does (the app shows dates in US order,
+ * zero padded). A calendar date (`YYYY-MM-DD`) is shown as that day whatever the time zone.
  *
- * @param locale - A BCP 47 tag, or `undefined` for the runtime's default.
+ * @param _locale - Kept so callers need not change; the app's date format does not follow the locale.
  * @param value - `YYYY-MM-DD`, or any string `Date` accepts.
- * @returns The locale's short date.
+ * @returns e.g. `10-01-2026`.
  */
-export function formatDateIn(locale: string | undefined, value: string): string {
+export function formatDateIn(_locale: string | undefined, value: string): string {
   const match = CALENDAR_DATE.exec(value)
-  if (match === null) return new Date(value).toLocaleDateString(locale)
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString(locale)
+  const d = match === null ? new Date(value) : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  const part = (n: number) => String(n).padStart(2, '0')
+  return `${part(d.getMonth() + 1)}-${part(d.getDate())}-${d.getFullYear()}`
 }

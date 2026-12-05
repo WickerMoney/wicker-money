@@ -37,6 +37,11 @@ curated, human-readable version.
 - Reports: changes read as an arrow, size and percentage, categories show a
   share bar, and "By month" appears only for more than one month. On a debt's
   page, Reconcile and the payment-source picker sit behind one disclosure.
+- Dates show as `MM-DD-YYYY` in US English whatever the browser's language (plugin-sdk
+  `formatDateIn` follows; its `locale` argument is now ignored). Short forms such as
+  `Oct 22` are US English too.
+- Seed: the hero persona's Everyday Checking allowance leaves out fixed bills, so it no
+  longer starts the month with a large negative balance carried in.
 - Settings: About and Config are under a "Details" disclosure. A plugin row is a
   name, one line and a switch; version, "bundled" and what it adds are under Details.
 - Transactions: each day is a heading row above its transactions instead of a

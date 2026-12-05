@@ -183,7 +183,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       const r = await linkedRowOf('Oakwood Rent')
       const date = recurCell(r).querySelector('.recur2__date') as HTMLElement
-      expect(date.textContent).toBe('Occurrence date: 10/1/2026')
+      expect(date.textContent).toBe('Occurrence date: 10-01-2026')
       expect(date.querySelector('.wm-visually-hidden')?.textContent).toBe('Occurrence date: ')
       // The date follows the pill in the same line.
       const line = recurCell(r).querySelector('.recur2__line') as HTMLElement
@@ -323,7 +323,7 @@ describe('recurring column and picker on the Transactions page', () => {
       // Dismissed: the summary's dismissals and the candidates flagged dismissed, once each.
       const dismissed = within(screen.getByRole('list', { name: 'Dismissed for CHECK #1042' }))
       expect(dismissed.getAllByRole('listitem').map((li) => li.textContent?.replace(/Restore$/, ''))).toEqual([
-        'Not Lawn Service (10/21/2026)', 'Not Pool Maintenance (10/19/2026)',
+        'Not Lawn Service (10-21-2026)', 'Not Pool Maintenance (10-19-2026)',
       ])
       // The suggestion is not repeated among the others, and a dismissed candidate is not offered a Match.
       const others = within(screen.getByRole('list', { name: 'Recurring items CHECK #1042 could be' }))
@@ -451,7 +451,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       await user.click(linkIn(await rowOf('Newsstand')))
       const picker = await waitFor(() => pickerOf('Newsstand'))
-      expect(within(picker).getByText('No recurring item expects this within 10 days of 10/2/2026.')).toBeTruthy()
+      expect(within(picker).getByText('No recurring item expects this within 10 days of 10-02-2026.')).toBeTruthy()
       expect(within(picker).getAllByRole('button').map((b) => b.textContent)).toEqual(['Close'])
     })
 

@@ -544,8 +544,8 @@ describe('formatters', () => {
     expect(formatMoneyIn('de-DE', '1234.5', 'EUR')).toBe(new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.5))
   })
 
-  it('formatDateIn shows a calendar date as that day in any locale', () => {
-    expect(formatDateIn('en-US', '2026-10-01')).toBe('10/1/2026')
-    expect(formatDateIn('en-GB', '2026-10-01')).toBe('01/10/2026')
+  it('formatDateIn shows a calendar date as that day, MM-DD-YYYY, whatever the locale', () => {
+    expect(formatDateIn('en-US', '2026-10-01')).toBe('10-01-2026')
+    expect(formatDateIn('en-GB', '2026-10-01')).toBe('10-01-2026')
   })
 })
