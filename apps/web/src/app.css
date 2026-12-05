@@ -276,8 +276,8 @@
   .txn-table td[data-col="cat"], .txn-table td[data-col="recur"] { grid-column: 2 / -1; }
   .txn-table td[data-col="actions"] { grid-column: 2 / -1; justify-self: end; }
   /* A day heading is not a card: plain text above its cards. */
-  .txn-table .wm-table tr.wm-table__group { display: block; padding: 14px 4px 2px; border-bottom: 0; }
-  .txn-table .wm-table tr.wm-table__group > th { display: block; padding: 0; }
+  .txn-table .wm-table tr.wm-table__group { display: block; margin-top: 12px; border-bottom: 0; }
+  .txn-table .wm-table tr.wm-table__group > th { display: block; border: 1px solid var(--wm-border); border-radius: var(--wm-radius-sm); }
   .txn-table .cat-cell { width: 100%; }
   .txn-table .cat-cell__select { flex: 1; min-width: 0; }
   .txn-table .txn-recur { max-width: none; }
@@ -603,6 +603,8 @@
   font-size: 11px; font-weight: 500; color: var(--wm-text-muted); white-space: nowrap;
 }
 .recur-status--good { border-color: var(--wm-positive); color: var(--wm-positive); }
+/* In the transactions list a matched chip is information, not good news: only income is coloured. */
+.txn-table .recur-status--good { border-color: var(--wm-border); color: var(--wm-text); }
 .recur-status--warn { border-color: var(--wm-warning); color: var(--wm-warning); }
 .recur-status--button { margin-top: 4px; background: none; font: inherit; font-size: 11px; cursor: pointer; }
 .recur-link {
@@ -823,8 +825,8 @@
     .txn-table td[data-col="cat"] { grid-column: 2 / 4; grid-row: 2; }
     .txn-table td[data-col="recur"] { grid-column: 2 / 4; grid-row: 3; }
     .txn-table td[data-col="actions"] { grid-column: 4; grid-row: 1 / 4; justify-self: end; }
-    .txn-table .wm-table tr.wm-table__group { display: block; padding: 14px 4px 2px; border-bottom: 0; }
-    .txn-table .wm-table tr.wm-table__group > th { display: block; padding: 0; }
+    .txn-table .wm-table tr.wm-table__group { display: block; margin-top: 12px; border-bottom: 0; }
+    .txn-table .wm-table tr.wm-table__group > th { display: block; border: 1px solid var(--wm-border); border-radius: var(--wm-radius-sm); }
     .txn-table .cat-cell { width: 100%; }
     .txn-table .cat-cell__select { max-width: none; }
     .txn-table .txn-recur { min-width: 0; max-width: none; }
