@@ -68,7 +68,19 @@ describe('a window in the lines table', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Gifts' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Remove window' }))
     expect(onEditWindow).toHaveBeenCalledWith(gifts)
+    // It asks first; nothing is removed until it is confirmed.
+    expect(onRemove).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(onRemove).toHaveBeenCalledWith(gifts)
+  })
+
+  it('keeps the window when the question is declined', () => {
+    const { onRemove } = renderTable()
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Gifts' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove window' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(onRemove).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Actions for Gifts' })).toBeTruthy()
   })
 
   it('labels its bar with the whole window', () => {

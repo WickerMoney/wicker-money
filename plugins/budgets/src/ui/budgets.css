@@ -143,3 +143,7 @@
   color: var(--wm-text-muted);
 }
 .bud__chip-remove:hover { color: var(--wm-text); }
+
+/* The question that replaces a window's menu before it is removed. */
+.bud-confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.bud-confirm__text { font-size: 13px; }
