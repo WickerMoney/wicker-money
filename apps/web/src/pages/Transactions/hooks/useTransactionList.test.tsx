@@ -378,3 +378,33 @@ describe('stale responses', () => {
     expect(result.current.items?.map((t) => t.id)).toEqual(['fresh'])
   })
 })
+
+describe('the suggested view', () => {
+  it('reads the transactions the recurring items suggest a match for, by id', async () => {
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/recurring-items/suggestions') {
+        return { suggestions: [{ candidate: { transactionId: 't1' } }, { candidate: { transactionId: 't2' } }] }
+      }
+      return page(['t1', 't2'], { total: 2 })
+    })
+    const { result } = setup()
+    await waitFor(() => { expect(result.current.items).toHaveLength(2) })
+
+    act(() => { result.current.changeFilters({ onlySuggested: true }) })
+    await waitFor(() => { expect(get.mock.calls.some((c) => c[0] === '/recurring-items/suggestions')).toBe(true) })
+    await waitFor(() => { expect(queryOf(get).get('ids')).toBe('t1,t2') })
+  })
+
+  it('lists nothing, without asking for transactions, when nothing is suggested', async () => {
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => (
+      url === '/recurring-items/suggestions' ? { suggestions: [] } : page(['a'])
+    ))
+    const { result } = setup()
+    await waitFor(() => { expect(result.current.items).toHaveLength(1) })
+    const before = get.mock.calls.length
+
+    act(() => { result.current.changeFilters({ onlySuggested: true }) })
+    await waitFor(() => { expect(result.current.items).toHaveLength(0) })
+    expect(get.mock.calls.slice(before).map((c) => c[0])).toEqual(['/recurring-items/suggestions'])
+  })
+})

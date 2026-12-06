@@ -7,7 +7,7 @@ import { TransactionFiltersForm } from './TransactionFiltersForm.js'
 
 const filters: TransactionFilters = {
   search: '', from: '', to: '', accountId: '', categoryId: '',
-  sort: 'date', direction: 'desc', onlyUncategorized: false,
+  sort: 'date', direction: 'desc', onlyUncategorized: false, onlySuggested: false,
 }
 
 function mount(over: Partial<TransactionFilters> = {}) {

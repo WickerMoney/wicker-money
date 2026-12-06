@@ -6,12 +6,15 @@ import { api } from '../../../api/client.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category } from '../../../models/index.js'
 
+/** The views of the list the tabs choose between. */
+export type TransactionView = 'all' | 'uncategorized' | 'suggested'
+
 /** Props for {@link TriageBar}. */
 export interface TriageBarProps {
-  /** Whether the list is filtered to uncategorized transactions. */
-  readonly onlyUncategorized: boolean
-  /** Called when the All / Uncategorized tab changes. */
-  readonly onOnlyUncategorizedChange: (checked: boolean) => void
+  /** Which view the list is showing. */
+  readonly view: TransactionView
+  /** Called when the All / Uncategorized / Suggested tab changes. */
+  readonly onViewChange: (view: TransactionView) => void
   /** Whether row checkboxes are showing. Without `onToggleSelecting` there is no Select button. */
   readonly selecting?: boolean
   /** Turns selection on or off. */
@@ -34,7 +37,7 @@ export interface TriageBarProps {
  * filtering to the uncategorized rows and filing a selection into one category.
  */
 export function TriageBar({
-  onlyUncategorized, onOnlyUncategorizedChange, selecting = false, onToggleSelecting, selectedIds, enabledCategories, status, onApplied,
+  view, onViewChange, selecting = false, onToggleSelecting, selectedIds, enabledCategories, status, onApplied,
 }: TriageBarProps) {
   const [bulkCategoryId, setBulkCategoryId] = useState('')
   const [errors, setErrors] = useState<FormErrors>(NO_FORM_ERRORS)
@@ -62,9 +65,9 @@ export function TriageBar({
       <Tabs
         label="Which transactions"
         idPrefix="txn-view"
-        value={onlyUncategorized ? 'uncategorized' : 'all'}
-        items={[{ id: 'all', label: 'All' }, { id: 'uncategorized', label: 'Uncategorized' }]}
-        onChange={(id) => onOnlyUncategorizedChange(id === 'uncategorized')}
+        value={view}
+        items={[{ id: 'all', label: 'All' }, { id: 'uncategorized', label: 'Uncategorized' }, { id: 'suggested', label: 'Suggested' }]}
+        onChange={(id) => onViewChange(id as TransactionView)}
       />
 
       {onToggleSelecting === undefined ? null : (

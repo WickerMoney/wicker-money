@@ -18,6 +18,13 @@ export const listTransactionsQuery = z.object({
    * means everything is filed.
    */
   uncategorized: z.enum(['true', 'false']).optional(),
+  /**
+   * Only these transactions: comma-separated ids, at most 200. It is how a view
+   * that already knows which rows it wants (the matches suggested for recurring
+   * items) reads them with the list's own shape and sort. Ids that are not
+   * the caller's are simply not found.
+   */
+  ids: z.string().transform((v) => v.split(',').filter((id) => id !== '')).pipe(z.array(z.string().uuid()).min(1).max(200)).optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
   search: z.string().max(200).optional(),

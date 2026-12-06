@@ -149,6 +149,13 @@ describe('TransactionService.list paging', () => {
 })
 
 describe('TransactionService.list filters', () => {
+  it('lists only the ids asked for, and never another user\u2019s', async () => {
+    const mine = uow.ledger.transactions.filter((t) => t.user_id === ALICE).slice(0, 3).map((t) => t.id)
+    const bobs = await service.create(BOB, { accountId: 'acc-bob', amount: '-1.00', merchant: 'Bob', transactionDate: '2026-03-01' })
+    const page = await service.list(ALICE, { sort: 'date', direction: 'desc', limit: 50, ids: [...mine, bobs.id] })
+    expect(new Set(page.items.map((t) => t.id))).toEqual(new Set(mine))
+  })
+
   it('composes every filter with the cursor', async () => {
     const filter: Partial<TransactionListQuery> = {
       accountId: 'acc-checking', from: '2026-03-01', to: '2026-03-02', search: 'SHOP', uncategorizedOnly: true,

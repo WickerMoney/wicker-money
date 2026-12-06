@@ -14,6 +14,7 @@ const DEFAULT_FILTERS: TransactionFilters = {
   sort: 'date',
   direction: 'desc',
   onlyUncategorized: false,
+  onlySuggested: false,
 }
 
 /** What {@link useTransactionList} returns. */
@@ -113,7 +114,18 @@ export function useTransactionList(status: ActionStatus): TransactionList {
       if (cursor !== null) p.set('cursor', cursor)
       if (withTotal) p.set('withTotal', 'true')
       return latest.run(
-        (signal) => api.get<TransactionPage>(`/transactions?${p.toString()}`, { signal }),
+        async (signal) => {
+          if (filters.onlySuggested) {
+            // The suggested matches are worked out per request, so the tab asks for them and then reads those rows.
+            const found = await api.get<{ suggestions: readonly { candidate: { transactionId: string } }[] }>(
+              '/recurring-items/suggestions', { signal },
+            )
+            const ids = [...new Set(found.suggestions.map((s) => s.candidate.transactionId))].slice(0, 200)
+            if (ids.length === 0) return { items: [], nextCursor: null, total: 0 } satisfies TransactionPage
+            p.set('ids', ids.join(','))
+          }
+          return api.get<TransactionPage>(`/transactions?${p.toString()}`, { signal })
+        },
         (page) => {
           setItems(page.items)
           setNextCursor(page.nextCursor)

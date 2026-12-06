@@ -8,7 +8,7 @@ import { categoryOptionsFor } from '../helpers/categoryOptionsFor.js'
 import { TransactionFiltersForm } from './TransactionFiltersForm.js'
 import { TransactionPager } from './TransactionPager.js'
 import { TransactionTable } from './TransactionTable.js'
-import { TriageBar } from './TriageBar.js'
+import { TriageBar, type TransactionView } from './TriageBar.js'
 
 /** Props for {@link TransactionsPanel}. */
 export interface TransactionsPanelProps {
@@ -34,6 +34,8 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
     [categories, enabledCategories],
   )
 
+  const view: TransactionView = filters.onlySuggested ? 'suggested' : filters.onlyUncategorized ? 'uncategorized' : 'all'
+
   return (
     <Surface>
       <TransactionFiltersForm
@@ -46,8 +48,8 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
       />
 
       <TriageBar
-        onlyUncategorized={filters.onlyUncategorized}
-        onOnlyUncategorizedChange={(checked) => list.changeFilters({ onlyUncategorized: checked })}
+        view={view}
+        onViewChange={(next) => list.changeFilters({ onlyUncategorized: next === 'uncategorized', onlySuggested: next === 'suggested' })}
         selecting={selecting}
         onToggleSelecting={toggleSelecting}
         selectedIds={list.selected}
@@ -57,7 +59,7 @@ export function TransactionsPanel({ list, reference, status }: TransactionsPanel
       />
 
       {/* The panel the All / Uncategorized tabs in the triage bar control. */}
-      <div {...tabPanelProps('txn-view', filters.onlyUncategorized ? 'uncategorized' : 'all')}>
+      <div {...tabPanelProps('txn-view', view)}>
       <TransactionTable
         items={items}
         selected={list.selected}
