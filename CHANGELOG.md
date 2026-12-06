@@ -11,6 +11,7 @@ curated, human-readable version.
 
 ### Changed
 
+- Recurring puts Add and Show ended in the header and tints "Did these land?". Categories folds the starter-categories controls below the lists. A debt's page shows its payoff date once. Import steps are spaced.
 - Only money coming in is coloured. Spending, bills and debt payments are plain
   text with a true minus sign (−); red is kept for over-budget and alarm
   states. This reaches Transactions, Recurring, Upcoming, Forecast, Insights and
