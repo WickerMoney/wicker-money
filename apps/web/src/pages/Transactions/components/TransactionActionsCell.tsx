@@ -34,7 +34,8 @@ function linkLabel(t: Transaction, summary: TransactionMatchSummary | undefined)
 }
 
 /**
- * A row's actions: the Link icon button, which opens the recurring-item picker under the
+ * A row's actions: the Link icon button, which stays out of sight on a row with nothing linked or suggested until the row
+ * is hovered or focused (it is still in the tab order), and which opens the recurring-item picker under the
  * row (accent colour and a dot when an item is suggested), and a "⋯" menu with Edit, which
  * opens the edit dialog, and Delete. Memoized.
  */
@@ -61,7 +62,7 @@ export const TransactionActionsCell = memo(function TransactionActionsCell(
     <div className="wm-row-actions">
       {onToggleLink === undefined ? null : (
         <IconButton id={linkButtonId(t.id)} icon="link" label={linkLabel(t, summary)} busy={busy}
-                    className={suggest ? 'recur-linkbtn recur-linkbtn--suggest' : 'recur-linkbtn'}
+                    className={suggest ? 'recur-linkbtn recur-linkbtn--suggest' : linked ? 'recur-linkbtn' : 'recur-linkbtn recur-linkbtn--idle'}
                     aria-expanded={pickerOpen} aria-controls={pickerId(t.id)}
                     onClick={() => onToggleLink(t, !pickerOpen)} />
       )}

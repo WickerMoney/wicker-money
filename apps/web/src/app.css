@@ -939,3 +939,10 @@ html[data-wm-frame-modal] { overflow: hidden; }
 .recur-suggest > .wm-surface { background: var(--wm-surface-alt); }
 
 .settings-panel { display: flex; flex-direction: column; gap: var(--wm-gap); min-width: 0; }
+
+/* Row furniture that only matters when a row is being worked on: the Link button on a row with nothing
+   linked or suggested, and the category's caret. Both come back on hover, on focus and on touch screens. */
+@media (hover: hover) {
+  .txn-table tr:not(:hover):not(:focus-within) .recur-linkbtn--idle:not([aria-expanded="true"]) { opacity: 0; }
+  .txn-table tr:not(:hover):not(:focus-within) .cat-cell__select { appearance: none; background-image: none; }
+}
