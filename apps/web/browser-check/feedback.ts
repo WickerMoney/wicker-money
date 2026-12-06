@@ -216,7 +216,6 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
         await page.goto(`${base}/categories`)
         await page.getByRole('button', { name: /^Actions for / }).first().click()
         await page.getByRole('menuitem', { name: 'Disable' }).click()
-        await page.getByRole('button', { name: 'Disable' }).first().click()
         await page.waitForSelector('.wm-toast')
         check(`${tag}: Categories, disable: toast names the category`, (await texts()).join('|').startsWith("Disabled 'Food'."), await texts())
         check(`${tag}: Categories, old page banner empty`, await noOldBanner() && await bannerOk())
@@ -225,7 +224,7 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         // ---- Settings --------------------------------------------------------------------------
         await page.goto(`${base}/settings`)
-        await page.waitForSelector('text=bob@example.com', { timeout: 10_000 }).catch(async () => { console.log((await page.locator('main').innerText()).slice(0, 1500)); throw new Error('settings did not load') })
+        await page.getByLabel('Time zone', { exact: true }).waitFor({ timeout: 10_000 }).catch(async () => { console.log((await page.locator('main').innerText()).slice(0, 1500)); throw new Error('settings did not load') })
 
         // Time zone: keyboard only. Save disables itself on success.
         await page.getByLabel('Time zone', { exact: true }).selectOption('Asia/Tokyo')
@@ -257,6 +256,7 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         // Role change.
         await clearIfPhone()
+        await page.getByRole('tab', { name: 'People' }).click()
         await page.getByRole('combobox', { name: 'Role for bob@example.com' }).selectOption('owner')
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.wm-toast__text')).some((e) => e.textContent === 'bob@example.com is now an owner.'))
         check(`${tag}: Settings, role change: toast replaces the status line under the table`, (await page.locator('.people-announcement').count()) === 0, await texts())

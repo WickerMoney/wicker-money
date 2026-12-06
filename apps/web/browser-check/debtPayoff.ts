@@ -792,6 +792,7 @@ const focusedIn = (frame: Playwright.Frame): Promise<string> =>
 const payoffOrder = (frame: Playwright.Frame): Promise<string[]> =>
   frame.evaluate(() => [...document.querySelectorAll('.dp-order tbody tr')].map((tr) => (tr.querySelectorAll('td')[1]?.textContent ?? '').trim()))
 
+const openCorrection = (frame: Playwright.Frame): Promise<void> => frame.evaluate(() => { document.querySelectorAll('details').forEach((d) => { if (d.querySelector('summary')?.textContent?.startsWith('Correct the balance')) d.open = true }) })
 const totalsText = (frame: Playwright.Frame): Promise<string> => frame.evaluate(() => (document.querySelector('.dp-totals')?.textContent ?? '') + '|' + (document.querySelector('.dp-headline')?.textContent ?? ''))
 
 /** How far the iframe's box is from its document's content height, the host's job to keep at zero. */
@@ -1815,8 +1816,8 @@ async function perDebtA11yChecks(pw: typeof Playwright, base: string): Promise<v
     const stops: string[] = []
     for (let i = 0; i < 14; i++) { stops.push(await press(o.page, 'Tab', describeDebtFocus)); if (stops.at(-1)?.includes('Skip to content') === true || stops.at(-1) === 'body') break }
     note('Tab from <main> on the per-debt page', stops)
-    const expected = ['button "Back to Debt payoff"', 'button "Previous debt: Debt 02"', 'button "Next debt: Debt 04"', 'button "Edit this debt"', 'select "Count payments from"', 'button "Save payment source"', `button "Show ${Math.min(12, total - 12)} more"`, `button "Show all ${total}"`, 'select "How"', 'input "Extra each month"', 'button "Show what it changes"']
-    check('perdebt a11y: Tab from <main> visits these controls in this order: back, previous, next, edit, the payment source picker, the schedule\'s two buttons, then the calculator', JSON.stringify(stops.slice(0, expected.length)) === JSON.stringify(expected), { stops, expected })
+    const expected = ['button "Back to Debt payoff"', 'button "Previous debt: Debt 02"', 'button "Next debt: Debt 04"', 'button "Edit this debt"', 'summary "Correct the balance or change where paym"', `button "Show ${Math.min(12, total - 12)} more"`, `button "Show all ${total}"`, 'select "How"', 'input "Extra each month"', 'button "Show what it changes"']
+    check('perdebt a11y: Tab from <main> visits these controls in this order: back, previous, next, edit, the disclosure holding the payment source picker, the schedule\'s two buttons, then the calculator', JSON.stringify(stops.slice(0, expected.length)) === JSON.stringify(expected), { stops, expected })
     check('perdebt a11y: after the last control Tab leaves the page (the skip link: the host\'s ring), it is not trapped', stops.at(expected.length)?.includes('Skip to content') === true || stops.at(expected.length) === 'body', stops.slice(expected.length))
     await o.page.evaluate(() => document.getElementById('main')!.focus())
     for (let i = 0; i < expected.length; i++) await press(o.page, 'Tab', describeDebtFocus)
@@ -1981,6 +1982,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
       await shot(o.page, 'estimate-desktop')
 
       // Reconcile: Enter in the field, busy with focus kept, announced, and the estimate restarts.
+      await openCorrection(frame)
       const rform = frame.getByRole('form', { name: 'Reconcile Est card' })
       const field = rform.getByLabel('Balance on your statement')
       await field.fill('lots')
@@ -2074,6 +2076,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
         await eventually(async () => (await balanceFacts(frame)).warnings.length, (n) => n > 0)
         const f = await balanceFacts(frame)
         check(`estimate warnings ${scheme}: the overlap is in words, and the payments are counted once between the two debts`, f.warnings.some((w) => /also match|also matches/.test(w)) && /^(2 payments|No payments)/.test(f.summary), f)
+        await openCorrection(frame)
         const cats = await frame.getByRole('form', { name: 'Where Est card counts payments from' }).getByLabel('Category').locator('option').allTextContents()
         check(`estimate warnings ${scheme}: the picker names the other debt that counts the category`, cats.some((c) => c.includes(`Est pay ${stamp}`) && c.includes('also counted by Est twin')), cats.filter((c) => c.includes('Est pay')))
         await frame.locator('[data-testid="payments-disclosure"] summary').click()
@@ -2082,6 +2085,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
         check(`estimate a11y ${scheme}: axe in the page frame with the estimate, warnings and the disclosure open: 0 violations`, axeFrame.length === 0, axeFrame)
         const axeHost = await axeRun(a.page.mainFrame(), ['page-has-heading-one'])
         check(`estimate a11y ${scheme}: axe on the host document: 0 violations`, axeHost.length === 0, axeHost)
+        await openCorrection(frame)
         await frame.getByRole('form', { name: 'Reconcile Est card' }).getByLabel('Balance on your statement').fill('abc')
         await frame.getByRole('form', { name: 'Reconcile Est card' }).getByRole('button', { name: 'Reconcile' }).click()
         await sleep(200)
