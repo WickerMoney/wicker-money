@@ -51,7 +51,7 @@ export default function ReportsPage({ ctx, download, createCanvas }: ReportsPage
 
       {r.view === 'summary' ? (
         r.summary === null ? <Spinner label="Working out your summary" /> : (
-          <SummaryView summary={r.summary} formatMoney={formatMoney} formatDate={formatDate} />
+          <SummaryView summary={r.summary} formatMoney={formatMoney} formatDate={formatDate} onOpenSetup={() => r.setView('setup')} />
         )
       ) : null}
       {r.view === 'merchants' ? (

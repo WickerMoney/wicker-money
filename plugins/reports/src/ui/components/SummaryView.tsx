@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { addDays } from '@wickermoney/plugin-sdk/date'
 import { subtractMoney } from '@wickermoney/plugin-sdk/money'
-import { Alert, EmptyState, Stat, Surface, Table, type Column } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, Stat, Surface, Table, type Column } from '@wickermoney/ui-kit'
 import type { CategoryLine, MonthRow, SavedAccount, SinkingFund, SummaryResponse } from '../../shared/index.js'
 import { changeText, signedMoney } from '../helpers/changeText.js'
 import { runwayBasis, runwayText } from '../helpers/runwayText.js'
@@ -11,6 +11,8 @@ export interface SummaryViewProps {
   readonly summary: SummaryResponse
   readonly formatMoney: (value: string) => string
   readonly formatDate: (value: string) => string
+  /** Opens the Setup view, for the runway line that needs an account marked Emergency fund. */
+  readonly onOpenSetup?: () => void
 }
 
 /**
@@ -18,7 +20,7 @@ export interface SummaryViewProps {
  * what was saved, each against the period before; then the months, the
  * categories, the savings accounts and the runway.
  */
-export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewProps) {
+export function SummaryView({ summary, formatMoney, formatDate, onOpenSetup }: SummaryViewProps) {
   const [excludeSinking, setExcludeSinking] = useState(false)
   const { current, previous, comparison, sinking, shortfall } = summary
   const prior = previous.period.label
@@ -93,7 +95,12 @@ export function SummaryView({ summary, formatMoney, formatDate }: SummaryViewPro
             {' '}{formatMoney(shortfall.otherSources)} came from somewhere the ledger does not show, such as cards, cash or income not recorded.
           </Alert>
         ) : null}
-        <p className="rp-note rp-runway">{runwayText(summary.runway, formatMoney)}</p>
+        <p className="rp-note rp-runway">
+          {runwayText(summary.runway, formatMoney)}
+          {summary.runway.reason === 'no_emergency_fund' && onOpenSetup !== undefined ? (
+            <> <Button onClick={onOpenSetup}>Open Setup</Button></>
+          ) : null}
+        </p>
         {runwayBasis(summary.runway, formatDate) !== null ? (
           <details className="rp-more">
             <summary>How this is worked out</summary>
