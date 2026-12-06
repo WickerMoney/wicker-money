@@ -12,6 +12,7 @@ curated, human-readable version.
 ### Changed
 
 - Settings is four tabs: System settings, People (owners), Plugins and Data management, chosen by the URL fragment (`/settings#plugins` still works). Transactions gains a Suggested tab, backed by an `ids` filter on `GET /transactions`. Debt payoff leads with Total debt, Debt payments a month and Debt payoff date. Budgets asks before removing a window. The Link-to-recurring button on a row with nothing to link shows on hover or focus. Sign-in shows the wordmark.
+- Budgets matches the redesign: the month stepper sits beside the title with a primary Add line button, the summary leads with spent of available and planned and remaining, and Windows and Account allowances are slim cards whose add forms open on request. `PageHeader` gains `titleAside` and `Surface` gains `titleAside` and `description`.
 - Recurring puts Add and Show ended in the header and tints "Did these land?". Categories folds the starter-categories controls below the lists. A debt's page shows its payoff date once. Import steps are spaced.
 - Only money coming in is coloured. Spending, bills and debt payments are plain
   text with a true minus sign (−); red is kept for over-budget and alarm

@@ -49,12 +49,25 @@ describe('the budgets page layout', () => {
     expect(screen.getAllByText('June 2026')).toHaveLength(1)
   })
 
-  it('shows the month as one summary: spent of available, with planned and remaining beneath', async () => {
+  it('shows the month as one summary: spent of available, with planned and remaining beside it', async () => {
     renderPage(month())
     expect(await screen.findByText('$160.0000')).toBeTruthy()
     expect(screen.getByText(/spent of \$400\.0000/)).toBeTruthy()
-    expect(screen.getByText(/Planned \$400\.0000 · \$240\.0000 remaining/)).toBeTruthy()
+    expect(screen.getByText(/Planned \$400\.0000/).textContent).toBe('Planned $400.0000 · $240.0000 remaining')
     expect(screen.getByText(/spent of/).parentElement?.textContent).not.toContain('over')
+  })
+
+  it('keeps the add forms closed until the header and section buttons ask for them', async () => {
+    renderPage(month())
+    await screen.findByText('Coffee')
+    expect(screen.queryByLabelText('Add a category')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add line' }))
+    expect(screen.getByLabelText('Add a category')).toBeTruthy()
+    expect(screen.queryByLabelText(/Window name|Name/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a window' }))
+    expect(screen.getByRole('button', { name: 'Add window' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add an allowance' }))
+    expect(screen.getAllByRole('button', { name: 'Cancel' }).length).toBeGreaterThan(0)
   })
 
   it('says "over" in words on a line that is over, and says nothing on one that is fine', async () => {

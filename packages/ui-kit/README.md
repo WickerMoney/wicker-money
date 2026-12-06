@@ -62,7 +62,7 @@ A federated remote's emitted stylesheet is never requested.
 | `Spinner` | Loading indicator |
 | `ToastProvider`, `ToastViewport`, `useToast` | Notification toasts (experimental, see [Toasts](#toasts)) |
 | `Amount`, `amountTone`, `withTrueMinus` | A money figure: monospaced, tabular, true minus sign. `tone` is `neutral` (default), `income` (the only colour for ordinary amounts) or `over` (budgets only, always beside the word "over"). `amountTone(raw)` returns `income` for a positive amount and `neutral` otherwise. `signed` adds a `+` to income (experimental) |
-| `PageHeader` | The one page heading: `title`, optional `subtitle` and `actions` (experimental) |
+| `PageHeader` | The one page heading: `title`, optional `subtitle`, `titleAside` (a control beside the title) and `actions` (experimental) |
 | `Tabs`, `tabPanelProps` | Views of one page, with a count when useful. Arrow keys, Home and End move and select (experimental) |
 | `Segmented` | Choose one value of a setting: a radio group drawn as joined buttons (experimental) |
 | `Switch` | An on/off setting that applies at once; `busy` as for `Button` (experimental) |

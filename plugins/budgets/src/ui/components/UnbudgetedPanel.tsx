@@ -35,14 +35,18 @@ export function UnbudgetedPanel({ month, formatMoney: money }: UnbudgetedPanelPr
   const first = month.unbudgeted.slice(0, SHOWN)
   const rest = month.unbudgeted.slice(SHOWN)
   return (
-    <Surface title="Spent with no budget">
-      <Help label="What this list is">
-        <p className="bud__note">
-          Money left these categories this month and none of them has a line. A category you
-          forgot to budget and one you spent nothing in look identical otherwise: both are
-          simply absent.
-        </p>
-      </Help>
+    <Surface
+      title="Spent with no budget"
+      action={(
+        <Help label="What this list is">
+          <p className="bud__note">
+            Money left these categories this month and none of them has a line. A category you
+            forgot to budget and one you spent nothing in look identical otherwise: both are
+            simply absent.
+          </p>
+        </Help>
+      )}
+    >
       {table(first, 'Spent with no budget')}
       {rest.length > 0 ? (
         <Disclosure title={`${rest.length} more`}>{table(rest, 'More spent with no budget')}</Disclosure>

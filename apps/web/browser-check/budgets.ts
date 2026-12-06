@@ -484,6 +484,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     const inView = (r: { top: number; bottom: number }): boolean => r.top >= 0 && r.bottom <= 700
 
     // 1. Add a line: the native select, the button, the row.
+    await frame.getByRole('button', { name: 'Add line' }).click()
     const addSelect = frame.getByLabel('Add a category')
     const options = await addSelect.locator('option').evaluateAll((os) => os.map((x) => ({ value: (x as HTMLOptionElement).value, text: x.textContent ?? '' })).filter((x) => x.value !== ''))
     const pick = options.find((x) => x.value === throwawayId) ?? options[0]!
@@ -500,7 +501,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
       if (route.request().method() === 'PUT') { linePuts += 1; await lineHeld }
       await route.continue().catch(() => undefined)
     })
-    const addButton = frame.getByRole('button', { name: 'Add line' })
+    const addButton = frame.getByRole('button', { name: 'Add', exact: true })
     await addButton.click()
     await eventually(async () => linePuts, (n) => n === 1)
     const busy = await addButton.evaluate((el) => ({ focused: el === document.activeElement, aria: el.getAttribute('aria-disabled'), disabled: (el as HTMLButtonElement).disabled, active: document.activeElement?.tagName }))
@@ -532,6 +533,8 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     // 3. A window: dates are native date inputs.
     // Windows and allowances start collapsed; open them so the forms can be filled.
     await frame.locator('details.wm-disclosure').evaluateAll((els) => { for (const d of els) (d as HTMLDetailsElement).open = true })
+    await frame.getByRole('button', { name: 'Add a window' }).click()
+    await frame.getByRole('button', { name: 'Add an allowance' }).click()
     const winForm = frame.locator('.bud__window-form').first()
     const winCat = winForm.getByLabel('Category')
     // A category with no line this month (a window overlapping a line is refused), other than the one just added.
@@ -685,6 +688,8 @@ async function refreshChecks(pw: typeof Playwright, base: string): Promise<void>
     const frame = await gotoPage(o, base, 'isolated')
     await sleep(500)
     const optionTexts = (sel: string): Promise<string[]> => frame.locator(sel).evaluateAll((os) => os.map((x) => (x.textContent ?? '').trim()))
+    await frame.getByRole('button', { name: 'Add line' }).click()
+    await frame.getByRole('button', { name: 'Add an allowance' }).click()
     const name = `B2 refresh ${Date.now() % 100000}`
     const acctName = `B2 refresh checking ${Date.now() % 100000}`
     check('refresh: the new category is not offered before it exists', !(await optionTexts('select[aria-label="Add a category"] option, .bud__add select option')).some((t) => t.includes(name)))
@@ -822,7 +827,7 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     const adoptedWhere = await sectionOf(adopted)
     note('start this month: message, section, rect', { adoptedText, adoptedWhere, adoptedRect })
     check('alerts: "Start this month" says how many lines came across', /^\d+ lines carried over from /.test(adoptedText), adoptedText)
-    check(`alerts: ... in the month's own section (${labelOf(next)}), inside the window`, adoptedWhere === labelOf(next) && visible(adoptedRect), { adoptedWhere, adoptedRect })
+    check(`alerts: ... in the month's own section (Summary), inside the window`, adoptedWhere === 'Summary' && visible(adoptedRect), { adoptedWhere, adoptedRect })
     check('alerts: no console error, failed request or CSP violation (other than the browser noting the refusals above)', unexpected(o.problems).length === 0, o.problems)
   } finally {
     await o.browser.close()

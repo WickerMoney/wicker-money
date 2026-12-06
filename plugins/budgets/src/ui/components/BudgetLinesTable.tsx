@@ -36,7 +36,7 @@ export function BudgetLinesTable({
     return (
       <EmptyState
         title="Nothing budgeted yet"
-        hint="Add a category below. Next month will start from whatever you set here."
+        hint="Use Add line above to add a category. Next month will start from whatever you set here."
       />
     )
   }

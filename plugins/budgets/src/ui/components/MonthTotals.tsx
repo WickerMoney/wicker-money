@@ -18,11 +18,16 @@ export function MonthTotals({ summary, formatMoney: money }: MonthTotalsProps) {
   const over = spent > available
   return (
     <div className="bud__summary">
-      <p className="bud__summary-line">
-        <span className="bud__summary-big">{money(summary.spent)}</span>
-        <span className="bud__summary-of"> spent of {money(summary.available)}</span>
-        {over ? <span className="bud__summary-over"> · over</span> : null}
-      </p>
+      <div className="bud__summary-row">
+        <p className="bud__summary-line">
+          <span className="bud__summary-big">{money(summary.spent)}</span>
+          <span className="bud__summary-of"> spent of {money(summary.available)} available</span>
+          {over ? <span className="bud__summary-over"> · over</span> : null}
+        </p>
+        <p className="bud__summary-sub">
+          Planned {money(summary.planned)} · <strong>{money(summary.remaining)} remaining</strong>
+        </p>
+      </div>
       <div
         className="bud__bar bud__bar--slim" role="img"
         aria-label={`${money(summary.spent)} of ${money(summary.available)} spent`}
@@ -32,9 +37,6 @@ export function MonthTotals({ summary, formatMoney: money }: MonthTotalsProps) {
           style={{ width: `${(used * 100).toFixed(1)}%` }}
         />
       </div>
-      <p className="bud__summary-sub">
-        Planned {money(summary.planned)} · {money(summary.remaining)} remaining
-      </p>
     </div>
   )
 }

@@ -58,6 +58,12 @@ describe('PageHeader', () => {
     expect(screen.getByText('November 2026')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Add line' })).toBeDefined()
   })
+
+  it('shows a control beside the title, inside the heading row but outside the heading', () => {
+    render(<PageHeader title="Budgets" titleAside={<button type="button">Next month</button>} />)
+    const heading = screen.getByRole('heading', { level: 1, name: 'Budgets' })
+    expect(heading.nextElementSibling?.textContent).toBe('Next month')
+  })
 })
 
 function TabsHarness({ onChange }: { readonly onChange?: (id: string) => void }) {

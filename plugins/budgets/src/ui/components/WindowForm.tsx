@@ -122,7 +122,7 @@ export function WindowForm({ categories, monthKey, editing, busy, onSave, onCanc
             <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void submit()}>
               {editing !== null ? 'Save window' : 'Add window'}
             </Button>
-            {editing !== null ? <Button busy={busy} onClick={onCancel}>Cancel</Button> : null}
+            <Button busy={busy} onClick={onCancel}>Cancel</Button>
           </div>
         </div>
       </div>

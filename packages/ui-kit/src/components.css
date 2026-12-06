@@ -192,6 +192,7 @@ body:has(.wm-dialog[open]) { overflow: hidden; }
 }
 .wm-page-header__text { min-width: 0; }
 .wm-page-header__title { margin: 0; font-size: var(--wm-text-2xl); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.wm-page-header__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wm-gap-sm) var(--wm-gap); }
 .wm-page-header__sub { margin: 2px 0 0; color: var(--wm-text-muted); }
 .wm-page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wm-gap-sm); }
 
@@ -303,3 +304,7 @@ body:has(.wm-dialog[open]) { overflow: hidden; }
   .wm-btn.wm-row-menu__trigger { width: 44px; height: 44px; }
   .wm-row-menu__item { min-height: 44px; }
 }
+
+.wm-surface__heading { display: flex; flex-direction: column; gap: var(--wm-gap-xs, 4px); min-width: 0; }
+.wm-surface__heading-row { display: flex; align-items: center; gap: var(--wm-gap-sm, 8px); }
+.wm-surface__description { color: var(--wm-text-muted); font-size: var(--wm-text-sm, 0.875rem); }

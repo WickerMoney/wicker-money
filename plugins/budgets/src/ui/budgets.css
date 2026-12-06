@@ -147,3 +147,21 @@
 /* The question that replaces a window's menu before it is removed. */
 .bud-confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .bud-confirm__text { font-size: 13px; }
+
+/* The header stepper sits beside the title. */
+.wm-page-header__row .bud__month { gap: 2px; }
+.wm-page-header__row .bud__month-label { min-width: 128px; }
+
+/* Summary: the figures on the left, what was planned and what remains on the right. */
+.bud__summary-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.bud__summary-sub strong { color: var(--wm-text); font-weight: 600; }
+
+/* The plan figure reads as editable: a dashed underline, solid on focus. */
+.bud__plan { border-bottom: 1px dashed var(--wm-text-muted); }
+.bud__plan:hover, .bud__plan:focus { border-bottom-style: solid; }
+
+/* Windows and Allowances: a title and a line on the left, the one action on the right. */
+.bud__add-card { margin: 0 0 12px; }
+
+/* The page stacks its sections with a gap, as the host pages do. */
+.bud { display: flex; flex-direction: column; gap: var(--wm-gap); }
