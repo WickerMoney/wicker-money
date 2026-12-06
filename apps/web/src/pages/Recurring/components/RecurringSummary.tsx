@@ -19,7 +19,7 @@ export function RecurringSummary({ summary, currency }: RecurringSummaryProps) {
       <div className="recur-tiles">
         <Stat label="Income" value={formatMoney(summary.monthlyIncome, currency)} tone="positive" />
         <Stat label="Bills and debt payments" value={formatMoney(summary.monthlyOutgoings, currency)} />
-        <Stat label="Left over" value={formatMoney(summary.monthlyNet, currency)} tone="auto" />
+        <Stat label="Left over" value={formatMoney(summary.monthlyNet, currency)} />
       </div>
       <p className="form-hint recur-tiles__hint">Transfers between your own accounts are not counted.</p>
     </Surface>

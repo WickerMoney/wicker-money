@@ -47,6 +47,7 @@ export function SuggestionsPanel({
   const attention = suggestionsLoaded ? attentionRows(items, today, suggestions) : []
   if (suggestions.length === 0 && attention.length === 0 && dismissed.length === 0) return null
   return (
+    <div className="recur-suggest">
     <Surface title="Did these land?">
       {suggestions.length > 0 ? (
         <>
@@ -84,5 +85,6 @@ export function SuggestionsPanel({
       <AttentionList rows={attention} currency={currency} busy={busy} onFindPayment={onFindPayment} />
       <DismissedList dismissed={dismissed} currency={currency} busy={busy} onUndismiss={onUndismiss} />
     </Surface>
+    </div>
   )
 }

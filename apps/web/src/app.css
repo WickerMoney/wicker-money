@@ -934,3 +934,6 @@ html[data-wm-frame-modal] { overflow: hidden; }
 .plugin-frame__status { display: flex; align-items: center; justify-content: center; min-height: 96px; padding: var(--wm-space-3, 0.75rem); }
 .plugin-frame__status--waiting { color: var(--wm-text-muted, inherit); font-size: 13px; text-align: center; }
 .plugin-frame[data-status="loading"] > .plugin-frame__status { position: absolute; inset: 0; }
+
+/* "Did these land?" asks for a decision, so it is tinted apart from the lists around it. */
+.recur-suggest > .wm-surface { background: var(--wm-surface-alt); }
