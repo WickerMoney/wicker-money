@@ -56,6 +56,10 @@ export function AuthPage() {
   return (
     <main className="auth">
       <div className="auth__panel">
+        <div className="auth__brand">
+          <img className="shell__brand-logo shell__brand-logo--light" src="/brand/wordmark-light.png" alt="" />
+          <img className="shell__brand-logo shell__brand-logo--dark" src="/brand/wordmark-dark.png" alt="" />
+        </div>
         <Surface level={1} title={mode === 'signin' ? 'Sign in to Wicker Money' : 'Create your account'}>
           <form onSubmit={submit} ref={form.ref} noValidate>
             <Field label="Email" type="email" autoComplete="email" required

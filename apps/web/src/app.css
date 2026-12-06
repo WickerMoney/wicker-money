@@ -4,6 +4,8 @@
 .auth__panel { width: 100%; max-width: 380px; }
 .auth__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .auth__hint { font-size: 12px; color: var(--wm-text-muted); margin: 0 0 8px; }
+.auth__brand { display: flex; justify-content: center; margin: 0 0 20px; }
+.auth__brand .shell__brand-logo { height: 40px; }
 
 .shell {
   /* The sidebar's width: the left edge of a plugin page frame lifted for a modal dialog (see below). */
