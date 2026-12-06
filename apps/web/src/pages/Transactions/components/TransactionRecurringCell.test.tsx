@@ -254,7 +254,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       await screen.findByText('Phone')
       const plain = linkIn(await rowOf('Newsstand'))
-      expect(plain.className).toBe('wm-btn wm-icon-btn recur-linkbtn')
+      expect(plain.className).toBe('wm-btn wm-icon-btn recur-linkbtn recur-linkbtn--idle')
       const suggested = linkIn(await rowOf('CHECK #1042'))
       expect(suggested.className).toContain('recur-linkbtn--suggest')
       expect(suggested.getAttribute('aria-label')).toBe('Link CHECK #1042 to a recurring item (suggestion: Rent)')
