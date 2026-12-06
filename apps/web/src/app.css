@@ -937,3 +937,5 @@ html[data-wm-frame-modal] { overflow: hidden; }
 
 /* "Did these land?" asks for a decision, so it is tinted apart from the lists around it. */
 .recur-suggest > .wm-surface { background: var(--wm-surface-alt); }
+
+.settings-panel { display: flex; flex-direction: column; gap: var(--wm-gap); min-width: 0; }

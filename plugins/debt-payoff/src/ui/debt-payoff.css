@@ -237,3 +237,10 @@
 .dp-source { max-width: 560px; display: grid; gap: 4px; }
 .dp-source__copy { max-width: 70ch; margin: 4px 0 8px; }
 .dp-source__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+/* The three headline numbers at the top of the plan. */
+.dp-headline-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 0 0 12px; }
+.dp-headline-tiles .wm-stat__value { font-size: var(--wm-text-2xl, 24px); }
+.dp-headline-tiles__note { margin: 2px 0 0; }
+.dp-headline-block > .dp-muted { margin: 0 0 12px; }
+@media (max-width: 560px) { .dp-headline-tiles { grid-template-columns: 1fr; } }

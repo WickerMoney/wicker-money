@@ -276,7 +276,8 @@ describe('extra paid toward one debt', () => {
     expect(await screen.findByText(/Each month: \$295\.0000 pooled \+ \$100\.0000 earmarked for single debts/)).not.toBeNull()
     expect(within(rowOf('Visa')).getByText('$100')).not.toBeNull()
     expect(within(rowOf('Car loan')).getByText('—')).not.toBeNull()
-    expect(screen.getByText('Pooled each month')).not.toBeNull()
+    // The headline tile counts both: 295 pooled + 100 earmarked.
+    expect(screen.getByText('Debt payments a month').nextElementSibling?.textContent).toMatch(/\$395/)
   })
 
   it('fills the field from the saved debt, and a debt with none is blank', async () => {

@@ -250,6 +250,7 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         // Plugin switch.
         await clearIfPhone()
+        await page.getByRole('tab', { name: 'Plugins' }).click()
         await page.getByRole('switch', { name: 'Enable Budgets' }).click()
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.wm-toast__text')).some((e) => e.textContent === 'Turned off Budgets.'))
         check(`${tag}: Settings, plugin switch: toast names the plugin`, (await texts()).includes('Turned off Budgets.'), await texts())
@@ -266,6 +267,8 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
         // Clear the stack so the export's toast is not queued behind the others.
         await page.getByRole('button', { name: 'Dismiss all' }).or(page.locator('.wm-toast__close').first()).first().click()
         await sleep(150)
+
+        await page.getByRole('tab', { name: 'Data management' }).click()
 
         // Export: the toast waits for the password dialog to close, then is announced.
         await page.getByRole('button', { name: 'Download my data…' }).scrollIntoViewIfNeeded()

@@ -12,6 +12,7 @@ import { ExtraPaymentForm } from './components/ExtraPaymentForm.js'
 import { PayoffChart } from './components/PayoffChart.js'
 import { PayoffOrderTable } from './components/PayoffOrderTable.js'
 import { PlanNotices } from './components/PlanNotices.js'
+import { PlanHeadline } from './components/PlanHeadline.js'
 import { PlanTotals } from './components/PlanTotals.js'
 import { StrategyToggle } from './components/StrategyToggle.js'
 import { debtPagePath } from './helpers/DEBT_PAGE_PATH.js'
@@ -107,6 +108,9 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
           title="Payoff plan"
           action={payoff.planLoading && plan !== null ? <span className="dp-muted" role="status">Updating…</span> : undefined}
         >
+          {plan !== null && !nothingInPlan && !nothingOwed ? (
+            <PlanHeadline plan={plan} leftOut={leftOut} formatMoney={formatMoney} formatDate={formatDate} />
+          ) : null}
           <div className="dp-controls">
             <StrategyToggle value={settings.strategy} busy={payoff.busy} onChange={(s) => void payoff.chooseStrategy(s)} />
             <ExtraPaymentForm saved={settings.extraPayment} busy={payoff.busy} onApply={payoff.applyExtra} />
@@ -130,7 +134,8 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
             <p className="dp-muted" role="status">Every debt on the list is already at zero, so there is nothing to pay off.</p>
           ) : (
             <>
-              <p className="dp-headline" role="status">
+              {/* The same result as a sentence, for screen readers: it is announced when the plan changes. */}
+              <p className="dp-headline wm-visually-hidden" role="status">
                 {plan.debtFreeDate === null
                   ? `Not debt free${excluding} within ${durationText(plan.monthLimit)} at these payments.`
                   : `Debt free${excluding} on ${formatDate(plan.debtFreeDate)}, ${durationText(plan.months)} from now.`}

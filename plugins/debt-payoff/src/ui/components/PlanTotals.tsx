@@ -30,12 +30,6 @@ export function PlanTotals({ plan, formatMoney, formatDate }: PlanTotalsProps) {
         <div><Stat label="Interest you pay" value={formatMoney(plan.totalInterest)} /></div>
         <div>
           <Stat
-            label={Number(plan.earmarked) > 0 ? 'Pooled each month' : 'Paid each month'}
-            value={formatMoney(plan.monthlyBudget)}
-          />
-        </div>
-        <div>
-          <Stat
             label="Time saved vs minimums only"
             value={comparable && plan.monthsSaved !== null ? durationText(plan.monthsSaved) : 'Not comparable'}
             tone={comparable && (plan.monthsSaved ?? 0) > 0 ? 'positive' : 'neutral'}
