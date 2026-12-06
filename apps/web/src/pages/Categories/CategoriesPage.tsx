@@ -48,11 +48,11 @@ export function CategoriesPage() {
       />
       {status.message !== null ? <Alert>{status.message}</Alert> : null}
 
-      <StarterCategoriesPanel status={status} onChanged={reload} />
-
       <CategoriesPanel categories={categories} parents={parents} status={status} onChanged={reload} groups={groups} />
 
       <RulesPanel rules={rules} categories={categories} status={status} onChanged={reload} />
+
+      <StarterCategoriesPanel status={status} onChanged={reload} />
 
       {adding === 'category' ? (
         <Dialog title="Add a category" onClose={() => setAdding(null)}>
