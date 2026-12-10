@@ -414,7 +414,8 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     await eventually(async () => closed(), (v) => v)
 
     // 4. Update with extraPayment.
-    await row('Card B').getByRole('button', { name: 'Edit Card B' }).click()
+    await row('Card B').getByRole('button', { name: 'Actions for Card B' }).click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dialog.waitFor()
     await fillDebt(dialog, { extra: '60' })
     await dialog.getByRole('button', { name: 'Save changes' }).click()
@@ -468,8 +469,8 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     // on a strategy button, not on <body>.)
     check('busy: when it is over the buttons are usable again and focus is still on a strategy button', await frame.evaluate(() => { const a = document.activeElement; return a?.classList.contains('dp-seg__btn') === true && [...document.querySelectorAll('.dp-seg__btn')].every((b) => !b.hasAttribute('aria-disabled')) }))
     check('writes: choosing Snowball is PUT /settings {"strategy":"snowball"}', lastWrite(calls)?.path === '/settings' && JSON.stringify(lastWrite(calls)?.body) === '{"strategy":"snowball"}' && lastWrite(calls)?.status === 200, lastWrite(calls))
-    const extraField = frame.getByLabel('Extra for all debts (follows the strategy)')
-    check('writes: the shared extra is labelled "Extra for all debts (follows the strategy)"', (await extraField.count()) === 1)
+    const extraField = frame.getByLabel('Extra each month, all debts')
+    check('writes: the shared extra is labelled "Extra each month, all debts"', (await extraField.count()) === 1)
     await extraField.fill('75')
     await frame.getByRole('button', { name: 'Update plan' }).click()
     await eventually(async () => JSON.stringify(lastWrite(calls)?.body), (b) => b === '{"extraPayment":"75"}')
@@ -503,7 +504,8 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     await eventually(async () => closed(), (v) => v)
 
     // 8. Archive.
-    await row('Card B').getByRole('button', { name: 'Edit Card B' }).click()
+    await row('Card B').getByRole('button', { name: 'Actions for Card B' }).click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dialog.waitFor()
     await dialog.getByRole('checkbox', { name: /Archive this debt/ }).check()
     await dialog.getByRole('button', { name: 'Save changes' }).click()
@@ -516,7 +518,10 @@ async function writeChecks(pw: typeof Playwright, base: string): Promise<void> {
     await frame.getByRole('checkbox', { name: 'Show archived' }).uncheck()
 
     // 9. Delete, with the confirmation inside the dialog.
-    await row(accounts.loanName).getByRole('button', { name: `Edit ${accounts.loanName}` }).click()
+    await row(accounts.loanName).waitFor()
+    await sleep(400)
+    await row(accounts.loanName).getByRole('button', { name: `Actions for ${accounts.loanName}` }).click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dialog.waitFor()
     await dialog.getByRole('button', { name: 'Remove this debt' }).click()
     check('writes: removing asks first (nothing sent yet)', (await dialog.getByRole('button', { name: 'Yes, remove it' }).count()) === 1 && lastWrite(calls)?.method !== 'DELETE')
@@ -590,14 +595,15 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     rows['fixedTop50InFrame'] = fixedInFrame
 
     // Open the dialog for the last debt, with the window scrolled to it.
-    const edit = frame.getByRole('button', { name: 'Edit Debt 14' })
+    const edit = frame.getByRole('button', { name: 'Actions for Debt 14' })
     await edit.scrollIntoViewIfNeeded()
     await sleep(300)
-    const opener = await windowRect(page, frame, 'button[aria-label="Edit Debt 14"]')
+    const opener = await windowRect(page, frame, 'button[aria-label="Actions for Debt 14"]')
     const swatch = await windowRect(page, frame, '.dp-debts tbody tr', 3)
     const before = await hostGeometry(page)
     check('dialog: the window is scrolled well down the page when it opens (the case that was broken)', before.scrollY > 300, before)
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     const dlg = frame.getByRole('dialog')
     await dlg.waitFor()
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
@@ -613,7 +619,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     check('dialog: the lifted frame does not cover the sidebar (starts at the sidebar\'s edge)', Math.abs(open.iframeLeft - 208) <= 1 && open.iframeTop === 0, open)
     const swatchOpen = await windowRect(page, frame, '.dp-debts tbody tr', 3)
     check('dialog: the page behind stays where it was on screen (a row moves by at most 1 px)', Math.abs(swatchOpen.top - swatch.top) <= 1 && Math.abs(swatchOpen.left - swatch.left) <= 1 && Math.abs(swatchOpen.width - swatch.width) <= 1, { before: swatch, open: swatchOpen })
-    const openerOpen = await windowRect(page, frame, 'button[aria-label="Edit Debt 14"]')
+    const openerOpen = await windowRect(page, frame, 'button[aria-label="Actions for Debt 14"]')
     check('dialog: the button that opened it is where it was', Math.abs(openerOpen.top - opener.top) <= 1 && Math.abs(openerOpen.left - opener.left) <= 1, { before: opener, open: openerOpen })
     check('dialog: the first field has focus', (await frame.evaluate(() => document.activeElement?.closest('dialog') !== null && document.activeElement?.tagName === 'INPUT')) === true)
 
@@ -655,12 +661,12 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === null)
     await sleep(300)
     const after = await hostGeometry(page)
-    const afterOpener = await windowRect(page, frame, 'button[aria-label="Edit Debt 14"]')
+    const afterOpener = await windowRect(page, frame, 'button[aria-label="Actions for Debt 14"]')
     const lock = await page.evaluate(() => document.documentElement.hasAttribute('data-wm-frame-modal'))
     check('dialog: Escape closes it and the frame goes back into the flow, as tall and as far down as before', (await frame.getByRole('dialog').count()) === 0 && Math.abs(after.iframeTop - before.iframeTop) <= 1 && Math.abs(after.iframeH - before.iframeH) <= 1 && Math.abs(after.iframeLeft - before.iframeLeft) <= 1, { before, after })
     check('dialog: the window is where the person left it, and scrolling works again', after.scrollY === before.scrollY && !lock, { after, lock })
     check('dialog: the page did not move on close (the button is where it was)', Math.abs(afterOpener.top - opener.top) <= 1 && Math.abs(afterOpener.left - opener.left) <= 1, { before: opener, after: afterOpener })
-    check('dialog: focus went back to the button that opened it', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Edit Debt 14')
+    check('dialog: focus went back to the button that opened it', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Actions for Debt 14')
     await page.mouse.move(600, 300)
     await page.mouse.wheel(0, 200)
     await sleep(200)
@@ -669,6 +675,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
 
     // Click outside the drawer (on the dimmed page) closes it; the close button closes it.
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dlg.waitFor()
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
     await sleep(450)
@@ -677,6 +684,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === null)
     check('dialog: a click on the dimmed page behind the drawer closes it', (await frame.getByRole('dialog').count()) === 0 && (await page.locator('.plugin-frame').getAttribute('data-lifted')) === null)
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dlg.waitFor()
     await dlg.getByRole('button', { name: 'Close' }).click()
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === null)
@@ -684,6 +692,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
 
     // The in-dialog confirmation, then a real delete from the lifted frame, through to the list.
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dlg.waitFor()
     await dlg.getByRole('button', { name: 'Remove this debt' }).click()
     const confirmFocus = await eventually(async () => frame.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''), (l) => l.startsWith('Remove '))
@@ -695,6 +704,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
 
     // The theme, switched from the host's own control while the dialog is open.
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     await dlg.waitFor()
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
     const dlgBg = async (): Promise<string> => frame.evaluate(() => getComputedStyle(document.querySelector('dialog')!).backgroundColor)
@@ -744,14 +754,15 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     const frame = await gotoPage(ph, base, 'isolated')
     await sleep(500)
     const page = ph.page
-    const edit = frame.getByRole('button', { name: 'Edit Debt 14' }).first()
+    const edit = frame.getByRole('button', { name: 'Actions for Debt 14' }).first()
     // The phone shows cards, not a table: the edit button is still named for the debt.
     await edit.scrollIntoViewIfNeeded()
     await sleep(300)
     const bar = await page.evaluate(() => document.querySelector('.shell__bar')!.getBoundingClientRect().bottom)
-    const opener = await windowRect(page, frame, 'button[aria-label="Edit Debt 14"]')
+    const opener = await windowRect(page, frame, 'button[aria-label="Actions for Debt 14"]')
     const before = await hostGeometry(page)
     await edit.click()
+    await frame.getByRole('menuitem', { name: 'Edit' }).click()
     const dlg = frame.getByRole('dialog')
     await dlg.waitFor()
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
@@ -762,7 +773,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     check('phone: the dialog is a sheet filling the window below the top bar (full width, from the bar to the bottom)', Math.abs(dr.top - bar) <= 1 && Math.abs(dr.height - (844 - bar)) <= 1 && Math.abs(dr.left) <= 1 && Math.abs(dr.width - 390) <= 1, { dr, bar })
     check('phone: the top bar and its menu button are not covered', (await atPoint(page, 40, 20)).includes('shell__bar') || (await atPoint(page, 40, 20)).includes('shell__menu-btn') || (await atPoint(page, 40, 20)).startsWith('svg') || (await atPoint(page, 40, 20)).startsWith('path'), await atPoint(page, 40, 20))
     check('phone: the window did not move', open.scrollY === before.scrollY, { before: before.scrollY, open: open.scrollY })
-    const openerOpen = await windowRect(page, frame, 'button[aria-label="Edit Debt 14"]')
+    const openerOpen = await windowRect(page, frame, 'button[aria-label="Actions for Debt 14"]')
     check('phone: the page behind stays where it was', Math.abs(openerOpen.top - opener.top) <= 1 && Math.abs(openerOpen.left - opener.left) <= 1, { opener, openerOpen })
     await shot(page, 'dialog-open-phone')
     const overflow = await frame.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
@@ -770,7 +781,7 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     await page.keyboard.press('Escape')
     await eventually(async () => page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === null)
     const after = await hostGeometry(page)
-    check('phone: Escape closes it; the frame, the scroll and the focus are back', Math.abs(after.iframeTop - before.iframeTop) <= 1 && after.scrollY === before.scrollY && (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Edit Debt 14', { before, after })
+    check('phone: Escape closes it; the frame, the scroll and the focus are back', Math.abs(after.iframeTop - before.iframeTop) <= 1 && after.scrollY === before.scrollY && (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Actions for Debt 14', { before, after })
     check('phone: no console error or CSP violation', ph.problems.length === 0, ph.problems)
   } finally { await ph.browser.close() }
 }
@@ -2244,7 +2255,8 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
       check(`a11y ${scheme}: axe on the host document with the page frame in it, page-has-heading-one excluded: 0 violations`, hostAxe.length === 0, hostAxe)
 
       // With the dialog open: the frame document and the host document.
-      await frame.getByRole('button', { name: 'Edit Debt 02' }).click()
+      await frame.getByRole('button', { name: 'Actions for Debt 02' }).click()
+      await frame.getByRole('menuitem', { name: 'Edit' }).click()
       await frame.getByRole('dialog').waitFor()
       await eventually(async () => o.page.locator('.plugin-frame').getAttribute('data-lifted'), (v) => v === 'true')
       await sleep(300)

@@ -13,16 +13,18 @@ const plan = (over: Partial<PayoffPlan>) => ({
 }) as PayoffPlan
 
 describe('PlanHeadline', () => {
-  it('shows total debt, the monthly payments with earmarks, and the payoff date', () => {
-    render(<PlanHeadline plan={plan({})} leftOut="" formatMoney={money} formatDate={(d) => d} />)
-    expect(screen.getByText('Total debt').nextElementSibling?.textContent).toBe('$12000')
-    expect(screen.getByText('Debt payments a month').nextElementSibling?.textContent).toBe('$450')
-    expect(screen.getByText('Debt payoff date').nextElementSibling?.textContent).toBe('2028-03-01')
+  it('shows the date, the interest with the monthly payments, and what it saves', () => {
+    render(<PlanHeadline plan={plan({ totalInterest: '1500.0000', interestSaved: '4000.0000', monthsSaved: 30 })} leftOut="" formatMoney={money} formatDate={(d) => d} />)
+    expect(screen.getByText('Debt free on').nextElementSibling?.textContent).toBe('2028-03-01')
+    expect(screen.getByText("Interest you'll pay").nextElementSibling?.textContent).toBe('$1500')
+    expect(screen.getByText('$450 a month in total')).not.toBeNull()
+    expect(screen.getByText('Saved vs. minimums only').nextElementSibling?.textContent).toBe('$4000')
+    expect(screen.getByText('and 2 years 6 months sooner')).not.toBeNull()
   })
 
   it('says so when there is no date, and names a debt left out', () => {
-    render(<PlanHeadline plan={plan({ debtFreeDate: null })} leftOut="Mortgage" formatMoney={money} formatDate={(d) => d} />)
-    expect(screen.getByText('Debt payoff date').nextElementSibling?.textContent).toBe('Not within the limit')
+    render(<PlanHeadline plan={plan({ debtFreeDate: null, interestSaved: null, monthsSaved: null })} leftOut="Mortgage" formatMoney={money} formatDate={(d) => d} />)
+    expect(screen.getByText('Debt free on').nextElementSibling?.textContent).toBe('Not within the limit')
     expect(screen.getByText('Not counting Mortgage.')).not.toBeNull()
   })
 })

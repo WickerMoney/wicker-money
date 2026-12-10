@@ -15,7 +15,7 @@ const car = (): Debt => makeDebt({ id: 'car', name: 'Car loan', balance: '8000.0
 async function open(backend: Backend) {
   const user = userEvent.setup()
   render(<DebtPayoffPage ctx={makeCtx(backend.api)} />)
-  await screen.findByText(/Debt free|Not debt free/)
+  await screen.findByText(/from now\.$|^Not debt free/)
   // The lump sums load on their own request.
   await waitFor(() => expect(screen.queryByText('Loading your lump sums')).toBeNull())
   return { user }
@@ -68,10 +68,10 @@ describe('the lump sums list', () => {
   it('moves the debt-free date earlier', async () => {
     const without = makeBackend([visa(), car()])
     await open(without)
-    const before = screen.getByText(/Debt free on/).textContent
+    const before = screen.getByText(/Debt free on \d/).textContent
     document.body.innerHTML = ''
     await open(makeBackend([visa(), car()], [], [makeLumpSum({ amount: '3000.0000', onDate: '2026-11-10' })]))
-    expect(screen.getByText(/Debt free on/).textContent).not.toBe(before)
+    expect(screen.getByText(/Debt free on \d/).textContent).not.toBe(before)
   })
 })
 

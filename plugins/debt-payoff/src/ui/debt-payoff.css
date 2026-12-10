@@ -70,7 +70,15 @@
 
 /* The chart. */
 .dp-chart { position: relative; min-width: 0; }
-.dp-chart__view { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.dp-chart__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.dp-chart__title { margin: 0; font-size: var(--wm-text-md, 15px); font-weight: 600; }
+.dp-view { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--wm-border); border-radius: 8px; }
+.dp-view__btn {
+  min-height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--wm-text-muted);
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.dp-view__btn[aria-pressed="true"] { background: var(--wm-accent-soft, rgba(46, 80, 13, .09)); color: var(--wm-accent); font-weight: 600; }
+.dp-view__btn:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 1px; }
 .dp-chart__plot { position: relative; min-width: 0; }
 .dp-chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .dp-chart svg:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; border-radius: 4px; }
@@ -92,7 +100,7 @@
 .dp-tip__row strong { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
 .dp-tip__done { color: var(--wm-positive); font-weight: 600; }
 
-.dp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.dp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 12px; padding: 0; list-style: none; font-size: 12px; }
 .dp-legend li { display: inline-flex; align-items: center; gap: 6px; }
 
 /* The month-by-month table and its pager. */
@@ -243,4 +251,18 @@
 .dp-headline-tiles .wm-stat__value { font-size: var(--wm-text-2xl, 24px); }
 .dp-headline-tiles__note { margin: 2px 0 0; }
 .dp-headline-block > .dp-muted { margin: 0 0 12px; }
+@media (max-width: 560px) { .dp-headline-tiles { grid-template-columns: 1fr; } }
+
+/* Headline card: the date leads, the controls sit under a rule. */
+.dp-headline-tiles { grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); gap: 16px 32px; align-items: end; }
+.dp-headline-tiles__lead .wm-stat__value { font-size: 40px; line-height: 48px; letter-spacing: -0.02em; }
+.dp-headline-block { margin-bottom: 20px; }
+.dp-controls { padding-top: 20px; border-top: 1px solid var(--wm-border); }
+.dp-minimums { margin: 0; }
+
+/* Debts: the whole row opens the debt. */
+.dp-debts tbody tr { cursor: pointer; }
+.dp-debts tbody tr:hover > td { background: var(--wm-surface-alt); }
+.dp-link__chevron { margin-left: 4px; color: var(--wm-text-muted); text-decoration: none; display: inline-block; transition: transform .12s; }
+.dp-debts tbody tr:hover .dp-link__chevron, .dp-link:focus-visible .dp-link__chevron { transform: translateX(3px); color: var(--wm-accent); }
 @media (max-width: 560px) { .dp-headline-tiles { grid-template-columns: 1fr; } }
