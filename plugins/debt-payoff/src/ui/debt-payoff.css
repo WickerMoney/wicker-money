@@ -266,3 +266,11 @@
 .dp-link__chevron { margin-left: 4px; color: var(--wm-text-muted); text-decoration: none; display: inline-block; transition: transform .12s; }
 .dp-debts tbody tr:hover .dp-link__chevron, .dp-link:focus-visible .dp-link__chevron { transform: translateX(3px); color: var(--wm-accent); }
 @media (max-width: 560px) { .dp-headline-tiles { grid-template-columns: 1fr; } }
+
+/* Lump sums: a quiet list, the what-if folded away. */
+.dp-lump-empty { margin: 0 0 8px; }
+.dp-lumps tbody tr { cursor: default; }
+.dp-lumps tbody tr:hover > td { background: none; }
+.dp-lumps .dp-sub { margin-top: 2px; }
+.dp-whatif { padding-top: 8px; }
+.dp-whatif .wm-field { margin-bottom: 12px; }

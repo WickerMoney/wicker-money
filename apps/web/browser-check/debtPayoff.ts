@@ -668,7 +668,8 @@ async function dialogChecks(pw: typeof Playwright, base: string): Promise<void> 
     check('dialog: the page did not move on close (the button is where it was)', Math.abs(afterOpener.top - opener.top) <= 1 && Math.abs(afterOpener.left - opener.left) <= 1, { before: opener, after: afterOpener })
     check('dialog: focus went back to the button that opened it', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Actions for Debt 14')
     await page.mouse.move(600, 300)
-    await page.mouse.wheel(0, 200)
+    // Up, not down: with the what-if folded the page may already be at its end.
+    await page.mouse.wheel(0, -200)
     await sleep(200)
     check('dialog: the window scrolls again after it closes', (await hostGeometry(page)).scrollY !== before.scrollY)
     await page.evaluate((y) => window.scrollTo(0, y), before.scrollY)
@@ -987,6 +988,12 @@ const lumpRows = (frame: Playwright.Frame): Promise<Array<{ date: string; amount
 const statusText = (frame: Playwright.Frame): Promise<string> =>
   frame.evaluate(() => (document.querySelector('.dp > [role="status"][aria-live="polite"]')?.textContent ?? '').trim())
 
+/** Opens the folded what-if, when it is shut. */
+async function openWhatIf(frame: Playwright.Frame): Promise<void> {
+  if ((await frame.getByRole('form', { name: 'What if' }).count()) === 0) await frame.getByText('Try a what-if').click()
+  await frame.getByRole('form', { name: 'What if' }).waitFor()
+}
+
 async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
   await seedDebts(base, 5)
   const future = dayFromNow(120)
@@ -998,7 +1005,7 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     const calls = trackCalls(o.page)
     const frame = await gotoPage(o, base, 'isolated')
     await frame.getByRole('heading', { name: 'Lump sums' }).waitFor()
-    check('lump: the section starts empty, with the what-if form on the page', (await frame.getByText('No lump sums').count()) === 1 && (await frame.getByRole('form', { name: 'What if' }).count()) === 1)
+    check('lump: the section starts empty, with the what-if form on the page', (await frame.getByText('No lump sums').count()) === 1 && (await frame.getByText('Try a what-if').count()) === 1)
     const headlineBefore = (await frame.locator('.dp-headline').textContent()) ?? ''
     const fit0 = await frameFit(o.page, frame)
     check('lump: the frame is as tall as its content with the new section', Math.abs(fit0.box - fit0.content) <= 2, fit0)
@@ -1068,7 +1075,7 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     const frame2 = await waitForPage(o.page, 'isolated')
     await frame2.getByRole('heading', { name: 'Lump sums' }).waitFor()
     await eventually(() => lumpRows(frame2), (v) => v.length === 2)
-    const noticeText = (await frame2.locator('.dp-notice[role="status"]').first().textContent()) ?? ''
+    const noticeText = (await frame2.locator('.dp-lump-past').first().textContent()) ?? ''
     check('lump: the page notes that a lump sum with a passed date is ignored', /One lump sum has a date that has passed/.test(noticeText) && /ignores it/.test(noticeText), noticeText)
     const pastRow = (await lumpRows(frame2)).find((r) => r.what.includes('Already paid'))
     check('lump: that row says the plan ignores it', /The date has passed, so the plan ignores it/.test(pastRow?.what ?? ''), pastRow)
@@ -1106,6 +1113,7 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     const calls = trackCalls(w.page)
     const frame = await gotoPage(w, base, 'isolated')
     await frame.getByRole('heading', { name: 'Lump sums' }).waitFor()
+    await openWhatIf(frame)
     const form = frame.getByRole('form', { name: 'What if' })
     await form.getByLabel('Date paid').fill(future)
     await form.getByLabel('Amount').fill('3000')
@@ -1186,7 +1194,7 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     await keyboard.press('Escape')
     await frame.getByRole('dialog').waitFor({ state: 'detached' })
     await sleep(150)
-    check('lump keyboard: Escape closes the dialog and focus returns to Edit', (await frame.evaluate(() => (document.activeElement?.textContent ?? '').trim())) === 'Edit')
+    check('lump keyboard: Escape closes the dialog and focus returns to Edit', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).startsWith('Edit the lump sum'))
     check('lump keyboard: no console error or CSP violation', k.problems.length === 0, k.problems)
   } finally { await k.browser.close() }
 
@@ -1196,7 +1204,8 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     try {
       const frame = await gotoPage(a, base, 'isolated')
       await frame.getByRole('heading', { name: 'Lump sums' }).waitFor()
-      const form = frame.getByRole('form', { name: 'What if' })
+      await openWhatIf(frame)
+    const form = frame.getByRole('form', { name: 'What if' })
       await form.getByLabel('Date paid').fill(future)
       await form.getByLabel('Amount').fill('900')
       await form.getByRole('button', { name: 'Show what it changes' }).click()
@@ -1227,7 +1236,8 @@ async function lumpChecks(pw: typeof Playwright, base: string): Promise<void> {
     try {
       const frame = await gotoPage(ph, base, 'isolated')
       await frame.getByRole('heading', { name: 'Lump sums' }).waitFor()
-      const form = frame.getByRole('form', { name: 'What if' })
+      await openWhatIf(frame)
+    const form = frame.getByRole('form', { name: 'What if' })
       await form.getByLabel('Date paid').fill(future)
       await form.getByLabel('Amount').fill('900')
       await form.getByRole('button', { name: 'Show what it changes' }).click()
