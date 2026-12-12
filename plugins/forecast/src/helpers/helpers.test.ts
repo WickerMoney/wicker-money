@@ -4,13 +4,19 @@ import { axisMoney } from './axisMoney.js'
 import { breachMessages } from './breachMessages.js'
 import { counterpart } from './counterpart.js'
 import { niceTicks } from './niceTicks.js'
+import { rollUpEntries } from './rollUpEntries.js'
 import { stepPath } from './stepPath.js'
-import type { ForecastAccount, ForecastStats } from '../models/index.js'
+import type { ForecastAccount, ForecastEntry, ForecastStats } from '../models/index.js'
 
 const span = (from: string, n: number) =>
   Array.from({ length: n }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10))
 
 describe('niceTicks', () => {
+  it('can start near the data', () => {
+    const ticks = niceTicks(44_000, 54_000)
+    expect(ticks[0]).toBe(44_000)
+    expect(ticks.at(-1)).toBe(54_000)
+  })
   it('covers the range in round steps', () => {
     expect(niceTicks(-120, 2350)).toEqual([-500, 0, 500, 1000, 1500, 2000, 2500])
   })
@@ -112,5 +118,22 @@ describe('axisMoney', () => {
     expect(axisMoney(15000, () => '15.000,00 €')).toBe('15.000 €')
     expect(axisMoney(-500, () => '-$500.00')).toBe('-$500')
     expect(axisMoney(2.5, () => '$2.50')).toBe('$2.50')
+  })
+})
+
+describe('rollUpEntries', () => {
+  const e = (itemId: string, date: string, status?: 'cleared'): ForecastEntry => ({
+    itemId, date, name: itemId, kind: 'bill', amount: '-2.0000', legs: [], ...(status === undefined ? {} : { status }),
+  })
+  it('folds an item that repeats into one row at its first date, with the total', () => {
+    const rows = rollUpEntries([e('park', '2026-01-01'), e('rent', '2026-01-02'), ...['03', '04', '05'].map((d) => e('park', `2026-01-${d}`))])
+    expect(rows.map((r) => r.kind)).toEqual(['repeat', 'one'])
+    expect(rows[0]).toMatchObject({ kind: 'repeat', count: 4, total: '-8.0000' })
+  })
+  it('leaves a short run and a tagged occurrence alone', () => {
+    const rows = rollUpEntries([e('a', '2026-01-01'), e('a', '2026-01-02'), e('a', '2026-01-03')])
+    expect(rows).toHaveLength(3)
+    const tagged = rollUpEntries([e('a', '2026-01-01', 'cleared'), ...['02', '03', '04', '05'].map((d) => e('a', `2026-01-${d}`))])
+    expect(tagged.map((r) => r.kind)).toEqual(['one', 'repeat'])
   })
 })

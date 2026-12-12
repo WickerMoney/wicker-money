@@ -21,8 +21,8 @@ export function ForecastStatTiles({ account, stats, through, formatMoney, format
   return (
     <div className="fc-stats">
       <Stat label="Today" value={formatMoney(stats.start)} />
-      <Stat label={`On ${formatDate(through)}`} value={formatMoney(stats.end)} tone={account.cash ? 'auto' : 'neutral'} />
-      <Stat label={`Lowest, ${formatDate(stats.lowest.date)}`} value={formatMoney(stats.lowest.balance)} tone={account.cash ? 'auto' : 'neutral'} />
+      <Stat label={`On ${formatDate(through)}`} value={formatMoney(stats.end)} />
+      <Stat label={`Lowest, ${formatDate(stats.lowest.date)}`} value={formatMoney(stats.lowest.balance)} />
       {stats.daysBelowZero !== null && stats.daysBelowZero > 0 ? (
         <Stat
           label="Days below zero"

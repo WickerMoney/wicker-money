@@ -18,7 +18,7 @@ import './styles.js'
  * One account's balance projected day by day from its recurring items, from
  * today's actual balance through the chosen horizon: a step chart with zero
  * and the account's buffer marked, a banner naming the first day it dips
- * below either, stat tiles, and the list of what moves the line. Every number
+ * below either, stat tiles, and the list of what moves the line (repeats rolled up, the first ten rows shown). Every number
  * comes from the server (`GET /core/recurring-items/forecast`), computed
  * against the user's today in their time zone with the same rules as
  * "Until payday"; this page only renders.
@@ -95,47 +95,41 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
           </p>
         </Surface>
 
-        <Surface title="What moves the line">
-          {data.entries.length === 0 ? (
-            <p className="fc-note">
-              No recurring item touches {account.name} before {date(data.window.through)}, so its balance stays flat.{' '}
-              <button type="button" className="fc-link" onClick={() => ctx.navigate('/recurring')}>Add one</button>
-            </p>
-          ) : (
-            <EntryList
-              accountId={account.accountId}
-              entries={data.entries}
-              days={data.days}
-              accountName={accountName}
-              formatMoney={money}
-              formatDate={date}
-            />
-          )}
-        </Surface>
+        {data.entries.length === 0 ? (
+          <p className="fc-note">
+            No recurring item touches {account.name} before {date(data.window.through)}, so its balance stays flat.{' '}
+            <button type="button" className="fc-link" onClick={() => ctx.navigate('/recurring')}>Add one</button>
+          </p>
+        ) : (
+          <EntryList
+            accountId={account.accountId}
+            entries={data.entries}
+            days={data.days}
+            accountName={accountName}
+            formatMoney={money}
+            formatDate={date}
+          />
+        )}
       </>
     )
   })()
 
   return (
     <div className="page fc">
-      <PageHeader
-        title="Forecast"
-        actions={(
-          <div className="fc-controls">
-            {data !== null && data.accounts.length > 0 ? (
-              <SelectField
-                label="Account"
-                value={data.account?.accountId ?? ''}
-                onChange={(e) => setAccountId(e.target.value)}
-              >
-                {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
-              </SelectField>
-            ) : null}
-            <HorizonPicker value={horizon} onChange={setHorizon} />
-            {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
-          </div>
-        )}
-      />
+      <PageHeader title="Forecast" />
+      <div className="fc-controls">
+        {data !== null && data.accounts.length > 0 ? (
+          <SelectField
+            label="Account"
+            value={data.account?.accountId ?? ''}
+            onChange={(e) => setAccountId(e.target.value)}
+          >
+            {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
+          </SelectField>
+        ) : null}
+        <HorizonPicker value={horizon} onChange={setHorizon} />
+        {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
+      </div>
       {error !== null ? <Alert>{error}</Alert> : null}
       {body}
     </div>
