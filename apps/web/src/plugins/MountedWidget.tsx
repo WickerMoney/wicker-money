@@ -80,7 +80,12 @@ function InRealmWidget({ manifest, contribution, ctx, range, bare = false }: Mou
   const label = `${manifest.name} · ${contribution.title}`
   const content = (
     <ErrorBoundary label={label}>
-      <Suspense fallback={<Spinner label={`Loading ${contribution.title}`} />}>
+      <Suspense fallback={
+        <div className="widget-loading">
+          <Spinner label={`Loading ${contribution.title}`} />
+          <span aria-hidden="true">Loading {contribution.title}…</span>
+        </div>
+      }>
         <Widget ctx={ctx} size={contribution.defaultSize} range={range} />
       </Suspense>
     </ErrorBoundary>

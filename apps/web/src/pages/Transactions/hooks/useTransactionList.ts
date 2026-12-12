@@ -71,6 +71,12 @@ export interface TransactionList {
   readonly reload: () => Promise<void>
 }
 
+/** Rows per page to start with: 25 on a phone, where 50 cards is a very long scroll, 50 elsewhere. */
+function defaultPageSize(): number {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 560px)').matches ? 25 : 50
+}
+
 /**
  * Owns the transaction list: its filters, paging, current page and selection.
 
@@ -85,7 +91,7 @@ export function useTransactionList(status: ActionStatus): TransactionList {
   const [items, setItems] = useState<Transaction[] | null>(null)
   const [total, setTotal] = useState<number | null>(null)
   const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS)
-  const [limit, setLimit] = useState(50)
+  const [limit, setLimit] = useState(defaultPageSize)
   // The cursors of the pages after the first, in the order they were visited.
   // Empty means the first page is showing.
   const [cursors, setCursors] = useState<readonly string[]>([])

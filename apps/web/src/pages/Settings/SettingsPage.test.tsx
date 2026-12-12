@@ -30,7 +30,7 @@ describe('SettingsPage tabs', () => {
 
   it('switches views with the tabs', async () => {
     mount('/settings')
-    await userEvent.click(screen.getByRole('tab', { name: 'Data management' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Data' }))
     expect(screen.getByText('export section')).toBeTruthy()
     expect(screen.getByText('danger zone')).toBeTruthy()
     await userEvent.click(screen.getByRole('tab', { name: 'People' }))

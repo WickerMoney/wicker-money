@@ -41,7 +41,7 @@ export function CategoriesPage() {
         title="Categories"
         actions={(
           <>
-            <Button onClick={() => setAdding('rule')}>Add rule</Button>
+            <Button className="btn-quiet" onClick={() => setAdding('rule')}>Add rule</Button>
             <Button variant="primary" onClick={() => setAdding('category')}>Add category</Button>
           </>
         )}

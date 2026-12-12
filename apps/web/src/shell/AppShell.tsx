@@ -4,6 +4,7 @@ import type { PluginManifest } from '@wickermoney/plugin-sdk'
 import { ToastViewport, useFocusTrap } from '@wickermoney/ui-kit'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { useEscapeKey } from '../hooks/useEscapeKey.js'
+import { useAuth } from '../auth/index.js'
 import { AccountMenu } from './AccountMenu.js'
 import { GearIcon } from './icons/GearIcon.js'
 import { MenuIcon } from './icons/MenuIcon.js'
@@ -50,6 +51,8 @@ export function AppShell({ plugins }: AppShellProps) {
   const settingsNav = navEntriesFor(plugins, 'settings')
 
   const { pathname } = useLocation()
+  const { user } = useAuth()
+  const initial = (user?.email ?? '').charAt(0).toUpperCase() || '?'
   const [navOpen, setNavOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const barRef = useRef<HTMLElement>(null)
@@ -141,6 +144,10 @@ export function AppShell({ plugins }: AppShellProps) {
         </button>
         <img className="shell__bar-logo shell__brand-logo--light" src="/brand/wordmark-light.png" alt="Wicker Money" />
         <img className="shell__bar-logo shell__brand-logo--dark" src="/brand/wordmark-dark.png" alt="Wicker Money" />
+        {/* The drawer holds the account menu, two taps away; this is one tap to Settings and the account. */}
+        <NavLink to="/settings" className="shell__bar-account" aria-label="Account and settings">
+          <span className="shell__bar-avatar" aria-hidden="true">{initial}</span>
+        </NavLink>
       </header>
       <div className="shell__scrim" aria-hidden="true" onClick={closeNav} />
 

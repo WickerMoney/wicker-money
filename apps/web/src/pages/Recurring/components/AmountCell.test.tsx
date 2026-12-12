@@ -24,4 +24,10 @@ describe('AmountCell', () => {
     const { container } = render(<AmountCell value="500.0000" kind="transfer" currency="USD" />)
     expect(container.querySelector('.wm-amount--income')).toBeNull()
   })
+
+  it('draws the minus in its own span so it can hug the number', () => {
+    const { container } = render(<AmountCell value="-3625.70" kind="bill" currency="USD" />)
+    expect(container.querySelector('.wm-amount__minus')?.textContent).toBe('\u2212')
+    expect(container.textContent).toBe('\u2212$3,625.70')
+  })
 })

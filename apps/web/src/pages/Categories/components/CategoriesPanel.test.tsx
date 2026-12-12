@@ -113,4 +113,15 @@ describe('CategoriesPanel with the page owning the open groups', () => {
     expect(screen.getByText('Rent')).toBeTruthy()
     expect(screen.queryByText('Groceries')).toBeNull()
   })
+
+  it('marks a top-level category\'s empty Under cell so the phone card can drop the line, and names a child\'s parent', async () => {
+    const user = mount()
+    await user.click(screen.getByRole('button', { name: 'Show 2 subcategories of Food' }))
+    const top = screen.getByText('Pets').closest('tr') as HTMLElement
+    expect(top.querySelector('td[data-col="parent"] .cat-none')).not.toBeNull()
+    const child = screen.getByText('Groceries').closest('tr') as HTMLElement
+    const cell = child.querySelector('td[data-col="parent"]') as HTMLElement
+    expect(cell.querySelector('.cat-none')).toBeNull()
+    expect(cell.textContent).toBe('Food')
+  })
 })

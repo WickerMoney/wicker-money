@@ -1,7 +1,9 @@
-import { EmptyState, Spinner, Surface, Table } from '@wickermoney/ui-kit'
+import { useMemo } from 'react'
+import { EmptyState, Spinner, Stat, Surface, Table } from '@wickermoney/ui-kit'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import { formatMoney } from '../../../lib/formatMoney.js'
 import type { Account } from '../../../models/index.js'
+import { dominantCurrency, summarizeAccounts } from '../helpers/summarizeAccounts.js'
 import { useAccountEditing } from '../hooks/useAccountEditing.js'
 import { AccountActionsCell } from './AccountActionsCell.js'
 import { AccountBufferCell } from './AccountBufferCell.js'
@@ -40,12 +42,14 @@ export function AccountsPanel({
 }: AccountsPanelProps) {
   const row = useAccountEditing(status, onChanged)
   const busy = status.busy
+  const summary = useMemo(() => (accounts === null ? null : summarizeAccounts(accounts)), [accounts])
+  const defaultCurrency = useMemo(() => (accounts === null ? null : dominantCurrency(accounts)), [accounts])
 
   return (
     <Surface
       title="Your accounts"
       action={(
-        <label className="check">
+        <label className="check check--quiet">
           <input type="checkbox" checked={includeArchived}
                  onChange={(e) => onIncludeArchivedChange(e.target.checked)} />
           <span>Show archived</span>
@@ -54,16 +58,23 @@ export function AccountsPanel({
     >
 
       {accounts === null ? <Spinner /> : (
+        <>
+        {summary === null ? null : (
+          <div className="acct-summary" role="group" aria-label="Totals">
+            <Stat label="Assets" value={formatMoney(summary.assets, summary.currencyCode)} />
+            <Stat label="Debts" value={formatMoney(summary.debts, summary.currencyCode)} />
+          </div>
+        )}
         <Table
           caption="Accounts"
-          className="tbl-cards"
+          className="tbl-cards acct-table"
           columns={[
             { key: 'name', header: 'Name',
               render: (a: Account) => <AccountNameCell account={a} row={row} /> },
             { key: 'type', header: 'Type',
               render: (a: Account) => <AccountTypeCell account={a} row={row} /> },
             { key: 'currency', header: 'Currency',
-              render: (a: Account) => <AccountCurrencyCell account={a} row={row} /> },
+              render: (a: Account) => <AccountCurrencyCell account={a} row={row} defaultCurrency={defaultCurrency} /> },
             { key: 'bal', header: 'Balance', numeric: true,
               render: (a: Account) => formatMoney(a.balance, a.currencyCode) },
             { key: 'buffer', header: 'Buffer', numeric: true,
@@ -82,6 +93,7 @@ export function AccountsPanel({
           rowKey={(a) => a.id}
           empty={<EmptyState title="No accounts yet" hint="Add one to start recording transactions." />}
         />
+        </>
       )}
     </Surface>
   )

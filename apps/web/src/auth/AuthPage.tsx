@@ -25,6 +25,7 @@ export function AuthPage() {
   const [mode, setMode] = useState<'signin' | 'register'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const form = useFormErrors()
   const [busy, setBusy] = useState(false)
 
@@ -57,7 +58,7 @@ export function AuthPage() {
     <main className="auth">
       <div className="auth__panel">
         <div className="auth__brand">
-          <img className="shell__brand-logo shell__brand-logo--light" src="/brand/wordmark-light.png" alt="" />
+          <img className="shell__brand-logo shell__brand-logo--light" src="/brand/wordmark-light.png" alt="Wicker Money" />
           <img className="shell__brand-logo shell__brand-logo--dark" src="/brand/wordmark-dark.png" alt="" />
         </div>
         <Surface level={1} title={mode === 'signin' ? 'Sign in to Wicker Money' : 'Create your account'}>
@@ -65,21 +66,24 @@ export function AuthPage() {
             <Field label="Email" type="email" autoComplete="email" required
                    value={email} error={form.errors.fields['email']}
                    onChange={(e) => { setEmail(e.target.value); form.clearField('email') }} />
-            <Field label="Password" type="password" required
+            <Field label="Password" type={showPassword ? 'text' : 'password'} required
                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                   {...(mode === 'register' ? { hint: `At least ${MIN_PASSWORD} characters. A passphrase is easiest.` } : {})}
                    value={password} error={form.errors.fields['password']}
                    onChange={(e) => { setPassword(e.target.value); form.clearField('password') }} />
-            {mode === 'register' ? (
-              <p className="auth__hint">At least 12 characters. A passphrase is easiest.</p>
-            ) : null}
+            <label className="auth__show">
+              <input type="checkbox" checked={showPassword} onChange={(e) => { setShowPassword(e.target.checked) }} />
+              <span>Show password</span>
+            </label>
             <FormError message={form.errors.form} />
             <div className="auth__actions">
-              <Button type="submit" variant="primary" busy={busy}>
+              <Button type="submit" variant="primary" busy={busy} className="auth__submit">
                 {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
               </Button>
-              <Button onClick={() => { setMode(mode === 'signin' ? 'register' : 'signin'); form.clear() }}>
+              <button type="button" className="auth__switch"
+                      onClick={() => { setMode(mode === 'signin' ? 'register' : 'signin'); form.clear() }}>
                 {mode === 'signin' ? 'Create an account' : 'I already have an account'}
-              </Button>
+              </button>
             </div>
           </form>
         </Surface>

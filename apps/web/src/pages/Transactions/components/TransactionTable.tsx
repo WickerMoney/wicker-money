@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { EmptyState, Spinner, Table } from '@wickermoney/ui-kit'
-import { formatDateGroup } from '../../../lib/formatDate.js'
+import { formatDate } from '../../../lib/formatDate.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category, Transaction } from '../../../models/index.js'
 import { useTransactionEditing } from '../hooks/useTransactionEditing.js'
@@ -57,6 +57,9 @@ export function TransactionTable({
 
   if (items === null) return <Spinner />
 
+  // The Recurring column only shows while some listed row settles an occurrence: an empty column is clutter.
+  // The Link button in the actions cell is how a row gets one.
+  const showRecurring = matches !== undefined && items.some((t) => matches.byId.get(t.id)?.linked != null)
   const allSelected = items.length > 0 && items.every((t) => selected.has(t.id))
 
   return (
@@ -101,7 +104,7 @@ export function TransactionTable({
               ) },
             { key: 'amt', header: 'Amount', numeric: true,
               render: (t: Transaction) => <TransactionAmountCell transaction={t} /> },
-            ...(matches === undefined ? [] : [{ key: 'recur', header: 'Recurring',
+            ...(!showRecurring || matches === undefined ? [] : [{ key: 'recur', header: 'Recurring',
               render: (t: Transaction) => <TransactionRecurringCell transaction={t} matches={matches} busy={busy} /> }]),
             { key: 'actions', header: '',
               render: (t: Transaction) => (
@@ -118,7 +121,7 @@ export function TransactionTable({
           // The day is said once, above the rows it belongs to, rather than in a column of repeated dates.
           groupHeader={(t, previous) => (previous?.transaction_date === t.transaction_date
             ? null
-            : <time dateTime={t.transaction_date}>{formatDateGroup(t.transaction_date)}</time>)}
+            : <time dateTime={t.transaction_date}>{formatDate(t.transaction_date)}</time>)}
           rowDetail={(t) => (
             matches !== undefined && matches.picker?.transactionId === t.id
               ? <TransactionRecurringPicker transaction={t} matches={matches} busy={busy} />

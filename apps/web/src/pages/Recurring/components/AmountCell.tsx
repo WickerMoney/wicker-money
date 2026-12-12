@@ -1,5 +1,5 @@
-import { Amount } from '@wickermoney/ui-kit'
 import { formatMoney } from '../../../lib/formatMoney.js'
+import { MoneyAmount } from '../../../lib/MoneyAmount.js'
 import type { RecurringItem } from '../../../models/index.js'
 
 /** Props for {@link AmountCell}. */
@@ -17,5 +17,5 @@ export function AmountCell({ value, kind, currency }: AmountCellProps) {
   // A debt payment's headline is what it moves (positive); shown as the
   // outgoing it is from the household's point of view.
   const shown = kind === 'debt_payment' && !value.startsWith('-') ? `-${value}` : value
-  return <Amount value={formatMoney(shown, currency)} tone={kind === 'income' ? 'income' : 'neutral'} />
+  return <MoneyAmount value={formatMoney(shown, currency)} tone={kind === 'income' ? 'income' : 'neutral'} />
 }

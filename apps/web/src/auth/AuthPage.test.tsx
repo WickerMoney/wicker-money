@@ -56,4 +56,27 @@ describe('AuthPage', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Invalid email or password.')
   })
+
+  it('renders the title as the page h1 and names one logo', () => {
+    mount()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in to Wicker Money')
+    expect(document.querySelectorAll('img[alt="Wicker Money"]')).toHaveLength(1)
+  })
+
+  it('toggles the password visibility', async () => {
+    const { user } = mount()
+    const field = screen.getByLabelText('Password')
+    expect(field.getAttribute('type')).toBe('password')
+    await user.click(screen.getByLabelText('Show password'))
+    expect(field.getAttribute('type')).toBe('text')
+  })
+
+  it('shows the length hint on register, even after an error', async () => {
+    const { user } = mount()
+    expect(screen.queryByText(/At least 12 characters/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Create an account' }))
+    await user.type(screen.getByLabelText('Password'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByText(/At least 12 characters/)).toBeTruthy()
+  })
 })

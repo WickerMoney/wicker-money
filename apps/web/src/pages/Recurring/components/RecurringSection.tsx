@@ -1,4 +1,5 @@
-import { RowMenu, Surface, Table, type RowMenuItem } from '@wickermoney/ui-kit'
+import { useId } from 'react'
+import { RowMenu, Table, type RowMenuItem } from '@wickermoney/ui-kit'
 import { formatDate } from '../../../lib/formatDate.js'
 import type { RecurringItem } from '../../../models/index.js'
 import { describeSchedule } from '../helpers/describeSchedule.js'
@@ -49,12 +50,14 @@ function actionsFor(
 export function RecurringSection({
   title, items, currency, accountName, categoryName, busy, onEdit, onHistory, onEnd, onDelete,
 }: RecurringSectionProps) {
+  const headingId = useId()
   if (items.length === 0) return null
   return (
-    <Surface title={title}>
+    <section className="recur-group" aria-labelledby={headingId}>
+      <h3 className="recur-group__title" id={headingId}>{title}</h3>
       <Table
         caption={title}
-        className="tbl-cards"
+        className="tbl-cards recur-table"
         columns={[
           { key: 'name', header: 'Name', render: (i: RecurringItem) => (
             <div>
@@ -99,6 +102,6 @@ export function RecurringSection({
         rows={items}
         rowKey={(i) => i.id}
       />
-    </Surface>
+    </section>
   )
 }

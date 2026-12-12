@@ -1,6 +1,7 @@
 import { memo } from 'react'
-import { Amount, amountTone } from '@wickermoney/ui-kit'
+import { amountTone } from '@wickermoney/ui-kit'
 import { formatMoney } from '../../../lib/formatMoney.js'
+import { MoneyAmount } from '../../../lib/MoneyAmount.js'
 import type { Transaction } from '../../../models/index.js'
 
 /** Props for {@link TransactionAmountCell}. */
@@ -14,5 +15,5 @@ export interface TransactionAmountCellProps {
  * Editing it happens in the edit dialog. Memoized.
  */
 export const TransactionAmountCell = memo(function TransactionAmountCell({ transaction: t }: TransactionAmountCellProps) {
-  return <Amount value={formatMoney(t.amount)} tone={t.transfer_id !== null ? 'neutral' : amountTone(t.amount)} />
+  return <MoneyAmount value={formatMoney(t.amount)} tone={t.transfer_id !== null ? 'neutral' : amountTone(t.amount)} />
 })

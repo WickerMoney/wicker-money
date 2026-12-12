@@ -8,12 +8,14 @@ export interface AccountCurrencyCellProps {
   readonly account: Account
   /** The table's editing state. */
   readonly row: AccountEditing
+  /** The currency most accounts use; a row in it drops the line on a phone card. */
+  readonly defaultCurrency?: string | null
 }
 
 /** A row's currency code as text, or an input while the row is being edited. */
-export function AccountCurrencyCell({ account: a, row }: AccountCurrencyCellProps) {
+export function AccountCurrencyCell({ account: a, row, defaultCurrency = null }: AccountCurrencyCellProps) {
   const { editing } = row
-  if (editing?.id !== a.id) return <>{a.currencyCode}</>
+  if (editing?.id !== a.id) return <span className={a.currencyCode === defaultCurrency ? 'acct-default' : undefined}>{a.currencyCode}</span>
   return (
     <InlineInput
       style={{ width: '4.5em' }}

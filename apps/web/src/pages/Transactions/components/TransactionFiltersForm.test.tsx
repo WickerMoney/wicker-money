@@ -38,4 +38,18 @@ describe('TransactionFiltersForm', () => {
 
     expect(errorOf('To')).toBe('Must be on or after From.')
   })
+
+  it('offers Clear only when something is filtered or typed', async () => {
+    const { user } = mount()
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+
+    await user.type(screen.getByLabelText('Search merchant'), 'x')
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy()
+  })
+
+  it('shows Clear for an applied filter and uses a lowercase placeholder', () => {
+    mount({ accountId: 'a1' })
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search merchant…')).toBeTruthy()
+  })
 })

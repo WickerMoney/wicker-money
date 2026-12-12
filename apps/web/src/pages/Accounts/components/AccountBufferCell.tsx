@@ -24,9 +24,13 @@ const BUFFER_HINT = 'The lowest balance you want to keep. "Until payday" warns b
 export function AccountBufferCell({ account: a, row }: AccountBufferCellProps) {
   const { editing } = row
   if (editing?.id !== a.id) {
-    return SPENDABLE_TYPES.includes(a.accountType)
-      ? <span title={BUFFER_HINT}>{formatMoney(a.bufferAmount, a.currencyCode)}</span>
-      : <span className="acct-na">—</span>
+    if (!SPENDABLE_TYPES.includes(a.accountType)) return <span className="acct-na">—</span>
+    // A zero buffer is the default, so a phone card leaves it out (`acct-na` is dropped there too).
+    return (
+      <span title={BUFFER_HINT} className={/^[-+]?0*\.?0*$/.test(a.bufferAmount.trim()) ? 'acct-na' : undefined}>
+        {formatMoney(a.bufferAmount, a.currencyCode)}
+      </span>
+    )
   }
   if (!SPENDABLE_TYPES.includes(editing.accountType)) return <span className="acct-na">—</span>
   return (

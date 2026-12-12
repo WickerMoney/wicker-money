@@ -61,7 +61,7 @@ export function TriageBar({
   }
 
   return (
-    <div className="page__actions">
+    <div className="page__actions txn__triage">
       <Tabs
         label="Which transactions"
         idPrefix="txn-view"

@@ -93,6 +93,26 @@ describe('TransactionTable structure', () => {
     expect(groups[0]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-01')
   })
 
+  it('names each day as MM-DD-YYYY, with the year', () => {
+    renderWithToasts(<Harness />)
+    expect(screen.getByText('10-01-2026')).toBeTruthy()
+    expect(screen.getByText('10-02-2026')).toBeTruthy()
+  })
+
+  it('leaves the Recurring column out while no listed row is linked', () => {
+    const none = { ...makeMatches(), byId: new Map<string, TransactionMatchSummary>() }
+    renderWithToasts(
+      <TransactionTable
+        items={items} selected={new Set()} onlyUncategorized={false} categoryOptionsFor={() => []}
+        status={{ busy: false, message: null, begin: () => undefined, end: () => undefined } as never}
+        matches={none} onToggleSelected={() => undefined} onToggleAllSelected={() => undefined} onChanged={onChanged}
+      />,
+    )
+    const table = screen.getByRole('table', { name: 'Transactions' })
+    expect([...table.querySelectorAll('thead th')].map((th) => th.getAttribute('data-col')))
+      .toEqual(['sel', 'merchant', 'cat', 'amt', 'actions'])
+  })
+
   it('leaves the Recurring column out without matches, and the other columns in their order', () => {
     renderWithToasts(<Harness withMatches={false} />)
     const table = screen.getByRole('table', { name: 'Transactions' })

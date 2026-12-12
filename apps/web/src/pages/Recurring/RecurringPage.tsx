@@ -125,11 +125,11 @@ function Workspace({ list, accounts, categories, status, reload }: WorkspaceProp
               />
             </Surface>
           ) : (
-            <>
+            <Surface title="Recurring items">
               {section('Income', groups.income)}
               {section('Bills and debt payments', groups.outgoing)}
               {section('Transfers', groups.transfers)}
-            </>
+            </Surface>
           )}
         </div>
         {history !== null ? (

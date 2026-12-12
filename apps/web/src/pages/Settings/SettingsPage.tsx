@@ -25,7 +25,7 @@ const FRAGMENTS: Record<TabId, string> = { system: 'system', people: 'people', p
  * - People (`#people`): every account and its role. Owners only, so members see
  *   no tab for it and `#people` falls back to System settings.
  * - Plugins (`#plugins`): turn bundled plugins on and off.
- * - Data management (`#data`): export, and the erase actions.
+ * - Data (`#data`): export, and the erase actions.
  *
  * Only the selected view is mounted, so the owner-only people listing is not
  * requested until it is opened. Plugin-contributed settings pages do not render
@@ -42,7 +42,7 @@ export function SettingsPage() {
     { id: 'system', label: 'System settings' },
     ...(isOwner ? [{ id: 'people' as const, label: 'People' }] : []),
     { id: 'plugins', label: 'Plugins' },
-    { id: 'data', label: 'Data management' },
+    { id: 'data', label: 'Data' },
   ]
   const wanted = items.find((item) => `#${FRAGMENTS[item.id]}` === location.hash)
   const active: TabId = wanted?.id ?? 'system'

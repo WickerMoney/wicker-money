@@ -354,6 +354,24 @@ describe('paid / landed matching', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('folds suggestions behind an N suggestions row and keeps a weak match quiet', async () => {
+    const weak = { ...candidates.legs[0]!.candidates[0]!, confident: false }
+    serve(full, [{ occurrence: occurrence({}), accountId: 'chk', candidate: weak }])
+    renderWithToasts(<RecurringPage />)
+    const panel = (await screen.findByText('Did these land?')).closest('section') as HTMLElement
+    expect(within(panel).getByText('1 suggestion')).toBeTruthy()
+    expect(panel.querySelector('details')?.hasAttribute('open')).toBe(false)
+    expect(within(panel).getByRole('button', { name: 'Match' }).className).not.toContain('wm-btn--primary')
+  })
+
+  it('gives a confident match the primary button', async () => {
+    const strong = { ...candidates.legs[0]!.candidates[0]!, confident: true }
+    serve(full, [{ occurrence: occurrence({}), accountId: 'chk', candidate: strong }])
+    renderWithToasts(<RecurringPage />)
+    const panel = (await screen.findByText('Did these land?')).closest('section') as HTMLElement
+    expect(within(panel).getByRole('button', { name: 'Match' }).className).toContain('wm-btn--primary')
+  })
+
   it('shows no suggestions panel when there is nothing to confirm', async () => {
     serve(full)
     renderWithToasts(<RecurringPage />)

@@ -46,6 +46,9 @@ export function TransactionFiltersForm({
   const narrowed = filters.from !== '' || filters.to !== '' || filters.accountId !== '' || filters.categoryId !== ''
     || filters.sort !== 'date' || filters.direction !== 'desc'
 
+  // Clear only offers itself when there is something to clear: an applied or typed search, or a narrowed filter.
+  const clearable = narrowed || filters.search !== '' || search !== ''
+
   return (
     <form
       className="txn__filters"
@@ -62,19 +65,21 @@ export function TransactionFiltersForm({
       <Field
         label="Search merchant"
         value={search}
-        placeholder="COFFEE"
+        placeholder="Search merchant…"
         error={searchError}
         onChange={(e) => { setSearch(e.target.value); setSearchError(undefined) }}
       />
       <div className="txn__filter-actions">
         <Button type="submit" busy={busy}>Search</Button>
-        <Button
-          type="button"
-          busy={busy}
-          onClick={() => { setSearch(''); setSearchError(undefined); onClear() }}
-        >
-          Clear
-        </Button>
+        {clearable ? (
+          <Button
+            type="button"
+            busy={busy}
+            onClick={() => { setSearch(''); setSearchError(undefined); onClear() }}
+          >
+            Clear
+          </Button>
+        ) : null}
       </div>
       </div>
       {/* Search is always there; the rest waits behind "Filters" until it is in use. */}
