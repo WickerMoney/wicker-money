@@ -1,4 +1,4 @@
-import { Button, FormError, IconButton } from '@wickermoney/ui-kit'
+import { Button, FormError, RowMenu } from '@wickermoney/ui-kit'
 import type { Category } from '../../../models/index.js'
 import type { CategoryEditing } from '../state/CategoryEditing.js'
 
@@ -13,9 +13,8 @@ export interface CategoryActionsCellProps {
 }
 
 /**
- * A row's icon buttons: Edit, Disable/Enable and Delete, or Save and Cancel
- * while the row is being edited. Icons carry their name as an accessible label
- * and tooltip.
+ * A row's "⋯" menu: Edit, Disable/Enable and Delete, or Save and Cancel
+ * while the row is being edited.
  */
 export function CategoryActionsCell({ category: c, row, busy }: CategoryActionsCellProps) {
   if (row.editing?.id === c.id) {
@@ -30,15 +29,15 @@ export function CategoryActionsCell({ category: c, row, busy }: CategoryActionsC
     )
   }
   return (
-    <div className="wm-row-actions">
-      <IconButton icon="edit" label="Edit" busy={busy} onClick={() => row.start(c)} />
-      <IconButton
-        icon={c.is_enabled ? 'disable' : 'enable'}
-        label={c.is_enabled ? 'Disable' : 'Enable'}
-        busy={busy}
-        onClick={() => void row.setEnabled(c, !c.is_enabled)}
-      />
-      <IconButton icon="delete" label="Delete" variant="danger" busy={busy} onClick={() => void row.remove(c)} />
-    </div>
+    <RowMenu
+      label={`Actions for ${c.name}`}
+      busy={busy}
+      items={[
+        { id: 'edit', label: 'Edit', onSelect: () => { row.start(c) } },
+        { id: 'enabled', label: c.is_enabled ? 'Disable' : 'Enable', onSelect: () => { void row.setEnabled(c, !c.is_enabled) } },
+        { id: 'sep', separator: true },
+        { id: 'delete', label: 'Delete', danger: true, onSelect: () => { void row.remove(c) } },
+      ]}
+    />
   )
 }

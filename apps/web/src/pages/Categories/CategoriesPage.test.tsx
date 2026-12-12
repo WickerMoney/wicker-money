@@ -42,7 +42,8 @@ describe('the Categories page', () => {
     const user = userEvent.setup()
     mount()
     const row = (await screen.findByText('Food')).closest('tr, li, [role="row"], .tbl-card') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Disable' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Disable' }))
 
     expect(await findToast("Disabled 'Food'.")).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()

@@ -1,17 +1,24 @@
 import {
-  Button, CategoryOptions, FormError, NO_FORM_ERRORS, SelectField, formErrorsFrom, useToast, type FormErrors,
+  Button, CategoryOptions, FormError, NO_FORM_ERRORS, SelectField, Tabs, formErrorsFrom, useToast, type FormErrors,
 } from '@wickermoney/ui-kit'
 import { useState } from 'react'
 import { api } from '../../../api/client.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category } from '../../../models/index.js'
 
+/** The views of the list the tabs choose between. */
+export type TransactionView = 'all' | 'uncategorized' | 'suggested'
+
 /** Props for {@link TriageBar}. */
 export interface TriageBarProps {
-  /** Whether the list is filtered to uncategorized transactions. */
-  readonly onlyUncategorized: boolean
-  /** Called when the filter checkbox changes. */
-  readonly onOnlyUncategorizedChange: (checked: boolean) => void
+  /** Which view the list is showing. */
+  readonly view: TransactionView
+  /** Called when the All / Uncategorized / Suggested tab changes. */
+  readonly onViewChange: (view: TransactionView) => void
+  /** Whether row checkboxes are showing. Without `onToggleSelecting` there is no Select button. */
+  readonly selecting?: boolean
+  /** Turns selection on or off. */
+  readonly onToggleSelecting?: () => void
   /** Ids of the transactions a bulk action applies to. */
   readonly selectedIds: ReadonlySet<string>
   /** Categories offered for bulk assignment. */
@@ -30,7 +37,7 @@ export interface TriageBarProps {
  * filtering to the uncategorized rows and filing a selection into one category.
  */
 export function TriageBar({
-  onlyUncategorized, onOnlyUncategorizedChange, selectedIds, enabledCategories, status, onApplied,
+  view, onViewChange, selecting = false, onToggleSelecting, selectedIds, enabledCategories, status, onApplied,
 }: TriageBarProps) {
   const [bulkCategoryId, setBulkCategoryId] = useState('')
   const [errors, setErrors] = useState<FormErrors>(NO_FORM_ERRORS)
@@ -55,11 +62,19 @@ export function TriageBar({
 
   return (
     <div className="page__actions">
-      <label className="check">
-        <input type="checkbox" checked={onlyUncategorized}
-               onChange={(e) => onOnlyUncategorizedChange(e.target.checked)} />
-        <span>Only uncategorized</span>
-      </label>
+      <Tabs
+        label="Which transactions"
+        idPrefix="txn-view"
+        value={view}
+        items={[{ id: 'all', label: 'All' }, { id: 'uncategorized', label: 'Uncategorized' }, { id: 'suggested', label: 'Suggested' }]}
+        onChange={(id) => onViewChange(id as TransactionView)}
+      />
+
+      {onToggleSelecting === undefined ? null : (
+        <Button type="button" aria-pressed={selecting} onClick={onToggleSelecting}>
+          {selecting ? 'Done' : 'Select'}
+        </Button>
+      )}
 
       {selectedIds.size > 0 ? (
         <>

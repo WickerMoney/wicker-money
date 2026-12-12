@@ -58,7 +58,7 @@ const frameOf = (page, title) => page.frameLocator(`iframe[title^="${title}"]`)
 const SHOTS = [
   { persona: 'hero', password: 'SeedHero!2026', setup: addDemoDebts, pages: [
     { name: 'dashboard', href: '/' },
-    { name: 'insights', href: '/', scrollTo: 'Money in and out' },
+    { name: 'insights', href: '/', scrollTo: 'Charts', scrollToRole: 'tablist' },
     { name: 'recurring', href: '/recurring' },
     { name: 'budgets', href: '/p/wickermoney.budgets/budgets' },
     { name: 'debt-payoff', href: '/p/wickermoney.debt-payoff/debt-payoff' },
@@ -87,7 +87,7 @@ const SHOTS = [
       await frameOf(page, 'Reports').getByRole('button', { name: 'Share', exact: true }).click()
       await frameOf(page, 'Reports').getByRole('button', { name: /save image/i }).waitFor()
     } },
-    { name: 'plugins', href: '/settings', scrollTo: 'Plugins' },
+    { name: 'plugins', href: '/settings', after: async page => { await page.getByRole('tab', { name: 'Plugins' }).click() } },
   ] },
   { persona: 'household', password: 'SeedHousehold!2026', pages: [
     { name: 'transactions', href: '/transactions' },
@@ -183,8 +183,11 @@ try {
         await page.waitForTimeout(2000) // chart and widget mounts
         if (shot.after) await shot.after(page)
         if (shot.scrollTo) {
-          await page.getByRole('heading', { name: shot.scrollTo, exact: true }).first().scrollIntoViewIfNeeded()
-          await page.getByRole('heading', { name: shot.scrollTo, exact: true }).first().evaluate(el => {
+          const target = shot.scrollToRole === 'tablist'
+            ? page.getByRole('tablist', { name: shot.scrollTo }).first()
+            : page.getByRole('heading', { name: shot.scrollTo, exact: true }).first()
+          await target.scrollIntoViewIfNeeded()
+          await target.evaluate(el => {
             const card = el.closest('section') ?? el
             globalThis.scrollBy(0, card.getBoundingClientRect().top - 24)
           })

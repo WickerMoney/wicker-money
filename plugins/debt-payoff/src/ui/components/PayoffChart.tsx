@@ -1,5 +1,4 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Button } from '@wickermoney/ui-kit'
 import type { PayoffPlan } from '../../shared/index.js'
 import { areaPath } from '../helpers/areaPath.js'
 import { axisMoney } from '../helpers/axisMoney.js'
@@ -102,11 +101,23 @@ export function PayoffChart({ plan, colors, formatMoney, formatDate }: PayoffCha
 
   return (
     <div className="dp-chart">
-      <div className="dp-chart__view">
-        <Button onClick={() => { setHover(null); setAsTable((v) => !v) }}>
-          {asTable ? 'Show as chart' : 'Show as table'}
-        </Button>
+      <div className="dp-chart__head">
+        <h2 className="dp-chart__title">What you owe, month by month</h2>
+        <div className="dp-view" role="group" aria-label="View">
+          <button type="button" className="dp-view__btn" aria-pressed={!asTable} onClick={() => { setHover(null); setAsTable(false) }}>Chart</button>
+          <button type="button" className="dp-view__btn" aria-pressed={asTable} onClick={() => { setHover(null); setAsTable(true) }}>Table</button>
+        </div>
       </div>
+      {!asTable && model.bands.length > 1 ? (
+        <ul className="dp-legend" aria-label="Key to the chart, top band first">
+          {[...model.bands].reverse().map((b) => (
+            <li key={b.id}>
+              <span className="dp-swatch" aria-hidden="true" style={{ background: b.color }} />
+              {b.name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {asTable ? (
         <ScheduleTable plan={plan} formatMoney={formatMoney} formatDate={formatDate} />
@@ -160,16 +171,6 @@ export function PayoffChart({ plan, colors, formatMoney, formatDate }: PayoffCha
         </div>
       )}
 
-      {!asTable && model.bands.length > 1 ? (
-        <ul className="dp-legend" aria-label="Key to the chart, top band first">
-          {[...model.bands].reverse().map((b) => (
-            <li key={b.id}>
-              <span className="dp-swatch" aria-hidden="true" style={{ background: b.color }} />
-              {b.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   )
 }

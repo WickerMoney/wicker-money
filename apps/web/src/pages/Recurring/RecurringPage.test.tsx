@@ -207,7 +207,8 @@ describe('the form', () => {
     const user = userEvent.setup()
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Vacation Fund')).closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
 
     expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('200.0000')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -258,7 +259,8 @@ describe('paid / landed matching', () => {
     const user = userEvent.setup()
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Mortgage')).closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'History' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'History' }))
     await screen.findByText('Upcoming')
     await user.click(screen.getByRole('button', { name: 'Change' }))
     return user
@@ -414,7 +416,8 @@ describe('paid / landed matching', () => {
     const user = userEvent.setup()
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Mortgage')).closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'History' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'History' }))
 
     expect(await screen.findByText('Paid')).toBeTruthy()
     expect(screen.getByText(/BANK MORTGAGE/).textContent).toContain(formatDate('2026-08-31'))
@@ -433,7 +436,8 @@ describe('paid / landed matching', () => {
     const user = userEvent.setup()
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Mortgage')).closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'History' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'History' }))
     await screen.findByText('Upcoming')
 
     await user.click(screen.getByRole('button', { name: 'Skip' }))
@@ -462,10 +466,12 @@ describe('ending and deleting an item', () => {
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Vacation Fund')).closest('tr') as HTMLElement
 
-    await user.click(within(row).getByRole('button', { name: 'End' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'End' }))
     await waitFor(() => { expect(shownToasts()).toEqual(["Ended 'Vacation Fund'."]) })
 
-    await user.click(within((await screen.findByText('Vacation Fund')).closest('tr') as HTMLElement).getByRole('button', { name: 'Delete' }))
+    await user.click(within((await screen.findByText('Vacation Fund')).closest('tr') as HTMLElement).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await waitFor(() => { expect(shownToasts()).toEqual(["Deleted 'Vacation Fund'."]) })
   })
 
@@ -477,7 +483,8 @@ describe('ending and deleting an item', () => {
     renderWithToasts(<RecurringPage />)
     const row = (await screen.findByText('Vacation Fund')).closest('tr') as HTMLElement
 
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     await waitFor(() => { expect(shownToasts()).toEqual(['Error: Something still depends on that item.']) })
     expect(screen.queryByRole('alert')).toBeNull()

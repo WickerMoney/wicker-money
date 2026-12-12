@@ -112,6 +112,7 @@ describe('switching a plugin off from Settings', () => {
     expect(within(primaryNav()).getByRole('link', { name: 'Budgets' })).toBeTruthy()
 
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'Plugins' }))
     await userEvent.click(await screen.findByRole('switch', { name: 'Enable Budgets' }))
 
     await waitFor(() => { expect(within(primaryNav()).queryByRole('link', { name: 'Budgets' })).toBeNull() })
@@ -125,6 +126,7 @@ describe('switching a plugin off from Settings', () => {
 
     // And on again: everything returns.
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'Plugins' }))
     await userEvent.click(await screen.findByRole('switch', { name: 'Enable Budgets' }))
     await waitFor(() => { expect(within(primaryNav()).getByRole('link', { name: 'Budgets' })).toBeTruthy() })
     await userEvent.click(within(primaryNav()).getByRole('link', { name: 'Budgets' }))

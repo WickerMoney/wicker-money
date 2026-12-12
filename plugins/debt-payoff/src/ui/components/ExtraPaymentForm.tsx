@@ -36,7 +36,7 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
   return (
     <form className="dp-extra" onSubmit={(e) => void submit(e)} ref={ref} noValidate>
       <Field
-        label="Extra for all debts (follows the strategy)"
+        label="Extra each month, all debts"
         hint="On top of your minimums, aimed at one debt at a time by the strategy. Enter 0 for none. To pay extra toward one particular debt, set it on that debt."
         inputMode="decimal"
         autoComplete="off"

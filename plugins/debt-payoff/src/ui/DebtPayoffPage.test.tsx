@@ -15,7 +15,7 @@ const store = (): Debt => makeDebt({ id: 'store', name: 'Store card', balance: '
 async function open(backend: Backend, ctx = makeCtx(backend.api)) {
   const user = userEvent.setup()
   render(<DebtPayoffPage ctx={ctx} />)
-  await screen.findByText(/Debt free|Not debt free/)
+  await screen.findByText(/from now\.$|^Not debt free/)
   return { user, ctx }
 }
 
@@ -24,6 +24,12 @@ const orderRows = () =>
   within(screen.getByRole('table', { name: 'Debts in the order the plan pays them' }))
     .getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]?.textContent)
 
+/** Opens a debt's "⋯" menu and chooses Edit. */
+async function editDebt(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  await user.click(screen.getByRole('button', { name: `Actions for ${name}` }))
+  await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+}
+
 describe('the plan', () => {
   it('lists the debts and answers when the last one is paid', async () => {
     await open(makeBackend([visa(), car(), store()]))
@@ -31,8 +37,8 @@ describe('the plan', () => {
     expect(within(debts).getAllByRole('row')).toHaveLength(4)
     expect(within(debts).getByText('Car loan')).not.toBeNull()
     expect(screen.getByText(/Debt free on \d{4}-\d{2}-\d{2}, .* from now\./)).not.toBeNull()
-    expect(screen.getByText('Debt-free date')).not.toBeNull()
-    expect(screen.getByText('Interest saved vs minimums only')).not.toBeNull()
+    expect(screen.getByText('Saved vs. minimums only')).not.toBeNull()
+    expect(screen.getByText('Select a debt to see its schedule, payments and lump sums.')).not.toBeNull()
     expect(screen.getByText(/Paying only the minimums: debt free/)).not.toBeNull()
   })
 
@@ -59,7 +65,7 @@ describe('the plan', () => {
   it('refuses a bad extra amount on its own field, then applies a good one', async () => {
     const backend = makeBackend([visa(), car()])
     const { user } = await open(backend)
-    const extra = screen.getByLabelText('Extra for all debts (follows the strategy)')
+    const extra = screen.getByLabelText('Extra each month, all debts')
 
     await user.clear(extra)
     await user.type(extra, '1,5')
@@ -69,11 +75,11 @@ describe('the plan', () => {
     expect(descriptionOf(extra)).toMatch(/at most four decimal places/)
     expect(backend.api.put).not.toHaveBeenCalled()
 
-    const before = screen.getByText(/Debt free on/).textContent
+    const before = screen.getByText(/Debt free on \d/).textContent
     await user.clear(extra)
     await user.type(extra, '200')
     await user.click(screen.getByRole('button', { name: 'Update plan' }))
-    await waitFor(() => expect(screen.getByText(/Debt free on/).textContent).not.toBe(before))
+    await waitFor(() => expect(screen.getByText(/Debt free on \d/).textContent).not.toBe(before))
     expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/settings'), { extraPayment: '200' })
     expect(extra.getAttribute('aria-invalid')).not.toBe('true')
   })
@@ -105,12 +111,13 @@ describe('the plan', () => {
 describe('leaving a debt out of the plan', () => {
   const mortgage = (): Debt =>
     makeDebt({ id: 'mortgage', name: 'Mortgage', balance: '300000.0000', apr: '6.0000', minimumPayment: '1800.0000' })
-  const inPlan = (name: string) => screen.getByRole('checkbox', { name: `Include ${name} in the payoff plan` }) as HTMLInputElement
+  const inPlan = (name: string) => screen.getByRole('switch', { name: `Include ${name} in the payoff plan` }) as HTMLButtonElement
+  const isOn = (el: HTMLElement) => el.getAttribute('aria-checked') === 'true'
 
   it('has a box for every debt, ticked unless the debt is left out', async () => {
     await open(makeBackend([visa(), makeDebt({ id: 'out', name: 'Out', included: false })]))
-    expect(inPlan('Visa').checked).toBe(true)
-    expect(inPlan('Out').checked).toBe(false)
+    expect(isOn(inPlan('Visa'))).toBe(true)
+    expect(isOn(inPlan('Out'))).toBe(false)
   })
 
   it('saves at once, takes the debt out of the plan, and says what the date leaves out', async () => {
@@ -149,7 +156,7 @@ describe('leaving a debt out of the plan', () => {
     const backend = makeBackend([mortgage(), visa(), store()])
     const { user } = await open(backend)
     await user.click(inPlan('Visa'))
-    await waitFor(() => expect(inPlan('Visa').checked).toBe(false))
+    await waitFor(() => expect(isOn(inPlan('Visa'))).toBe(false))
     await user.click(inPlan('Store card'))
     await waitFor(() => expect(screen.getByText(/^Debt free \(excluding Visa and Store card\) on /)).not.toBeNull())
 
@@ -157,7 +164,7 @@ describe('leaving a debt out of the plan', () => {
     expect((await screen.findByText(/Nothing is in the plan/)).getAttribute('role')).toBe('status')
     expect(screen.queryByText(/Debt free/)).toBeNull()
     // The list is still there, and so is the way back.
-    expect(screen.getAllByRole('checkbox', { name: /in the payoff plan$/ })).toHaveLength(3)
+    expect(screen.getAllByRole('switch', { name: /in the payoff plan$/ })).toHaveLength(3)
   })
 
   it('disables the box on an archived debt', async () => {
@@ -166,7 +173,7 @@ describe('leaving a debt out of the plan', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Show archived' }))
     await screen.findByText('Old')
     expect(inPlan('Old').disabled).toBe(true)
-    expect(inPlan('Old').checked).toBe(false)
+    expect(isOn(inPlan('Old'))).toBe(false)
   })
 
   it('shows a failure to save as an alert and leaves the box as it was', async () => {
@@ -175,7 +182,7 @@ describe('leaving a debt out of the plan', () => {
     backend.api.put.mockRejectedValueOnce(new Error('Could not reach the server.'))
     await user.click(inPlan('Visa'))
     expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server.')
-    expect(inPlan('Visa').checked).toBe(true)
+    expect(isOn(inPlan('Visa'))).toBe(true)
   })
 
   it('is offered in the dialog, on by default, and sent with the debt', async () => {
@@ -199,7 +206,7 @@ describe('leaving a debt out of the plan', () => {
   it('is read from the saved debt when editing, and an archived debt cannot be switched on', async () => {
     const backend = makeBackend([makeDebt({ id: 'out', name: 'Out', included: false }), visa()])
     const { user } = await open(backend)
-    await user.click(screen.getByRole('button', { name: 'Edit Out' }))
+    await editDebt(user, 'Out')
     const dialog = screen.getByRole('dialog', { name: 'Edit Out' })
     const box = within(dialog).getByRole('checkbox', { name: /Include in the payoff plan/ }) as HTMLInputElement
     expect(box.checked).toBe(false)
@@ -208,13 +215,13 @@ describe('leaving a debt out of the plan', () => {
     expect(within(dialog).getByText(/An archived debt is never in the plan/)).not.toBeNull()
   })
 
-  it('keeps keyboard focus on the In plan box while the change saves', async () => {
+  it('keeps keyboard focus on the In plan switch while the change saves', async () => {
     const { user } = await open(makeBackend([makeDebt({ id: 'm', name: 'Mortgage' }), visa()]))
-    const box = screen.getByRole('checkbox', { name: 'Include Mortgage in the payoff plan' }) as HTMLInputElement
+    const box = inPlan('Mortgage')
     box.focus()
     await user.keyboard(' ')
     await screen.findByText(/Not in this plan: Mortgage\./)
-    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Include Mortgage in the payoff plan' }))
+    expect(document.activeElement).toBe(inPlan('Mortgage'))
   })
 
   it('states the rule on the page', async () => {
@@ -249,7 +256,7 @@ describe('extra paid toward one debt', () => {
   it('refuses a bad amount on its own field and sends nothing', async () => {
     const backend = makeBackend([visa()])
     const { user } = await open(backend)
-    await user.click(screen.getByRole('button', { name: 'Edit Visa' }))
+    await editDebt(user, 'Visa')
     const dialog = screen.getByRole('dialog', { name: 'Edit Visa' })
     const field = within(dialog).getByLabelText('Extra each month toward this debt (optional)')
     await user.type(field, '1,5')
@@ -265,7 +272,7 @@ describe('extra paid toward one debt', () => {
     const { user } = await open(backend)
     expect(screen.queryByText(/earmarked/)).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Edit Visa' }))
+    await editDebt(user, 'Visa')
     const dialog = screen.getByRole('dialog', { name: 'Edit Visa' })
     await user.type(within(dialog).getByLabelText('Extra each month toward this debt (optional)'), '100')
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
@@ -276,16 +283,17 @@ describe('extra paid toward one debt', () => {
     expect(await screen.findByText(/Each month: \$295\.0000 pooled \+ \$100\.0000 earmarked for single debts/)).not.toBeNull()
     expect(within(rowOf('Visa')).getByText('$100')).not.toBeNull()
     expect(within(rowOf('Car loan')).getByText('—')).not.toBeNull()
-    expect(screen.getByText('Pooled each month')).not.toBeNull()
+    // The headline tile counts both: 295 pooled + 100 earmarked.
+    expect(screen.getByText(/\$395\.0000 a month in total/)).not.toBeNull()
   })
 
   it('fills the field from the saved debt, and a debt with none is blank', async () => {
     const backend = makeBackend([makeDebt({ id: 'a', name: 'A', extraPayment: '25.5000' }), makeDebt({ id: 'b', name: 'B' })])
     const { user } = await open(backend)
-    await user.click(screen.getByRole('button', { name: 'Edit A' }))
+    await editDebt(user, 'A')
     expect((screen.getByLabelText('Extra each month toward this debt (optional)') as HTMLInputElement).value).toBe('25.50')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    await user.click(screen.getByRole('button', { name: 'Edit B' }))
+    await editDebt(user, 'B')
     expect((screen.getByLabelText('Extra each month toward this debt (optional)') as HTMLInputElement).value).toBe('')
   })
 
@@ -305,7 +313,7 @@ describe('extra paid toward one debt', () => {
 
   it('calls the shared amount what it is, and explains the rule on the page', async () => {
     await open(makeBackend([visa()]))
-    expect(descriptionOf(screen.getByLabelText('Extra for all debts (follows the strategy)'))).toMatch(/set it on that debt/)
+    expect(descriptionOf(screen.getByLabelText('Extra each month, all debts'))).toMatch(/set it on that debt/)
     expect(screen.getByText(/When that debt is paid off the amount stops; it does not move to another/)).not.toBeNull()
   })
 })
@@ -326,7 +334,7 @@ describe('the chart', () => {
     await user.keyboard('{End}')
     await waitFor(() => expect(live.textContent).toMatch(/Paid off: .*\$0\.0000 still owed|still owed\. .*Paid off/))
 
-    await user.click(screen.getByRole('button', { name: 'Show as table' }))
+    await user.click(screen.getByRole('button', { name: 'Table' }))
     const table = screen.getByRole('table', { name: 'The payoff plan, month by month' })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Month', 'Date', 'Paid', 'Interest added', 'Still owed', 'Paid off',
@@ -336,7 +344,7 @@ describe('the chart', () => {
 
     await user.click(screen.getByRole('button', { name: /Show all \d+/ }))
     expect(screen.getByText(/Showing (\d+) of \1 months\./)).not.toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Show as chart' }))
+    await user.click(screen.getByRole('button', { name: 'Chart' }))
     expect(screen.getByRole('img', { name: /Total owed/ })).not.toBeNull()
   })
 
@@ -358,7 +366,8 @@ describe('adding and editing a debt', () => {
     for (const label of ['Name', 'Balance', 'Interest rate (% a year)', 'Minimum payment (a month)']) {
       expect(within(dialog).getByLabelText(label).getAttribute('aria-invalid')).toBe('true')
     }
-    expect(document.activeElement).toBe(within(dialog).getByLabelText('Name'))
+    // Focus moves in an effect after the errors render, so wait for it rather than assume it has run.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Name')))
     expect(backend.api.post).not.toHaveBeenCalled()
 
     // Fixing a field clears its message.
@@ -427,7 +436,7 @@ describe('adding and editing a debt', () => {
   it('edits a saved debt from its values and can archive it', async () => {
     const backend = makeBackend([visa(), car()])
     const { user } = await open(backend)
-    await user.click(screen.getByRole('button', { name: 'Edit Visa' }))
+    await editDebt(user, 'Visa')
     const dialog = screen.getByRole('dialog', { name: 'Edit Visa' })
     expect((within(dialog).getByLabelText('Balance') as HTMLInputElement).value).toBe('1500.00')
     expect((within(dialog).getByLabelText('Interest rate (% a year)') as HTMLInputElement).value).toBe('22.99')
@@ -436,13 +445,13 @@ describe('adding and editing a debt', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/visa'), expect.objectContaining({ archived: true }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Visa' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for Visa' })).toBeNull())
   })
 
   it('asks once before removing a debt, and keeps it on "Keep it"', async () => {
     const backend = makeBackend([visa(), car()])
     const { user } = await open(backend)
-    await user.click(screen.getByRole('button', { name: 'Edit Visa' }))
+    await editDebt(user, 'Visa')
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Remove this debt' }))
     expect(document.activeElement).toBe(within(dialog).getByRole('group', { name: 'Remove Visa' }))
@@ -483,11 +492,11 @@ describe('a long list', () => {
     const format = vi.fn((value: string) => `$${value}`)
     const ctx = { ...makeCtx(backend.api), formatMoney: format }
     const { user } = await open(backend, ctx)
-    expect(screen.getAllByRole('button', { name: /^Edit Debt/ })).toHaveLength(50)
+    expect(screen.getAllByRole('button', { name: /^Actions for Debt/ })).toHaveLength(50)
 
     // Typing lives in the form: nothing else on the page is formatted again.
     const before = format.mock.calls.length
-    await user.type(screen.getByLabelText('Extra for all debts (follows the strategy)'), '12345')
+    await user.type(screen.getByLabelText('Extra each month, all debts'), '12345')
     expect(format.mock.calls.length).toBe(before)
 
     // Opening a dialog re-renders the page, but the memoised debt list does not
@@ -576,13 +585,13 @@ describe('deferred loans, promotions and compounding', () => {
 
   it('opens the section when the debt already uses it, and when a problem is inside it', async () => {
     const { user } = await open(makeBackend([loan(), visa()]))
-    await user.click(screen.getByRole('button', { name: 'Edit Student loan' }))
+    await editDebt(user, 'Student loan')
     const open1 = screen.getByRole('dialog', { name: 'Edit Student loan' })
     expect(open1.querySelector('details')?.open).toBe(true)
     expect((within(open1).getByLabelText('Repayment starts on') as HTMLInputElement).value).toBe('2027-04-10')
     await user.click(within(open1).getByRole('button', { name: 'Cancel' }))
 
-    await user.click(screen.getByRole('button', { name: 'Edit Visa' }))
+    await editDebt(user, 'Visa')
     const dialog = screen.getByRole('dialog', { name: 'Edit Visa' })
     expect(dialog.querySelector('details')?.open).toBe(false)
   })
@@ -631,7 +640,7 @@ describe('Custom order', () => {
     const backend = makeBackend(trio())
     backend.state.settings = { ...backend.state.settings, extraPayment: '300.0000' }
     const { user } = await choose(backend)
-    const totals = () => (document.querySelector('.dp-totals') as HTMLElement).textContent
+    const totals = () => (document.querySelector('.dp-headline-tiles') as HTMLElement).textContent
     const before = totals()
 
     const up = screen.getByRole('button', { name: 'Move up Store card' })
@@ -727,8 +736,11 @@ describe('Custom order', () => {
     await user.keyboard('{Enter}')
     expect((await screen.findByRole('alert')).textContent).toContain('Send every debt that is not archived.')
     expect(names()).toEqual(['Visa', 'Car loan', 'Store card'])
-    expect(document.activeElement).toBe(up)
-    expect(up.getAttribute('aria-disabled')).toBeNull()
+    // The alert can show before the request settles and the control is released: wait for that.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(up)
+      expect(up.getAttribute('aria-disabled')).toBeNull()
+    })
   })
 
   it('sends only the debts that are not archived, and keeps archived ones out of the list', async () => {

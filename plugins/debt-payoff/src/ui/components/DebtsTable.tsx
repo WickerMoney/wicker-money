@@ -1,6 +1,6 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type MouseEvent } from 'react'
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
-import { IconButton, Table, type Column } from '@wickermoney/ui-kit'
+import { RowMenu, Switch, Table, type Column } from '@wickermoney/ui-kit'
 import { shownBalance } from '../helpers/shownBalance.js'
 import { EstimatedChip } from './EstimatedChip.js'
 import { rateText } from '../helpers/rateText.js'
@@ -37,6 +37,7 @@ export interface DebtsTableProps {
 export const DebtsTable = memo(function DebtsTable({
   debts, colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded,
 }: DebtsTableProps) {
+  const showExtra = debts.some((d) => !isZeroMoney(d.extraPayment))
   const columns = useMemo<readonly Column<Debt>[]>(() => [
     {
       key: 'name',
@@ -49,7 +50,10 @@ export const DebtsTable = memo(function DebtsTable({
             style={{ background: d.archived || !d.included ? 'transparent' : (colors.get(d.id) ?? 'var(--wm-chart-other)') }}
           />
           <span>
-            <button type="button" className="dp-link" aria-label={`Open ${d.name}`} onClick={() => onOpen(d)}>{d.name}</button>
+            <button type="button" className="dp-link" aria-label={`Open ${d.name}`} onClick={() => onOpen(d)}>
+              {d.name}
+              <span className="dp-link__chevron" aria-hidden="true">›</span>
+            </button>
             {d.archived ? <span className="dp-tag">Archived</span> : null}
             {!d.archived && !d.included ? <span className="dp-tag">Not in plan</span> : null}
             {d.accountId !== null ? (
@@ -84,6 +88,8 @@ export const DebtsTable = memo(function DebtsTable({
     },
     { key: 'apr', header: 'Rate', numeric: true, render: (d) => rateText(d.apr) },
     { key: 'minimum', header: 'Minimum', numeric: true, render: (d) => formatMoney(d.minimumPayment) },
+    // The column is left out while no debt has one: a column of dashes is noise.
+    ...(showExtra ? ([
     {
       key: 'extra',
       header: 'Extra a month',
@@ -97,7 +103,8 @@ export const DebtsTable = memo(function DebtsTable({
           </>
         )
       },
-    },
+    }
+    ] satisfies Column<Debt>[]) : []),
     {
       key: 'payoff',
       header: 'Paid off',
@@ -113,21 +120,44 @@ export const DebtsTable = memo(function DebtsTable({
       key: 'included',
       header: 'In plan',
       render: (d) => (
-        <input
-          type="checkbox"
+        <Switch
           aria-label={`Include ${d.name} in the payoff plan`}
           checked={d.included && !d.archived}
           disabled={d.archived}
-          onChange={(e) => { if (!busy) onToggleIncluded(d, e.target.checked) }}
+          busy={busy}
+          onChange={(next) => { onToggleIncluded(d, next) }}
         />
       ),
     },
     {
       key: 'actions',
       header: '',
-      render: (d) => <IconButton icon="edit" label={`Edit ${d.name}`} onClick={() => onEdit(d)} />,
+      render: (d) => (
+        <RowMenu
+          label={`Actions for ${d.name}`}
+          items={[
+            { id: 'open', label: 'Open details', onSelect: () => { onOpen(d) } },
+            { id: 'edit', label: 'Edit', onSelect: () => { onEdit(d) } },
+          ]}
+        />
+      ),
     },
-  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded])
+  ], [colors, payoffDates, accountNames, formatMoney, formatDate, busy, onEdit, onOpen, onToggleIncluded, showExtra])
 
-  return <Table columns={columns} rows={debts} rowKey={(d) => d.id} className="dp-debts" caption="Your debts" />
+  // A click anywhere on a row opens the debt, except on the controls inside it, which do their own thing. The
+  // name is still a real button, so the keyboard and a screen reader have a control to use.
+  const openFromRow = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, label, [role="switch"], [role="menu"], [role="menuitem"]') !== null) return
+    const row = target.closest('tbody > tr')
+    if (row === null) return
+    const debt = debts[(row as HTMLTableRowElement).sectionRowIndex]
+    if (debt !== undefined) onOpen(debt)
+  }
+  return (
+    // The row click is a convenience; every control it triggers is reachable without it.
+    <div onClick={openFromRow}>
+      <Table columns={columns} rows={debts} rowKey={(d) => d.id} className="dp-debts" caption="Your debts" />
+    </div>
+  )
 })

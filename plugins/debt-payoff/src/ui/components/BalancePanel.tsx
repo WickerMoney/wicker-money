@@ -1,4 +1,4 @@
-import type { FormErrors } from '@wickermoney/ui-kit'
+import { Disclosure, type FormErrors } from '@wickermoney/ui-kit'
 import type { Debt, PaymentOptions, PaymentSourceDraft } from '../models/index.js'
 import { EstimateWarnings } from './EstimateWarnings.js'
 import { PaymentSourcePicker } from './PaymentSourcePicker.js'
@@ -35,7 +35,6 @@ export function BalancePanel({ debt, options, busy, formatMoney, formatDate, onS
           </p>
           <EstimateWarnings warnings={estimate.warnings} />
           <PaymentsDisclosure estimate={estimate} formatMoney={formatMoney} formatDate={formatDate} />
-          <ReconcileForm debtName={debt.name} busy={busy} onReconcile={onReconcile} />
         </>
       ) : (
         <p className="dp-muted" data-testid="balance-plain">
@@ -44,8 +43,14 @@ export function BalancePanel({ debt, options, busy, formatMoney, formatDate, onS
             : 'No payments are counted: the balance is the one you set. Choose where this debt is paid from and it will follow your payments.'}
         </p>
       )}
-      {debt.archived ? null : (
-        <PaymentSourcePicker key={debt.id} debt={debt} options={options} busy={busy} formatMoney={formatMoney} onSave={onSaveSource} />
+      {/* What is looked at every visit (the payments) is above; correcting the balance or changing what is counted is not. */}
+      {estimate === null && debt.archived ? null : (
+        <Disclosure title="Correct the balance or change where payments are counted from">
+          {estimate !== null ? <ReconcileForm debtName={debt.name} busy={busy} onReconcile={onReconcile} /> : null}
+          {debt.archived ? null : (
+            <PaymentSourcePicker key={debt.id} debt={debt} options={options} busy={busy} formatMoney={formatMoney} onSave={onSaveSource} />
+          )}
+        </Disclosure>
       )}
     </div>
   )

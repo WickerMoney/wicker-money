@@ -42,7 +42,6 @@ export function DebtOutcome({ planDebt, monthLimit, months, formatMoney, formatD
         </div>
       ) : null}
       <div className="dp-totals">
-        <div><Stat label="Paid off" value={planDebt.payoffDate === null ? `Not within ${limit}` : formatDate(planDebt.payoffDate)} /></div>
         <div><Stat label="Interest on this debt" value={formatMoney(planDebt.totalInterest)} /></div>
         <div><Stat label="Paid to this debt" value={formatMoney(planDebt.totalPaid)} /></div>
       </div>

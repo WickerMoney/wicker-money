@@ -4,11 +4,8 @@
    colour is a host token, so the plugin inherits light and dark mode rather
    than shipping a second palette that drifts from the app around it. */
 
-.bud__month {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.bud__month-label { font-size: 15px; font-weight: 600; min-width: 148px; }
+.bud__month { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bud__month-label { font-size: 15px; font-weight: 600; min-width: 128px; text-align: center; }
 .bud__badge {
   padding: 2px 8px; border-radius: 999px; font-size: 11px;
   border: 1px solid var(--wm-border); background: var(--wm-surface-alt);
@@ -18,24 +15,24 @@
 /* A result or failure, at the top of the section it is about (see SectionNotice). */
 .bud__notice { margin-bottom: 12px; }
 
-.bud__totals {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: 12px; margin-bottom: 14px;
-}
-.bud__total { display: flex; flex-direction: column; gap: 2px; }
-.bud__total-label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
-                    color: var(--wm-text-muted); }
-.bud__total-value { font-size: 17px; font-variant-numeric: tabular-nums; }
+.bud__summary { display: grid; gap: 8px; }
+.bud__summary-line { margin: 0; }
+.bud__summary-big { font-size: var(--wm-text-2xl, 26px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bud__summary-of { font-size: var(--wm-text-md, 14px); color: var(--wm-text-muted); }
+.bud__summary-over { font-size: var(--wm-text-md, 14px); color: var(--wm-negative); font-weight: 600; }
+.bud__summary-sub { margin: 0; font-size: var(--wm-text-sm, 13px); color: var(--wm-text-muted); font-variant-numeric: tabular-nums; }
 
 /* The line table. Amounts are tabular so columns of money line up on the
    decimal without a monospace face — figures should still read as text. */
 .bud__num { font-variant-numeric: tabular-nums; text-align: right; }
+/* Reads as a number; shows it is a field only when it is pointed at or focused. */
 .bud__plan {
   width: 96px; padding: 3px 6px; font: inherit; font-size: 13px;
   font-variant-numeric: tabular-nums; text-align: right;
-  color: var(--wm-text); background: var(--wm-surface);
-  border: 1px solid var(--wm-border); border-radius: 6px;
+  color: var(--wm-text); background: transparent;
+  border: 1px solid transparent; border-radius: 6px;
 }
+.bud__plan:hover, .bud__plan:focus { background: var(--wm-surface); border-color: var(--wm-border); }
 .bud__plan.is-dirty { border-color: var(--wm-accent); }
 .bud__plan[aria-invalid="true"] { border-color: var(--wm-negative); }
 /* A plan input and the reason it was refused, stacked in the cell. */
@@ -146,3 +143,25 @@
   color: var(--wm-text-muted);
 }
 .bud__chip-remove:hover { color: var(--wm-text); }
+
+/* The question that replaces a window's menu before it is removed. */
+.bud-confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.bud-confirm__text { font-size: 13px; }
+
+/* The header stepper sits beside the title. */
+.wm-page-header__row .bud__month { gap: 2px; }
+.wm-page-header__row .bud__month-label { min-width: 128px; }
+
+/* Summary: the figures on the left, what was planned and what remains on the right. */
+.bud__summary-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.bud__summary-sub strong { color: var(--wm-text); font-weight: 600; }
+
+/* The plan figure reads as editable: a dashed underline, solid on focus. */
+.bud__plan { border-bottom: 1px dashed var(--wm-text-muted); }
+.bud__plan:hover, .bud__plan:focus { border-bottom-style: solid; }
+
+/* Windows and Allowances: a title and a line on the left, the one action on the right. */
+.bud__add-card { margin: 0 0 12px; }
+
+/* The page stacks its sections with a gap, as the host pages do. */
+.bud { display: flex; flex-direction: column; gap: var(--wm-gap); }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Button, EmptyState, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, PageHeader, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
 import { EntryList } from './components/EntryList.js'
 import { ForecastChart } from './components/ForecastChart.js'
 import { ForecastStatTiles } from './components/ForecastStatTiles.js'
@@ -68,17 +68,16 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
 
     return (
       <>
-        {messages.length > 0 ? (
-          <div className="fc-alert" role="status">
-            {messages.map((m) => <p key={m}>{m}</p>)}
-          </div>
-        ) : account.cash ? (
-          <p className="fc-ok" role="status">
-            {account.name} stays above {line} through {date(data.window.through)}.
-          </p>
-        ) : null}
-
         <Surface title={`${account.name}, next ${horizonLabel}`}>
+          {messages.length > 0 ? (
+            <div className="fc-alert" role="status">
+              {messages.map((m) => <p key={m}>{m}</p>)}
+            </div>
+          ) : account.cash ? (
+            <p className="fc-ok" role="status">
+              {account.name} stays above {line} through {date(data.window.through)}.
+            </p>
+          ) : null}
           <ForecastChart
             today={data.today}
             start={account.balance}
@@ -119,20 +118,24 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page fc">
-      <h1 className="page__title">Forecast</h1>
-      <div className="fc-controls">
-        {data !== null && data.accounts.length > 0 ? (
-          <SelectField
-            label="Account"
-            value={data.account?.accountId ?? ''}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
-          </SelectField>
-        ) : null}
-        <HorizonPicker value={horizon} onChange={setHorizon} />
-        {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
-      </div>
+      <PageHeader
+        title="Forecast"
+        actions={(
+          <div className="fc-controls">
+            {data !== null && data.accounts.length > 0 ? (
+              <SelectField
+                label="Account"
+                value={data.account?.accountId ?? ''}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                {data.accounts.map((a) => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
+              </SelectField>
+            ) : null}
+            <HorizonPicker value={horizon} onChange={setHorizon} />
+            {loading && data !== null ? <span className="fc-muted" role="status">Updating…</span> : null}
+          </div>
+        )}
+      />
       {error !== null ? <Alert>{error}</Alert> : null}
       {body}
     </div>

@@ -19,6 +19,7 @@ export function transactionFilters(criteria: TransactionFilterCriteria) {
   return (eb: ExpressionBuilder<Database, 'core.transactions'>) => {
     const clauses = []
     if (criteria.accountId !== undefined) clauses.push(eb('account_id', '=', criteria.accountId))
+    if (criteria.ids !== undefined) clauses.push(eb('id', 'in', [...criteria.ids]))
     if (criteria.uncategorizedOnly === true) {
       // A transfer leg can never take a category (TRANSFER_HAS_NO_CATEGORY),
       // so without this every transfer would sit in the triage list forever.

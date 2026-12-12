@@ -394,7 +394,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     // 20 clicks, 30 ms apart.
     const t0 = Date.now()
     await frame.evaluate(async () => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.includes('Previous'))!
+      const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Previous month')!
       for (let i = 0; i < 20; i++) { b.click(); await new Promise((r) => setTimeout(r, 30)) }
     })
     const target = shiftMonthKey(now, -20)
@@ -430,7 +430,7 @@ async function navChecks(pw: typeof Playwright, base: string): Promise<void> {
     check(`nav: a held Enter on Previous (45 repeats) ends on ${labelOf(target2)}`, (await label(frame)) === labelOf(target2), await label(frame))
     check('nav: a held Enter draws no "sending requests too fast"', alerts2.length === 0, alerts2)
     check('nav: a held Enter asks for the month it stops on, and the broker refuses nothing', monthReads(held).length <= 2 && held.every((c) => c.status === 200), held.map((c) => `${c.path} ${c.status}`))
-    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.textContent ?? '')).includes('Previous'))
+    check('nav: focus stayed on the Previous button', (await frame.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).includes('Previous'))
 
     // One click is one load, after the pause.
     await frame.getByRole('button', { name: 'This month' }).click()
@@ -484,6 +484,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     const inView = (r: { top: number; bottom: number }): boolean => r.top >= 0 && r.bottom <= 700
 
     // 1. Add a line: the native select, the button, the row.
+    await frame.getByRole('button', { name: 'Add line' }).click()
     const addSelect = frame.getByLabel('Add a category')
     const options = await addSelect.locator('option').evaluateAll((os) => os.map((x) => ({ value: (x as HTMLOptionElement).value, text: x.textContent ?? '' })).filter((x) => x.value !== ''))
     const pick = options.find((x) => x.value === throwawayId) ?? options[0]!
@@ -500,7 +501,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
       if (route.request().method() === 'PUT') { linePuts += 1; await lineHeld }
       await route.continue().catch(() => undefined)
     })
-    const addButton = frame.getByRole('button', { name: 'Add line' })
+    const addButton = frame.getByRole('button', { name: 'Add', exact: true })
     await addButton.click()
     await eventually(async () => linePuts, (n) => n === 1)
     const busy = await addButton.evaluate((el) => ({ focused: el === document.activeElement, aria: el.getAttribute('aria-disabled'), disabled: (el as HTMLButtonElement).disabled, active: document.activeElement?.tagName }))
@@ -530,6 +531,10 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('forms: Enter in the plan field saves it once (PUT /line with the new plan)', writes(calls).length === nPut + 1 && lastWrite(calls)?.path === '/line' && (lastWrite(calls)?.body as Record<string, unknown>)['planned'] === '12.50' && lastWrite(calls)?.status === 200, writes(calls).slice(nPut))
 
     // 3. A window: dates are native date inputs.
+    // Windows and allowances start collapsed; open them so the forms can be filled.
+    await frame.locator('details.wm-disclosure').evaluateAll((els) => { for (const d of els) (d as HTMLDetailsElement).open = true })
+    await frame.getByRole('button', { name: 'Add a window' }).click()
+    await frame.getByRole('button', { name: 'Add an allowance' }).click()
     const winForm = frame.locator('.bud__window-form').first()
     const winCat = winForm.getByLabel('Category')
     // A category with no line this month (a window overlapping a line is refused), other than the one just added.
@@ -545,7 +550,7 @@ async function formChecks(pw: typeof Playwright, base: string): Promise<void> {
     const wput = lastWrite(calls)
     check('forms: add window is PUT /window with its dates and amount, answered 200 (or the server\'s refusal of an overlap, shown on the form)', wput?.path === '/window' && (wput.status === 200 || wput.status === 409), wput)
     if (wput?.status === 200) {
-      check('forms: the window is in the table with its Remove window button', (await eventually(async () => frame.getByRole('button', { name: 'Remove window' }).count(), (n) => n > 0)) > 0)
+      check('forms: the window is in the table with its actions menu', (await eventually(async () => frame.getByRole('button', { name: /^Actions for / }).count(), (n) => n > 0)) > 0)
       const month = await readMonth(base, session, now)
       windowId = month.lines.find((l) => l.window != null && l.note === MARK)?.id ?? null
     } else note('window refused by the server', await frame.locator('.wm-form-error').allInnerTexts())
@@ -683,6 +688,8 @@ async function refreshChecks(pw: typeof Playwright, base: string): Promise<void>
     const frame = await gotoPage(o, base, 'isolated')
     await sleep(500)
     const optionTexts = (sel: string): Promise<string[]> => frame.locator(sel).evaluateAll((os) => os.map((x) => (x.textContent ?? '').trim()))
+    await frame.getByRole('button', { name: 'Add line' }).click()
+    await frame.getByRole('button', { name: 'Add an allowance' }).click()
     const name = `B2 refresh ${Date.now() % 100000}`
     const acctName = `B2 refresh checking ${Date.now() % 100000}`
     check('refresh: the new category is not offered before it exists', !(await optionTexts('select[aria-label="Add a category"] option, .bud__add select option')).some((t) => t.includes(name)))
@@ -784,9 +791,11 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o.page.evaluate(() => window.scrollY)
     const sectionTop = await rectIn(f2.locator('section').filter({ has: f2.getByRole('heading', { name: 'Lines', exact: true }) }).first())
-    const removeBtn = row.getByRole('button', { name: 'Remove', exact: true })
+    // Remove lives in the row's ⋯ menu.
+    const removeBtn = row.getByRole('button', { name: /^Actions for / })
     const btnRect = await rectIn(removeBtn)
     await removeBtn.click()
+    await f2.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f2.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)
@@ -803,7 +812,7 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
 
     // 2. "Start this month": next month is a draft of this one.
     const f3 = pageFrame(o.page)!
-    await f3.getByRole('button', { name: 'Next →' }).click()
+    await f3.getByRole('button', { name: 'Next month' }).click()
     await eventually(() => label(f3), (t) => t === labelOf(next))
     const start = f3.getByRole('button', { name: new RegExp(`Start ${labelOf(next)} from these`) })
     await start.waitFor({ timeout: 8000 })
@@ -818,7 +827,7 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     const adoptedWhere = await sectionOf(adopted)
     note('start this month: message, section, rect', { adoptedText, adoptedWhere, adoptedRect })
     check('alerts: "Start this month" says how many lines came across', /^\d+ lines carried over from /.test(adoptedText), adoptedText)
-    check(`alerts: ... in the month's own section (${labelOf(next)}), inside the window`, adoptedWhere === labelOf(next) && visible(adoptedRect), { adoptedWhere, adoptedRect })
+    check(`alerts: ... in the month's own section (Summary), inside the window`, adoptedWhere === 'Summary' && visible(adoptedRect), { adoptedWhere, adoptedRect })
     check('alerts: no console error, failed request or CSP violation (other than the browser noting the refusals above)', unexpected(o.problems).length === 0, o.problems)
   } finally {
     await o.browser.close()
@@ -847,7 +856,9 @@ async function alertChecks(pw: typeof Playwright, base: string): Promise<void> {
     await sleep(300)
     const scrollBefore = await o2.page.evaluate(() => window.scrollY)
     const sectionTop = await rect(f.locator('section').filter({ has: f.getByRole('heading', { name: 'Account allowances' }) }).first())
-    await row.getByRole('button', { name: 'Remove', exact: true }).click()
+    // Remove lives in the allowance row's ⋯ menu.
+    await row.getByRole('button', { name: /^Actions for / }).click()
+    await f.getByRole('menuitem', { name: 'Remove', exact: true }).click()
     const alert = f.locator('[role="alert"]').first()
     await alert.waitFor({ timeout: 6000 })
     await sleep(500)
@@ -911,7 +922,7 @@ async function sizeChecks(pw: typeof Playwright, base: string): Promise<void> {
     for (const step of ['Previous', 'Next', 'Next']) {
       const before = await hostHeight()
       const t0 = Date.now()
-      await frame.getByRole('button', { name: new RegExp(step) }).click()
+      await frame.getByRole('button', { name: new RegExp(step === 'Previous' ? 'Previous month' : 'Next month') }).click()
       let settled = -1
       let lastChange = t0
       let last = before
@@ -1095,7 +1106,7 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
     const o = await open(pw, base, { width: 1280, height: 900 })
     try {
       const frame = await gotoPage(o, base, 'isolated')
-      await frame.getByRole('button', { name: 'Next →' }).click()
+      await frame.getByRole('button', { name: 'Next month' }).click()
       await eventually(() => label(frame), (t) => t.length > 0)
       const cdp = await o.ctx.newCDPSession(frame).catch(() => null)
       note('accessibility tree of the page frame', cdp === null ? 'the frame has no CDP target of its own' : 'checked below')

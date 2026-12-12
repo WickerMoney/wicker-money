@@ -18,6 +18,11 @@ export interface MountedWidgetProps {
   readonly ctx: PluginContext
   /** The dashboard range the widget should honour, if the host provides one. */
   readonly range?: DashboardRange
+  /**
+   * Draw the widget's content only, with no card and no grid cell. The caller supplies the frame around it
+   * (a tabbed card, or bare tiles on the page).
+   */
+  readonly bare?: boolean
 }
 
 /**
@@ -32,18 +37,20 @@ export function MountedWidget(props: MountedWidgetProps) {
 }
 
 /** An isolated widget: one frame per widget (see ADR 0005 and the 0.6.0 plan for why). */
-function IsolatedWidget({ manifest, contribution, ctx, range }: MountedWidgetProps) {
+function IsolatedWidget({ manifest, contribution, ctx, range, bare = false }: MountedWidgetProps) {
   const label = `${manifest.name} · ${contribution.title}`
+  const content = (
+    <ErrorBoundary label={label}>
+      <IsolatedPluginFrame
+        manifest={manifest} module={contribution.module} title={contribution.title}
+        kind="widget" ctx={ctx} size={contribution.defaultSize} range={range}
+      />
+    </ErrorBoundary>
+  )
+  if (bare) return content
   return (
     <div className={`slot-item slot-item--${contribution.defaultSize}`}>
-      <Surface title={contribution.title}>
-        <ErrorBoundary label={label}>
-          <IsolatedPluginFrame
-            manifest={manifest} module={contribution.module} title={contribution.title}
-            kind="widget" ctx={ctx} size={contribution.defaultSize} range={range}
-          />
-        </ErrorBoundary>
-      </Surface>
+      <Surface title={contribution.title}>{content}</Surface>
     </div>
   )
 }
@@ -55,7 +62,7 @@ function IsolatedWidget({ manifest, contribution, ctx, range }: MountedWidgetPro
  * fails to load and a widget that throws while rendering are different failures,
  * and neither should take out its neighbour.
  */
-function InRealmWidget({ manifest, contribution, ctx, range }: MountedWidgetProps) {
+function InRealmWidget({ manifest, contribution, ctx, range, bare = false }: MountedWidgetProps) {
   const Widget = useMemo(
     () =>
       lazy(async () => {
@@ -71,15 +78,17 @@ function InRealmWidget({ manifest, contribution, ctx, range }: MountedWidgetProp
   )
 
   const label = `${manifest.name} · ${contribution.title}`
+  const content = (
+    <ErrorBoundary label={label}>
+      <Suspense fallback={<Spinner label={`Loading ${contribution.title}`} />}>
+        <Widget ctx={ctx} size={contribution.defaultSize} range={range} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+  if (bare) return content
   return (
     <div className={`slot-item slot-item--${contribution.defaultSize}`}>
-      <Surface title={contribution.title}>
-        <ErrorBoundary label={label}>
-          <Suspense fallback={<Spinner label={`Loading ${contribution.title}`} />}>
-            <Widget ctx={ctx} size={contribution.defaultSize} range={range} />
-          </Suspense>
-        </ErrorBoundary>
-      </Surface>
+      <Surface title={contribution.title}>{content}</Surface>
     </div>
   )
 }

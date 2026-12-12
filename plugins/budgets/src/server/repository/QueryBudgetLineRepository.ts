@@ -125,8 +125,25 @@ export class QueryBudgetLineRepository implements BudgetLineRepository {
     `
   }
 
+  /**
+   * Makes concurrent window writes for one category take turns, until this transaction ends.
+   *
+   * Without it, two windows each grown into the other at the same moment each hold their own row while the
+   * exclusion constraint looks at the other's, and PostgreSQL ends one with a deadlock (a 500) instead of
+   * the overlap refusal (a 409). Taking turns, the second write sees the first's committed row and gets the
+   * same refusal as any other overlap. Keyed on the user and category, so nobody else waits.
+   *
+   * @param categoryId - The category the window is for.
+   */
+  private async takeTurns(categoryId: string): Promise<void> {
+    await this.q`
+      SELECT pg_advisory_xact_lock(hashtextextended('budget-window:' || core.current_user_id()::text || ':' || ${categoryId}::text, 0))
+    `
+  }
+
   /** @inheritdoc */
   async insertWindow(window: NewWindow): Promise<WindowRow | undefined> {
+    await this.takeTurns(window.categoryId)
     // A window never rolls over: it is the whole fund, and nothing follows it.
     const rows = await this.q<WindowRow>`
       INSERT INTO plugin_budgets.budget_lines
@@ -142,6 +159,7 @@ export class QueryBudgetLineRepository implements BudgetLineRepository {
 
   /** @inheritdoc */
   async updateWindow(id: string, window: NewWindow): Promise<WindowRow | undefined> {
+    await this.takeTurns(window.categoryId)
     const rows = await this.q<WindowRow>`
       UPDATE plugin_budgets.budget_lines
       SET category_id = ${window.categoryId},

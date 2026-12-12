@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Dialog } from '@wickermoney/ui-kit'
+import { Alert, Button, Dialog, PageHeader } from '@wickermoney/ui-kit'
 import { useActionStatus } from '../../hooks/useActionStatus.js'
 import { TransactionEntryForm } from './components/TransactionEntryForm.js'
 import { TransactionsPanel } from './components/TransactionsPanel.js'
@@ -25,10 +25,10 @@ export function TransactionsPage() {
 
   return (
     <div className="page">
-      <div className="page__header">
-        <h1 className="page__title">Transactions</h1>
-        <Button variant="primary" onClick={() => setAdding(true)}>Add transaction</Button>
-      </div>
+      <PageHeader
+        title="Transactions"
+        actions={<Button variant="primary" onClick={() => setAdding(true)}>Add transaction</Button>}
+      />
       {status.message !== null ? <Alert>{status.message}</Alert> : null}
 
       <TransactionsPanel list={list} reference={reference} status={status} />

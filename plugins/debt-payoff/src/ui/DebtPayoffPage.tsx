@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Button, EmptyState, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, Disclosure, PageHeader, Spinner, Surface } from '@wickermoney/ui-kit'
 import './styles.js'
 import { Assumptions } from './components/Assumptions.js'
 import { CustomOrderList } from './components/CustomOrderList.js'
@@ -10,9 +10,10 @@ import { LumpSumsSection } from './components/LumpSumsSection.js'
 import { DebtsTable } from './components/DebtsTable.js'
 import { ExtraPaymentForm } from './components/ExtraPaymentForm.js'
 import { PayoffChart } from './components/PayoffChart.js'
-import { PayoffOrderTable } from './components/PayoffOrderTable.js'
 import { PlanNotices } from './components/PlanNotices.js'
-import { PlanTotals } from './components/PlanTotals.js'
+import { PayoffOrderTable } from './components/PayoffOrderTable.js'
+import { PlanHeadline } from './components/PlanHeadline.js'
+import { MinimumsNote } from './components/MinimumsNote.js'
 import { StrategyToggle } from './components/StrategyToggle.js'
 import { debtPagePath } from './helpers/DEBT_PAGE_PATH.js'
 import { EMPTY_DRAFT } from './helpers/EMPTY_DRAFT.js'
@@ -96,15 +97,84 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page dp">
-      <h1 className="page__title">Debt payoff</h1>
+      <PageHeader
+        title="Debt payoff"
+        actions={(
+          <span ref={addRef}>
+            <Button variant="primary" onClick={() => add()}>Add a debt</Button>
+          </span>
+        )}
+      />
       {payoff.message !== null ? <Alert>{payoff.message}</Alert> : null}
       {/* Always mounted, so a screen reader is already watching it when a save lands. */}
       <div className="wm-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{payoff.status}</div>
 
+      {/* The result comes first; the list of debts that feeds it follows. */}
+      {settings !== null && active.length > 0 ? (
+        <Surface action={payoff.planLoading && plan !== null ? <span className="dp-muted" role="status">Updating…</span> : undefined}>
+          <h2 className="wm-visually-hidden">Payoff plan</h2>
+          {plan !== null && !nothingInPlan && !nothingOwed ? (
+            <PlanHeadline plan={plan} leftOut={leftOut} formatMoney={formatMoney} formatDate={formatDate} />
+          ) : null}
+          <div className="dp-controls">
+            <StrategyToggle value={settings.strategy} busy={payoff.busy} onChange={(s) => void payoff.chooseStrategy(s)} />
+            <ExtraPaymentForm saved={settings.extraPayment} busy={payoff.busy} onApply={payoff.applyExtra} />
+          </div>
+
+          {settings.strategy === 'custom' ? (
+            <CustomOrderList
+              debts={active}
+              colors={colors}
+              busy={payoff.busy}
+              formatMoney={formatMoney}
+              onMove={payoff.moveDebt}
+            />
+          ) : null}
+
+          {plan === null ? <Spinner label="Working out the plan" /> : nothingInPlan ? (
+            <p className="dp-muted" role="status">
+              Nothing is in the plan. Tick "In plan" on a debt above to see when you will be free of it.
+            </p>
+          ) : nothingOwed ? (
+            <p className="dp-muted" role="status">Every debt on the list is already at zero, so there is nothing to pay off.</p>
+          ) : (
+            <>
+              {/* The same result as a sentence, for screen readers: it is announced when the plan changes. */}
+              <p className="dp-headline wm-visually-hidden" role="status">
+                {plan.debtFreeDate === null
+                  ? `Not debt free${excluding} within ${durationText(plan.monthLimit)} at these payments.`
+                  : `Debt free${excluding} on ${formatDate(plan.debtFreeDate)}, ${durationText(plan.months)} from now.`}
+              </p>
+              {Number(plan.earmarked) > 0 ? (
+                <p className="dp-muted">
+                  Each month: {formatMoney(plan.monthlyBudget)} pooled + {formatMoney(plan.earmarked)} earmarked for
+                  single debts, until each is paid off.
+                </p>
+              ) : null}
+              <PlanNotices plan={plan} formatMoney={formatMoney} formatDate={formatDate} />
+              <MinimumsNote plan={plan} formatMoney={formatMoney} formatDate={formatDate} />
+            </>
+          )}
+        </Surface>
+      ) : null}
+
+      {settings !== null && active.length > 0 && plan !== null && !nothingInPlan && !nothingOwed ? (
+        <Surface>
+          <PayoffChart plan={plan} colors={colors} formatMoney={formatMoney} formatDate={formatDate} />
+          <Disclosure title="Order of payoff, and interest by debt">
+            <PayoffOrderTable plan={plan} colors={colors} formatMoney={formatMoney} formatDate={formatDate} />
+          </Disclosure>
+        </Surface>
+      ) : null}
+
       <Surface
         title="Your debts"
-        action={
+        description={debts !== null && debts.length > 0 ? 'Select a debt to see its schedule, payments and lump sums.' : undefined}
+        action={(
           <div className="dp-actions">
+            {plan !== null && !nothingInPlan ? (
+              <span className="dp-muted">Total owed <strong>{formatMoney(plan.startingBalance)}</strong></span>
+            ) : null}
             <label className="check">
               <input
                 type="checkbox"
@@ -113,11 +183,8 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
               />
               <span>Show archived</span>
             </label>
-            <span ref={addRef}>
-              <Button variant="primary" onClick={() => add()}>Add a debt</Button>
-            </span>
           </div>
-        }
+        )}
       >
         {debts === null ? <Spinner label="Loading your debts" /> : debts.length === 0 ? (
           <EmptyState
@@ -152,56 +219,6 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
         )}
       </Surface>
 
-      {settings !== null && active.length > 0 ? (
-        <Surface
-          title="Payoff plan"
-          action={payoff.planLoading && plan !== null ? <span className="dp-muted" role="status">Updating…</span> : undefined}
-        >
-          <div className="dp-controls">
-            <StrategyToggle value={settings.strategy} busy={payoff.busy} onChange={(s) => void payoff.chooseStrategy(s)} />
-            <ExtraPaymentForm saved={settings.extraPayment} busy={payoff.busy} onApply={payoff.applyExtra} />
-          </div>
-
-          {settings.strategy === 'custom' ? (
-            <CustomOrderList
-              debts={active}
-              colors={colors}
-              busy={payoff.busy}
-              formatMoney={formatMoney}
-              onMove={payoff.moveDebt}
-            />
-          ) : null}
-
-          {plan === null ? <Spinner label="Working out the plan" /> : nothingInPlan ? (
-            <p className="dp-muted" role="status">
-              Nothing is in the plan. Tick "In plan" on a debt above to see when you will be free of it.
-            </p>
-          ) : nothingOwed ? (
-            <p className="dp-muted" role="status">Every debt on the list is already at zero, so there is nothing to pay off.</p>
-          ) : (
-            <>
-              <p className="dp-headline" role="status">
-                {plan.debtFreeDate === null
-                  ? `Not debt free${excluding} within ${durationText(plan.monthLimit)} at these payments.`
-                  : `Debt free${excluding} on ${formatDate(plan.debtFreeDate)}, ${durationText(plan.months)} from now.`}
-              </p>
-              {Number(plan.earmarked) > 0 ? (
-                <p className="dp-muted">
-                  Each month: {formatMoney(plan.monthlyBudget)} pooled + {formatMoney(plan.earmarked)} earmarked for
-                  single debts, until each is paid off.
-                </p>
-              ) : null}
-              <PlanNotices plan={plan} formatMoney={formatMoney} formatDate={formatDate} />
-              <PlanTotals plan={plan} formatMoney={formatMoney} formatDate={formatDate} />
-              <h3 className="dp-h3">What you owe, month by month</h3>
-              <PayoffChart plan={plan} colors={colors} formatMoney={formatMoney} formatDate={formatDate} />
-              <h3 className="dp-h3">Order of payoff</h3>
-              <PayoffOrderTable plan={plan} colors={colors} formatMoney={formatMoney} formatDate={formatDate} />
-            </>
-          )}
-        </Surface>
-      ) : null}
-
       {active.length > 0 ? (
         <LumpSumsSection
           lumpSums={payoff.lumpSums}
@@ -218,9 +235,9 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
         />
       ) : null}
 
-      <Surface title="How this is worked out">
+      <Disclosure title="How this is worked out">
         <Assumptions plan={plan} formatDate={formatDate} />
-      </Surface>
+      </Disclosure>
 
       {dialog !== null ? (
         <DebtDialog

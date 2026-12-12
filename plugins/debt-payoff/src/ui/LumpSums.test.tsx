@@ -15,7 +15,7 @@ const car = (): Debt => makeDebt({ id: 'car', name: 'Car loan', balance: '8000.0
 async function open(backend: Backend) {
   const user = userEvent.setup()
   render(<DebtPayoffPage ctx={makeCtx(backend.api)} />)
-  await screen.findByText(/Debt free|Not debt free/)
+  await screen.findByText(/from now\.$|^Not debt free/)
   // The lump sums load on their own request.
   await waitFor(() => expect(screen.queryByText('Loading your lump sums')).toBeNull())
   return { user }
@@ -68,10 +68,10 @@ describe('the lump sums list', () => {
   it('moves the debt-free date earlier', async () => {
     const without = makeBackend([visa(), car()])
     await open(without)
-    const before = screen.getByText(/Debt free on/).textContent
+    const before = screen.getByText(/Debt free on \d/).textContent
     document.body.innerHTML = ''
     await open(makeBackend([visa(), car()], [], [makeLumpSum({ amount: '3000.0000', onDate: '2026-11-10' })]))
-    expect(screen.getByText(/Debt free on/).textContent).not.toBe(before)
+    expect(screen.getByText(/Debt free on \d/).textContent).not.toBe(before)
   })
 })
 
@@ -84,7 +84,7 @@ describe('adding and editing a lump sum', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add lump sum' }))
     expect(within(dialog).getByLabelText('Date paid').getAttribute('aria-invalid')).toBe('true')
     expect(within(dialog).getByLabelText('Amount').getAttribute('aria-invalid')).toBe('true')
-    expect(document.activeElement).toBe(within(dialog).getByLabelText('Date paid'))
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Date paid')))
     expect(backend.api.post).not.toHaveBeenCalled()
   })
 
@@ -141,7 +141,7 @@ describe('adding and editing a lump sum', () => {
     const field = await within(dialog).findByLabelText('To Visa')
     await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'))
     expect(descriptionOf(field)).toMatch(/not yours/)
-    expect(document.activeElement).toBe(field)
+    await waitFor(() => expect(document.activeElement).toBe(field))
   })
 
   it('edits a saved one from its values', async () => {
@@ -211,7 +211,7 @@ describe('the what-if', () => {
     const { user } = await open(backend)
     await user.click(whatIf().getByRole('button', { name: 'Show what it changes' }))
     expect(whatIf().getByLabelText('Date paid').getAttribute('aria-invalid')).toBe('true')
-    expect(document.activeElement).toBe(whatIf().getByLabelText('Date paid'))
+    await waitFor(() => expect(document.activeElement).toBe(whatIf().getByLabelText('Date paid')))
     expect(backend.api.post).not.toHaveBeenCalled()
   })
 

@@ -30,12 +30,13 @@ export function CategoryCell({ line, formatMoney, formatDate }: CategoryCellProp
   return (
     <span>
       {line.categoryName}
-      {line.rollover && !isZeroMoney(line.carriedIn) ? (
+      {line.rollover ? (
         <>
           <br />
           <span className={`bud__carry${overdrawn ? ' is-negative' : ''}`}>
-            {overdrawn ? 'overdrawn ' : 'carried in '}
-            {formatMoney(line.carriedIn)}
+            {isZeroMoney(line.carriedIn)
+              ? 'rolls over'
+              : `rolls over · ${overdrawn ? 'overdrawn ' : 'carried in '}${formatMoney(line.carriedIn)}`}
           </span>
         </>
       ) : null}

@@ -27,4 +27,11 @@ describe('Surface', () => {
     render(<Surface title="Sign in" level={1}>body</Surface>)
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeDefined()
   })
+
+  it('shows a description under the title and an aside beside it', () => {
+    render(<Surface title="Windows" description="Set money aside." titleAside={<button type="button">?</button>}>x</Surface>)
+    expect(screen.getByRole('heading', { level: 2, name: 'Windows' })).toBeTruthy()
+    expect(screen.getByText('Set money aside.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '?' })).toBeTruthy()
+  })
 })
