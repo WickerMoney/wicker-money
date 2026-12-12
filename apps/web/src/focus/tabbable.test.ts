@@ -34,6 +34,12 @@ describe('tabbables', () => {
     expect(ids()).toEqual([])
   })
 
+  it('leaves out controls in the hidden part of a closed details, but keeps its summary and an open one\'s controls', () => {
+    html(`<details><summary id="a">a</summary><button id="b">b</button></details>
+      <details open><summary id="c">c</summary><button id="d">d</button></details>`)
+    expect(ids()).toEqual(['a', 'c', 'd'])
+  })
+
   it('counts only the checked radio of a group, or all of an unchecked group', () => {
     html('<input id="a" type="radio" name="g"><input id="b" type="radio" name="g" checked><input id="c" type="radio" name="h"><input id="d" type="radio" name="h">')
     expect(ids()).toEqual(['b', 'c', 'd'])

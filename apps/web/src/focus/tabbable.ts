@@ -13,11 +13,26 @@ const CANDIDATES = [
   'textarea:not([disabled])', 'summary', 'iframe', '[contenteditable]:not([contenteditable="false"])', '[tabindex]',
 ].join(',')
 
+/**
+ * Whether the element sits in the hidden part of a closed `<details>`. Chrome can still report a box for such a control,
+ * but Tab skips it, so a script that counted it as the last stop would wait for a Tab the browser never sends.
+ * The `<summary>` that is the details' own first child is the one control that stays reachable.
+ */
+function inClosedDetails(el: HTMLElement): boolean {
+  for (let d = el.parentElement?.closest('details'); d != null; d = d.parentElement?.closest('details')) {
+    if (d.open) continue
+    const isOwnSummary = el.tagName === 'SUMMARY' && el.parentElement === d
+    if (!isOwnSummary) return true
+  }
+  return false
+}
+
 /** Whether the element can be reached with Tab right now. */
 export function isTabbable(el: HTMLElement): boolean {
   if (el.tabIndex < 0) return false
   if (el.closest('[inert]') !== null) return false
   if (el.getClientRects().length === 0) return false
+  if (inClosedDetails(el)) return false
   if (el.ownerDocument.defaultView?.getComputedStyle(el).visibility === 'hidden') return false
   // Only the checked radio of a group is a tab stop (all of them when none is checked).
   if (el instanceof HTMLInputElement && el.type === 'radio' && !el.checked && el.name !== '') {
