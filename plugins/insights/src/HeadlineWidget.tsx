@@ -13,7 +13,7 @@ import './styles.js'
  * Only income is coloured; spending is plain text. The chart below carries the shape of it month by month.
  *
  * Exposed to the host as a default export. The host draws it without a card of its own (a `full` widget),
- * so these are three tiles on the page rather than a card of tiles.
+ * so this is the one card, with dividers between the figures.
  */
 export default function HeadlineWidget({ ctx, range }: PluginWidgetProps) {
   const { rows, loading, error } = useMonthlySummary(ctx, range?.months ?? 12)
