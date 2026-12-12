@@ -1,4 +1,5 @@
 import { Amount, EmptyState, Table } from '@wickermoney/ui-kit'
+import { hasNoBudget } from '../helpers/noBudget.js'
 import type { MonthLine, MonthResponse } from '../models/index.js'
 import { CategoryCell } from './CategoryCell.js'
 import { PaceCell } from './PaceCell.js'
@@ -41,8 +42,12 @@ export function BudgetLinesTable({
     )
   }
 
+  // The currency mark for the plan field, taken from the host's own formatter so it is not assumed to be "$".
+  const symbol = money('0').replace(/[\d.,\s\u2212-]/g, '') || '$'
+
   return (
     <Table
+      className="bud__cards"
       caption="Budget lines"
       columns={[
         {
@@ -56,7 +61,7 @@ export function BudgetLinesTable({
           numeric: true,
           render: (l: MonthLine) => (
             <PlannedCell
-              line={l} draftValue={edits[l.categoryId]} error={planErrors[l.categoryId]}
+              line={l} draftValue={edits[l.categoryId]} error={planErrors[l.categoryId]} currencySymbol={symbol}
               onEditPlan={onEditPlan} onSave={onSave}
             />
           ),
@@ -71,10 +76,14 @@ export function BudgetLinesTable({
           key: 'left',
           header: 'Left',
           numeric: true,
-          // Only "over" is said, in words and colour. A line that is fine has nothing to announce.
-          render: (l: MonthLine) => l.health === 'over'
-            ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
-            : <span className="bud__num">{money(l.remaining)}</span>,
+          // Only "over" is said, in words and colour. A line that is fine has nothing to announce, and a line
+          // with no budget at all is not "over" by its whole spend: it says that no budget is set.
+          render: (l: MonthLine) => {
+            if (l.window == null && hasNoBudget(l)) return <span className="bud__nobudget">No budget set</span>
+            return l.health === 'over'
+              ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
+              : <span className="bud__num">{money(l.remaining)}</span>
+          },
         },
         {
           key: 'bar',

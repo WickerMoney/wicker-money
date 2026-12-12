@@ -1,3 +1,4 @@
+import { isZeroMoney, subtractMoney } from '@wickermoney/plugin-sdk/money'
 import type { MonthSummary } from '../models/index.js'
 
 /** Props for {@link MonthTotals}. */
@@ -16,6 +17,8 @@ export function MonthTotals({ summary, formatMoney: money }: MonthTotalsProps) {
   const spent = Number(summary.spent)
   const used = available > 0 ? Math.max(0, Math.min(1, spent / available)) : spent > 0 ? 1 : 0
   const over = spent > available
+  // What earlier months handed in: the available amount is the plan plus it.
+  const carriedIn = subtractMoney(summary.available, summary.planned)
   return (
     <div className="bud__summary">
       <div className="bud__summary-row">
@@ -25,7 +28,9 @@ export function MonthTotals({ summary, formatMoney: money }: MonthTotalsProps) {
           {over ? <span className="bud__summary-over"> · over</span> : null}
         </p>
         <p className="bud__summary-sub">
-          Planned {money(summary.planned)} · <strong>{money(summary.remaining)} remaining</strong>
+          Planned {money(summary.planned)}
+          {isZeroMoney(carriedIn) ? null : ` · carried in ${money(carriedIn)}`}
+          {' · '}<strong>{money(summary.remaining)} remaining</strong>
         </p>
       </div>
       <div

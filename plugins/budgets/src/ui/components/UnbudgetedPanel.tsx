@@ -1,10 +1,14 @@
-import { Disclosure, Help, Surface, Table } from '@wickermoney/ui-kit'
+import { useState } from 'react'
+import { Button, Disclosure, FormError, Help, Surface, Table, type FormErrors } from '@wickermoney/ui-kit'
 import type { MonthResponse, Unbudgeted } from '../models/index.js'
 
 /** Props for {@link UnbudgetedPanel}. */
 export interface UnbudgetedPanelProps {
   readonly month: MonthResponse
   readonly formatMoney: (value: string) => string
+  readonly busy?: boolean
+  /** Starts a budget line for a category; resolves to what went wrong, if anything. Omit for a read-only list. */
+  readonly onBudget?: (categoryId: string) => Promise<FormErrors>
 }
 
 /** How many categories show before the rest fold away. */
@@ -17,7 +21,8 @@ const SHOWN = 5
  * look identical, since both are simply absent from the lines. The biggest few show; the rest are one
  * disclosure away, with the total always in view.
  */
-export function UnbudgetedPanel({ month, formatMoney: money }: UnbudgetedPanelProps) {
+export function UnbudgetedPanel({ month, formatMoney: money, busy = false, onBudget }: UnbudgetedPanelProps) {
+  const [error, setError] = useState<string | null>(null)
   const table = (rows: readonly Unbudgeted[], caption: string) => (
     <Table
       caption={caption}
@@ -27,6 +32,19 @@ export function UnbudgetedPanel({ month, formatMoney: money }: UnbudgetedPanelPr
           key: 'spent', header: 'Spent', numeric: true,
           render: (u: Unbudgeted) => <span className="bud__num">{money(u.spent)}</span>,
         },
+        ...(onBudget === undefined ? [] : [{
+          key: 'budget',
+          header: '',
+          render: (u: Unbudgeted) => (
+            <Button
+              busy={busy}
+              aria-label={`Budget this: ${u.categoryName}`}
+              onClick={() => { void onBudget(u.categoryId).then((errors) => { setError(errors.form ?? errors.fields['categoryId'] ?? null) }) }}
+            >
+              Budget this
+            </Button>
+          ),
+        }]),
       ]}
       rows={[...rows]}
       rowKey={(u) => u.categoryId}
@@ -47,6 +65,7 @@ export function UnbudgetedPanel({ month, formatMoney: money }: UnbudgetedPanelPr
         </Help>
       )}
     >
+      <FormError message={error} />
       {table(first, 'Spent with no budget')}
       {rest.length > 0 ? (
         <Disclosure title={`${rest.length} more`}>{table(rest, 'More spent with no budget')}</Disclosure>

@@ -22,6 +22,8 @@ export interface LineBarProps {
    * site's budget tile), rather than the inset bar of the budgets table.
    */
   readonly slim?: boolean
+  /** Draws the fill in a neutral tone, for a line with no budget to be over or under. */
+  readonly neutral?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ export interface LineBarProps {
  * The fill is capped at 100% of the track so an overspent line stays inside it;
  * the colour, not the geometry, carries "over".
  */
-export function LineBar({ used, health, monthKey, today, label, slim = false, elapsed: given }: LineBarProps) {
+export function LineBar({ used, health, monthKey, today, label, slim = false, neutral = false, elapsed: given }: LineBarProps) {
   const fill = Math.max(0, Math.min(1, used))
   const elapsed = given ?? elapsedFraction(monthKey, today)
 
@@ -47,7 +49,7 @@ export function LineBar({ used, health, monthKey, today, label, slim = false, el
       title={label}
     >
       <div
-        className={`bud__bar-fill ${HEALTH_CLASS[health]}`}
+        className={`bud__bar-fill ${neutral ? 'is-neutral' : HEALTH_CLASS[health]}`}
         style={{ width: slim ? `${(fill * 100).toFixed(1)}%` : `calc(${(fill * 100).toFixed(1)}% - 4px)` }}
       />
       {elapsed > 0 && elapsed < 1 ? (

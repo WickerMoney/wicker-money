@@ -1,5 +1,6 @@
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
-import { Amount, RowMenu, Table } from '@wickermoney/ui-kit'
+import { Amount, Disclosure, RowMenu, Table } from '@wickermoney/ui-kit'
+import { hasNoBudget } from '../helpers/noBudget.js'
 import type { AccountLine } from '../models/index.js'
 import { HEALTH_TEXT } from './HealthDot.js'
 import { LineBar } from './LineBar.js'
@@ -30,6 +31,7 @@ export function AccountLinesTable({
 }: AccountLinesTableProps) {
   return (
     <Table
+      className="bud__cards"
       caption="Account allowances"
       columns={[
         {
@@ -48,12 +50,13 @@ export function AccountLinesTable({
                 </>
               ) : null}
               {l.excludedCategoryIds.length > 0 ? (
-                <>
-                  <br />
+                <Disclosure
+                  title={`Not counting ${l.excludedCategoryIds.length} ${l.excludedCategoryIds.length === 1 ? 'category' : 'categories'}`}
+                >
                   <span className="bud__carry">
                     not counting {l.excludedCategoryIds.map(categoryName).join(', ')}
                   </span>
-                </>
+                </Disclosure>
               ) : null}
             </span>
           ),
@@ -74,20 +77,25 @@ export function AccountLinesTable({
           key: 'left',
           header: 'Left',
           numeric: true,
-          render: (l: AccountLine) => l.health === 'over'
-            ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
-            : <span className="bud__num">{money(l.remaining)}</span>,
+          render: (l: AccountLine) => hasNoBudget(l)
+            ? <span className="bud__nobudget">No budget set</span>
+            : l.health === 'over'
+              ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
+              : <span className="bud__num">{money(l.remaining)}</span>,
         },
         {
           key: 'bar',
           header: 'Pace',
           render: (l: AccountLine) => (
             <LineBar
+              neutral={hasNoBudget(l)}
               used={l.used}
               health={l.health}
               monthKey={monthKey}
               today={today}
-              label={`${l.accountName}: ${money(l.spent)} of ${money(l.available)}, ${HEALTH_TEXT[l.health].toLowerCase()}`}
+              label={hasNoBudget(l)
+                ? `${l.accountName}: ${money(l.spent)} spent, no budget set`
+                : `${l.accountName}: ${money(l.spent)} of ${money(l.available)}, ${HEALTH_TEXT[l.health].toLowerCase()}`}
             />
           ),
         },

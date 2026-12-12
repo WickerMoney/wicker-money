@@ -16,6 +16,11 @@ const coffee: MonthLine = {
   spent: '60.0000', remaining: '-60.0000', used: 1, health: 'over',
 }
 
+const dining: MonthLine = {
+  ...groceries, id: 'l3', categoryId: 'c-din', categoryName: 'Dining', planned: '50.0000', available: '50.0000',
+  spent: '60.0000', remaining: '-10.0000', used: 1, health: 'over',
+}
+
 const month = (over: Partial<MonthResponse> = {}): MonthResponse => ({
   monthKey: '2026-06', period: { start: '2026-06-01', end: '2026-07-01' }, today: '2026-06-15', draft: false,
   lines: [groceries, coffee], unbudgeted: [],
@@ -71,19 +76,19 @@ describe('the budgets page layout', () => {
   })
 
   it('says "over" in words on a line that is over, and says nothing on one that is fine', async () => {
-    renderPage(month())
-    await screen.findByText('Coffee')
-    const row = screen.getByText('Coffee').closest('tr')!
-    expect(row.textContent).toContain('$60.0000 over')
+    renderPage(month({ lines: [groceries, dining] }))
+    await screen.findByText('Dining')
+    const row = screen.getByText('Dining').closest('tr')!
+    expect(row.textContent).toContain('$10.0000 over')
     expect(screen.queryByText('Status')).toBeNull()
     expect(screen.queryByText('Under pace')).toBeNull()
   })
 
   it('describes each bar with its state in words, so colour is not the only cue', async () => {
-    renderPage(month())
-    await screen.findByText('Coffee')
+    renderPage(month({ lines: [groceries, dining] }))
+    await screen.findByText('Dining')
     expect(screen.getByLabelText(/^Groceries: .*under pace$/)).toBeTruthy()
-    expect(screen.getByLabelText(/^Coffee: .*over$/)).toBeTruthy()
+    expect(screen.getByLabelText(/^Dining: .*over$/)).toBeTruthy()
   })
 
   it('switches rolling over from the row menu and keeps the plan', async () => {
@@ -104,5 +109,51 @@ describe('the budgets page layout', () => {
     expect(await screen.findByText('Cat 0')).toBeTruthy()
     expect(screen.getByText('3 more')).toBeTruthy()
     expect(screen.getByText(/Total unbudgeted/)).toBeTruthy()
+  })
+
+  it('says "No budget set" instead of "over" on a $0 plan, with a neutral bar', async () => {
+    renderPage(month())
+    await screen.findByText('Coffee')
+    const row = screen.getByText('Coffee').closest('tr')!
+    expect(row.textContent).toContain('No budget set')
+    expect(row.textContent).not.toContain('over')
+    expect(screen.getByLabelText('Coffee: $60.0000 spent, no budget set')).toBeTruthy()
+    expect(row.querySelector('.bud__bar-fill')?.className).toContain('is-neutral')
+    expect(row.querySelector('.bud__bar-fill')?.className).not.toContain('is-over')
+  })
+
+  it('shows a $ before the plan and never colours an under-pace bar green', async () => {
+    renderPage(month())
+    await screen.findByText('Groceries')
+    const field = screen.getByLabelText('Planned for Groceries').closest('.bud__plan-field')!
+    expect(field.textContent).toContain('$')
+    const fill = screen.getByLabelText(/^Groceries: .*under pace$/).querySelector('.bud__bar-fill')!
+    expect(fill.className).toContain('is-ahead')
+  })
+
+  it('adds carried-in to the summary line only when something carried in', async () => {
+    renderPage(month({ summary: { ...month().summary, available: '450.0000', remaining: '290.0000' } }))
+    expect((await screen.findByText(/^Planned \$400\.0000/)).textContent)
+      .toBe('Planned $400.0000 · carried in $50.0000 · $290.0000 remaining')
+  })
+
+  it('offers quiet links for windows and allowances when none exist, and opens the forms from them', async () => {
+    renderPage(month())
+    await screen.findByText('Coffee')
+    expect(screen.getByText(/Set money aside for a date range/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add an allowance' }))
+    expect(screen.getByRole('heading', { name: 'Account allowances' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a window' }))
+    expect(screen.getByRole('button', { name: 'Add window' })).toBeTruthy()
+  })
+
+  it('starts a budget line from a spent-with-no-budget row', async () => {
+    const api = renderPage(month({
+      unbudgeted: [{ categoryId: 'u1', categoryName: 'Pets', spent: '30.0000' }],
+    }))
+    await screen.findByText('Pets')
+    fireEvent.click(screen.getByRole('button', { name: 'Budget this: Pets' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    expect(JSON.stringify(api.put.mock.calls[0])).toContain('u1')
   })
 })

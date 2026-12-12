@@ -165,3 +165,75 @@
 
 /* The page stacks its sections with a gap, as the host pages do. */
 .bud { display: flex; flex-direction: column; gap: var(--wm-gap); }
+
+/* ---- Review fixes: neutral pace, plan field, no-budget, quiet actions, phone cards ---- */
+
+/* Only over is coloured. Under pace and ahead of pace are neutral: the tick on the bar and the words say which. */
+.bud__bar-fill.is-ahead, .bud__bar-fill.is-at-risk, .bud__bar-fill.is-neutral { background: var(--wm-text-muted); }
+.bud__dot.is-ahead, .bud__dot.is-at-risk { background: var(--wm-text-muted); }
+.bud__pace-note { display: block; margin-top: 4px; font-size: 11px; color: var(--wm-text-muted); }
+.bud__nobudget { font-size: 13px; color: var(--wm-text-muted); white-space: nowrap; }
+
+/* The plan: a "$" before it and a pencil after it, inside one bordered field, so it reads as editable. */
+.bud__plan-field {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 6px;
+  border: 1px solid var(--wm-border); border-radius: 6px; background: var(--wm-surface);
+}
+.bud__plan-field:hover { border-color: var(--wm-text-muted); }
+.bud__plan-field:focus-within, .bud__plan-field:has(.is-dirty) { border-color: var(--wm-accent); }
+.bud__plan-field:has([aria-invalid="true"]) { border-color: var(--wm-negative); }
+.bud__plan-sym, .bud__plan-edit { color: var(--wm-text-muted); font-size: 13px; }
+.bud__plan-edit { font-size: 12px; opacity: .7; }
+.bud__plan-field .bud__plan {
+  width: 80px; border: 0; border-radius: 0; background: transparent; padding: 5px 2px;
+}
+.bud__plan-field .bud__plan:hover, .bud__plan-field .bud__plan:focus { background: transparent; border: 0; outline: none; }
+
+/* Windows and allowances with nothing set up: quiet text links, not empty cards. */
+.bud__quiet { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 0 4px; }
+.bud__quiet-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1 1 260px; min-width: 0; }
+.bud__note--row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bud__link {
+  background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; cursor: pointer;
+  color: var(--wm-accent); text-decoration: underline; text-underline-offset: 3px;
+}
+.bud__link:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; }
+
+/* Help "?" keeps its look but gets a 32px target. */
+.bud .wm-help__button { position: relative; }
+.bud .wm-help__button::after { content: ''; position: absolute; inset: -4px; }
+
+/* Lines and allowances never overflow their card: the table scrolls inside it where it must. */
+.bud .bud__cards { max-width: 100%; }
+.bud__cards .wm-disclosure__summary { padding: 2px 0; font-size: 11px; }
+
+@media (max-width: 640px) {
+  /* Each row becomes a card: name and menu, then three figures, then the bar. */
+  .bud__cards { overflow-x: visible; }
+  .bud__cards table, .bud__cards tbody { display: block; }
+  .bud__cards thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .bud__cards tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--wm-border);
+  }
+  .bud__cards td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; font-family: inherit; }
+  .bud__cards td.wm-num { text-align: left; font-family: inherit; }
+  .bud__cards td:first-child { grid-column: 1 / 3; }
+  .bud__cards td:last-child { grid-column: 3; justify-self: end; grid-row: 1; }
+  .bud__cards td[data-col="bar"] { grid-column: 1 / -1; }
+  .bud__cards td[data-label]:not([data-col="bar"]):not(:first-child)::before {
+    content: attr(data-label); display: block; font-size: 11px; color: var(--wm-text-muted); margin-bottom: 2px;
+  }
+  .bud__cards .bud__plan-cell { align-items: flex-start; }
+  .bud__cards .bud-confirm { justify-content: flex-start; }
+
+  /* Header buttons sit under their descriptions instead of squeezed beside them. */
+  .bud .wm-surface__header:has(> .bud__section-action) { flex-direction: column; align-items: stretch; }
+  .bud .bud__section-action { min-height: 44px; }
+
+  /* Touch targets. */
+  .bud .wm-page-header__actions .wm-btn, .bud .bud__add-line { min-height: 44px; }
+  .bud__link { min-height: 44px; display: inline-flex; align-items: center; }
+}
