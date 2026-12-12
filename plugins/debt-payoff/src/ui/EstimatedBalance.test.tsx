@@ -39,7 +39,7 @@ describe('an estimated balance on the debt page', () => {
   it('shows the estimate with an Estimated chip and the date it counts from, not the stored balance', async () => {
     await open(makeBackend([sourced()]), '/visa')
     expect(screen.getByTestId('debt-balance').textContent).toBe('$800.0000')
-    expect(screen.getByTestId('estimated-chip').textContent).toBe('Estimated from 2026-10-01')
+    expect(screen.queryByTestId('estimated-chip')).toBeNull()
     expect(screen.getByTestId('balance-how').textContent).toContain('balance of $2000.0000 you set on 2026-10-01')
   })
 
@@ -181,7 +181,7 @@ describe('the payment source picker', () => {
       expect.stringContaining('/debts/car'),
       { paymentSource: 'category', paymentCategoryId: 'cat-loan', paymentMerchantContains: 'Toyota', tz: 'UTC' },
     ))
-    await screen.findByTestId('estimated-chip')
+    await screen.findByTestId('balance-how')
     expect(document.activeElement).toBe(save)
     await waitFor(() => expect(live()).toBe('Car loan now counts payments from a category. Updating the plan.'))
   })
@@ -220,7 +220,7 @@ describe('the payment source picker', () => {
     const form = within(screen.getByRole('form', { name: 'Where Visa counts payments from' }))
     await user.selectOptions(form.getByLabelText('Count payments from'), 'none')
     await user.click(form.getByRole('button', { name: 'Save payment source' }))
-    await waitFor(() => expect(screen.queryByTestId('estimated-chip')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('balance-how')).toBeNull())
     expect(screen.getByTestId('debt-balance').textContent).toBe('$2000.0000')
     expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/debts/visa'), { paymentSource: 'none', tz: 'UTC' })
   })
@@ -273,11 +273,14 @@ describe('the debts table', () => {
     render(<DebtPayoffPage ctx={makeCtx(backend.api)} />)
     const table = await screen.findByRole('table', { name: 'Your debts' })
     await waitFor(() => expect(within(table).getAllByRole('row').length).toBe(3))
-    const [, visa, car] = within(table).getAllByRole('row') as [HTMLElement, HTMLElement, HTMLElement]
+    const rows = within(table).getAllByRole('row')
+    const visa = rows.find((r) => r.textContent?.includes('Visa'))!
+    const car = rows.find((r) => r.textContent?.includes('Car loan'))!
     expect(visa.textContent).toContain('$800.0000')
     expect(visa.textContent).not.toContain('$2000.0000')
-    expect(within(visa).getByTestId('estimated-chip').textContent).toBe('Estimated from 2026-10-01')
     expect(car.textContent).toContain('$8000.0000')
-    expect(within(car).queryByTestId('estimated-chip')).toBeNull()
+    // One note explains estimates for the whole table; no pill repeats per row.
+    expect(screen.queryAllByText(/Estimated from/)).toHaveLength(0)
+    expect(screen.getByText(/Balances that follow your payments are estimates/)).not.toBeNull()
   })
 })

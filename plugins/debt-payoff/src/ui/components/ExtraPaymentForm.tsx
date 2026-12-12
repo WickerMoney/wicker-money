@@ -27,6 +27,8 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
   // The saved amount is the source of truth; follow it when it changes.
   useEffect(() => { setText(editableMoney(saved)) }, [saved])
 
+  const dirty = text.trim() !== editableMoney(saved)
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const result = await onApply(text)
@@ -45,7 +47,7 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
         onChange={(e) => { setText(e.target.value); clearField('extraPayment') }}
       />
       <div className="dp-extra__action">
-        <Button type="submit" busy={busy}>Update plan</Button>
+        <Button type="submit" variant={dirty ? 'primary' : 'default'} busy={busy}>Update plan</Button>
         <FormError message={errors.form} />
       </div>
     </form>

@@ -40,6 +40,16 @@ describe('the address', () => {
     }
   })
 
+  it('lays out as a header, one facts card and plain headed sections, with the page links kept quiet', async () => {
+    await open(makeBackend([visa(), car(), store()]), '/car')
+    expect(document.querySelectorAll('.dp > .wm-surface, .dp > .wm-card, .dp > section.wm-surface').length).toBeLessThanOrEqual(1)
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(h2).toEqual(expect.arrayContaining(['This debt', 'Balance and payments', 'Its place in the plan', 'Payoff', 'Lump sums for this debt', 'Put money here']))
+    expect(screen.getByRole('button', { name: 'Back to Debt payoff' }).className).toContain('dp-quiet')
+    expect(screen.getByRole('button', { name: 'Next debt: Store card' }).className).toContain('dp-quiet')
+    expect(screen.getByRole('button', { name: 'Edit this debt' }).className).not.toContain('wm-btn--primary')
+  })
+
   it('builds the page address for a debt', () => {
     expect(DEBT_PAYOFF_PAGE_PATH).toBe('/p/wickermoney.debt-payoff/debt-payoff')
     expect(debtPagePath('abc')).toBe('/p/wickermoney.debt-payoff/debt-payoff/debt/abc')
@@ -63,7 +73,7 @@ describe('one debt', () => {
     await open(backend, '/car')
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Car loan'])
     expect(screen.getByTestId('debt-balance').textContent).toBe('$8000.0000')
-    expect(screen.getByText('6.5% a year')).not.toBeNull()
+    expect(screen.getByText('6.50% a year')).not.toBeNull()
     const facts = within(document.querySelector('.dp-facts') as HTMLElement)
     expect(facts.getByText('$250.0000')).not.toBeNull()
     expect(facts.getByText('Not linked')).not.toBeNull()
@@ -112,7 +122,7 @@ describe('one debt', () => {
     await open(backend, '/car')
     expect(screen.getByText('Car loan account')).not.toBeNull()
     expect(screen.getByText('2027-06-01')).not.toBeNull()
-    expect(screen.getByText(/0% until 2027-12-31, with interest charged back/)).not.toBeNull()
+    expect(screen.getByText(/0\.00% until 2027-12-31, with interest charged back/)).not.toBeNull()
     expect(screen.getByText('Daily, compounding')).not.toBeNull()
     expect(screen.getByTestId('debt-place').textContent).toContain('Repayment has not started')
   })

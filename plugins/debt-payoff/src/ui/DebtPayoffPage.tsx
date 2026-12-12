@@ -72,6 +72,16 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
     () => new Map((plan?.debts ?? []).map((d) => [d.id, d.payoffDate] as const)),
     [plan],
   )
+  // The list follows the plan's payoff order; debts with no place in it (left out, archived) keep their order after.
+  const orderedDebts = useMemo(() => {
+    if (debts === null || plan === null) return debts
+    const rank = new Map(plan.debts.map((d, i) => [d.id, i] as const))
+    const end = plan.debts.length
+    return debts
+      .map((d, i) => ({ d, i, r: rank.get(d.id) ?? end }))
+      .sort((a, b) => a.r - b.r || a.i - b.i)
+      .map((x) => x.d)
+  }, [debts, plan])
   const { setIncluded } = payoff
   // Stable, so the memoised debt list is not redrawn when something else on the page changes.
   const toggleIncluded = useCallback((debt: Debt, included: boolean) => { void setIncluded(debt, included) }, [setIncluded])
@@ -93,6 +103,10 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
   const nothingOwed = plan !== null && plan.debts.length > 0 && plan.schedule.length === 0
   const leftOut = plan === null ? '' : excludingText(plan.excludedDebts.map((d) => d.name))
   const excluding = leftOut === '' ? '' : ` (excluding ${leftOut})`
+  const hasEstimates = (debts ?? []).some((d) => d.estimate !== null)
+  const tableNote = hasEstimates
+    ? 'Listed in payoff order. Select a debt to see its schedule, payments and lump sums. Balances that follow your payments are estimates, counted forward from the date you last set each balance; open a debt to see the date.'
+    : 'Listed in payoff order. Select a debt to see its schedule, payments and lump sums.'
   const untracked = suggestions.filter((a) => a.debtId === null)
 
   return (
@@ -169,7 +183,7 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
 
       <Surface
         title="Your debts"
-        description={debts !== null && debts.length > 0 ? 'Select a debt to see its schedule, payments and lump sums.' : undefined}
+        description={debts !== null && debts.length > 0 ? tableNote : undefined}
         action={(
           <div className="dp-actions">
             {plan !== null && !nothingInPlan ? (
@@ -205,7 +219,7 @@ export default function DebtPayoffPage({ ctx }: PluginPageProps) {
           />
         ) : (
           <DebtsTable
-            debts={debts}
+            debts={orderedDebts ?? debts}
             colors={colors}
             payoffDates={payoffDates}
             accountNames={accountNames}

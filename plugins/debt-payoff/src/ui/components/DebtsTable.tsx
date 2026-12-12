@@ -2,7 +2,6 @@ import { memo, useMemo, type MouseEvent } from 'react'
 import { isZeroMoney } from '@wickermoney/plugin-sdk/money'
 import { RowMenu, Switch, Table, type Column } from '@wickermoney/ui-kit'
 import { shownBalance } from '../helpers/shownBalance.js'
-import { EstimatedChip } from './EstimatedChip.js'
 import { rateText } from '../helpers/rateText.js'
 import type { Debt } from '../models/index.js'
 
@@ -79,12 +78,7 @@ export const DebtsTable = memo(function DebtsTable({
       key: 'balance',
       header: 'Balance',
       numeric: true,
-      render: (d) => (
-        <>
-          {formatMoney(shownBalance(d))}
-          {d.estimate !== null ? <EstimatedChip balanceAsOf={d.estimate.balanceAsOf} formatDate={formatDate} /> : null}
-        </>
-      ),
+      render: (d) => formatMoney(shownBalance(d)),
     },
     { key: 'apr', header: 'Rate', numeric: true, render: (d) => rateText(d.apr) },
     { key: 'minimum', header: 'Minimum', numeric: true, render: (d) => formatMoney(d.minimumPayment) },

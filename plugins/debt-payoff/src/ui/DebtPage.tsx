@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { PluginContext, PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Button, EmptyState, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, PageHeader, Spinner, Surface } from '@wickermoney/ui-kit'
 import './styles.js'
 import { BalancePanel } from './components/BalancePanel.js'
 import { DebtDialog } from './components/DebtDialog.js'
@@ -94,36 +94,35 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
 
   return (
     <>
-      <div className="dp-debtbar">
-        <Button onClick={() => ctx.navigate(DEBT_PAYOFF_PAGE_PATH)}>Back to Debt payoff</Button>
+      <nav className="dp-debtbar" aria-label="Debts">
+        <Button className="dp-quiet" onClick={() => ctx.navigate(DEBT_PAYOFF_PAGE_PATH)}>Back to Debt payoff</Button>
         <span className="dp-debtbar__step">
           {neighbours.previous !== null ? (
-            <Button onClick={() => ctx.navigate(debtPagePath(neighbours.previous?.id ?? ''))} aria-label={`Previous debt: ${neighbours.previous.name}`}>
+            <Button className="dp-quiet" onClick={() => ctx.navigate(debtPagePath(neighbours.previous?.id ?? ''))} aria-label={`Previous debt: ${neighbours.previous.name}`}>
               Previous debt
             </Button>
           ) : null}
           {neighbours.next !== null ? (
-            <Button onClick={() => ctx.navigate(debtPagePath(neighbours.next?.id ?? ''))} aria-label={`Next debt: ${neighbours.next.name}`}>
+            <Button className="dp-quiet" onClick={() => ctx.navigate(debtPagePath(neighbours.next?.id ?? ''))} aria-label={`Next debt: ${neighbours.next.name}`}>
               Next debt
             </Button>
           ) : null}
         </span>
-      </div>
+      </nav>
 
-      <h1 className="page__title">
-        {debt.name}
-        {debt.archived ? <span className="dp-tag">Archived</span> : null}
-        {!debt.archived && !debt.included ? <span className="dp-tag">Not in plan</span> : null}
-      </h1>
+      <PageHeader
+        title={debt.name}
+        subtitle={debt.archived ? 'Archived' : !debt.included ? 'Not in plan' : undefined}
+        actions={<Button onClick={() => setEditing(true)}>Edit this debt</Button>}
+      />
 
-      <Surface
-        title="This debt"
-        action={<Button onClick={() => setEditing(true)}>Edit this debt</Button>}
-      >
+      <Surface>
+        <h2 className="wm-visually-hidden">This debt</h2>
         <DebtFacts debt={debt} accountName={accountName} formatMoney={formatMoney} formatDate={formatDate} />
       </Surface>
 
-      <Surface title="Balance and payments">
+      <section className="dp-section" aria-labelledby="dp-h-balance">
+        <h2 className="dp-h2" id="dp-h-balance">Balance and payments</h2>
         <BalancePanel
           debt={debt}
           options={detail.paymentOptions}
@@ -133,9 +132,10 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
           onSaveSource={(draft) => detail.saveSource(debt, draft)}
           onReconcile={(balance) => detail.reconcile(debt, balance)}
         />
-      </Surface>
+      </section>
 
-      <Surface title="Its place in the plan">
+      <section className="dp-section" aria-labelledby="dp-h-place">
+        <h2 className="dp-h2" id="dp-h-place">Its place in the plan</h2>
         <DebtPlace
           debt={debt}
           strategy={settings?.strategy ?? null}
@@ -147,10 +147,11 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
           formatDate={formatDate}
           onPutBack={() => { void detail.setIncluded(debt, true) }}
         />
-      </Surface>
+      </section>
 
       {inPlan && plan !== null && planDebt !== null && !isZeroBalance(shownBalance(debt)) ? (
-        <Surface title="Payoff">
+        <section className="dp-section" aria-labelledby="dp-h-payoff">
+          <h2 className="dp-h2" id="dp-h-payoff">Payoff</h2>
           <DebtOutcome
             planDebt={planDebt}
             monthLimit={plan.monthLimit}
@@ -160,10 +161,11 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
           />
           <h3 className="dp-h3">Month by month</h3>
           <DebtSchedule plan={plan} debtId={debt.id} debtName={debt.name} formatMoney={formatMoney} formatDate={formatDate} />
-        </Surface>
+        </section>
       ) : null}
 
-      <Surface title="Lump sums for this debt">
+      <section className="dp-section" aria-labelledby="dp-h-lumps">
+        <h2 className="dp-h2" id="dp-h-lumps">Lump sums for this debt</h2>
         <DebtLumpSums
           debtId={debt.id}
           aimed={lumps.aimed}
@@ -172,9 +174,10 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
           formatMoney={formatMoney}
           formatDate={formatDate}
         />
-      </Surface>
+      </section>
 
-      <Surface title="Put money here">
+      <section className="dp-section" aria-labelledby="dp-h-puthere">
+        <h2 className="dp-h2" id="dp-h-puthere">Put money here</h2>
         {canAsk ? (
           <PutHereForm debtName={debt.name} busy={detail.busy} onPreview={detail.previewPutHere} />
         ) : (
@@ -186,7 +189,7 @@ function DebtView({ ctx, detail, debt }: DebtViewProps) {
                 : 'Nothing is owed on this debt, so an amount here would change nothing.'}
           </p>
         )}
-      </Surface>
+      </section>
 
       {editing ? (
         <DebtDialog

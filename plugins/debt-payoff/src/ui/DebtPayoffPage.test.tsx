@@ -38,7 +38,7 @@ describe('the plan', () => {
     expect(within(debts).getByText('Car loan')).not.toBeNull()
     expect(screen.getByText(/Debt free on \d{4}-\d{2}-\d{2}, .* from now\./)).not.toBeNull()
     expect(screen.getByText('Saved vs. minimums only')).not.toBeNull()
-    expect(screen.getByText('Select a debt to see its schedule, payments and lump sums.')).not.toBeNull()
+    expect(screen.getByText('Listed in payoff order. Select a debt to see its schedule, payments and lump sums.')).not.toBeNull()
     expect(screen.getByText(/Paying only the minimums: debt free/)).not.toBeNull()
   })
 
@@ -82,6 +82,23 @@ describe('the plan', () => {
     await waitFor(() => expect(screen.getByText(/Debt free on \d/).textContent).not.toBe(before))
     expect(backend.api.put).toHaveBeenCalledWith(expect.stringContaining('/settings'), { extraPayment: '200' })
     expect(extra.getAttribute('aria-invalid')).not.toBe('true')
+  })
+
+  it('lists the debts in payoff order, following the strategy', async () => {
+    const { user } = await open(makeBackend([visa(), car(), store()]))
+    const names = () => within(screen.getByRole('table', { name: 'Your debts' })).getAllByRole('row').slice(1)
+      .map((r) => (r.textContent ?? '').match(/Visa|Car loan|Store card/)?.[0])
+    expect(names()).toEqual(['Visa', 'Car loan', 'Store card'])
+    await user.click(screen.getByRole('button', { name: 'Snowball' }))
+    await waitFor(() => expect(names()[0]).toBe('Store card'))
+  })
+
+  it('makes Update plan primary only once the extra amount has been edited', async () => {
+    const { user } = await open(makeBackend([visa(), car()]))
+    const update = screen.getByRole('button', { name: 'Update plan' })
+    expect(update.className).not.toContain('wm-btn--primary')
+    await user.type(screen.getByLabelText('Extra each month, all debts'), '5')
+    expect(update.className).toContain('wm-btn--primary')
   })
 
   it('warns when a minimum does not cover its interest', async () => {
@@ -525,7 +542,7 @@ describe('deferred loans, promotions and compounding', () => {
     await open(makeBackend([loan(), promoCard()]))
     const debts = screen.getByRole('table', { name: 'Your debts' })
     expect(within(debts).getByText('Repayment starts 2027-04-10')).not.toBeNull()
-    expect(within(debts).getByText(/0\.?0*% until 2027-10-10, interest charged back if not paid off/)).not.toBeNull()
+    expect(within(debts).getByText(/0\.00% until 2027-10-10, interest charged back if not paid off/)).not.toBeNull()
   })
 
   it('warns that interest would be added, and what would clear it in time', async () => {
