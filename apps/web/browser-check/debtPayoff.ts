@@ -352,7 +352,7 @@ async function loadChecks(pw: typeof Playwright, base: string): Promise<void> {
       check('load: widget frame is titled and sandboxed', (await iframe.count()) === 1 && (await iframe.getAttribute('sandbox')) === 'allow-scripts')
       const text = await f.locator('.dpw').innerText()
       note('widget text', text.replace(/\s+/g, ' ').slice(0, 160))
-      check('load: the widget shows the debt-free date and the next debt', /Debt-free date/.test(text) && /Next in line/.test(text) && /Debt 0\d/.test(text), text)
+      check('load: the widget shows the debt-free date (once, under the host\'s title) and the next debt', /\d{2}-\d{2}-\d{4}/.test(text) && !/Debt-free date/.test(text) && /Next in line/.test(text) && /Debt 0\d/.test(text), text)
       await f.getByRole('button', { name: 'Open debt payoff' }).click()
       await w.page.waitForURL(`**${PAGE_PATH}`)
       check('load: "Open debt payoff" in the widget moves the host to the page (ctx.navigate)', new URL(w.page.url()).pathname === PAGE_PATH)
@@ -1985,7 +1985,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
       const f = await balanceFacts(frame)
       note('balance facts at load', f)
       check('estimate: the page shows what the debt is estimated to owe (2000 less 700), not the balance that was set', /1,?300/.test(f.balance) && !/2,?000/.test(f.balance), f)
-      check('estimate: it is tagged "Estimated from <date>" in text', f.chip.length === 1 && /^Estimated from /.test(f.chip[0] ?? ''), f.chip)
+      check('estimate: the balance carries no "Estimated from" chip (the date is said once, in the how-it-was-worked-out text)', f.chip.length === 0 && /you set on /.test(f.howText), { chip: f.chip, howText: f.howText })
       check('estimate: the disclosure says how many payments and their total, and starts closed', /^2 payments since .*: .*700/.test(f.summary) && !f.open, f)
       check('estimate: it says how the figure was worked out, from the balance that was set', /balance of .*2,?000.* you set on /.test(f.howText), f.howText)
       check('estimate: every request answered 200, reading the debt itself and the payment sources, and writing nothing', calls.every((c) => c.status === 200 && c.method === 'GET') && calls.some((c) => /^\/debts\/[0-9a-f-]{36}\?tz=/.test(c.path)) && calls.some((c) => c.path === '/payment-sources'), calls.map((c) => `${c.method} ${c.path} ${c.status}`))
@@ -2021,7 +2021,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
       check('estimate: the live region says what was reconciled', /^Est card reconciled: .*1,?250.* as of .*Updating the plan\.$/.test(await debtStatus(frame)), await debtStatus(frame))
       await eventually(async () => (await balanceFacts(frame)).summary, (v) => /^No payments counted since/.test(v))
       const after = await balanceFacts(frame)
-      check('estimate: after Reconcile the balance is the figure typed, still tagged, with no payments counted yet', /1,?250/.test(after.balance) && after.chip.length === 1 && /^No payments counted since/.test(after.summary), after)
+      check('estimate: after Reconcile the balance is the figure typed, with no payments counted yet', /1,?250/.test(after.balance) && after.chip.length === 0 && /^No payments counted since/.test(after.summary), after)
       check('estimate: focus stayed on the Reconcile field', (await frame.evaluate(() => document.activeElement?.closest('.wm-field')?.querySelector('label')?.textContent ?? '')) === 'Balance on your statement')
 
       // Source picker: keyboard only, busy with focus kept.
@@ -2080,11 +2080,11 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
         await a.page.goto(`${base}${PAGE_PATH}`)
         await dismissWizard(a.page)
         const list = await waitForList(a.page)
-        await eventually(async () => list.locator('table.dp-debts, .dp-debts').getByTestId('estimated-chip').count(), (n) => n >= 1)
+        await eventually(async () => list.getByRole('button', { name: 'Open Est card' }).count(), (n) => n >= 1)
         const row = async (name: string) => list.locator('tr', { has: list.getByRole('button', { name: `Open ${name}` }) }).first().textContent()
         const estRow = (await row('Est card')) ?? ''
         const plainRow = (await row('Est plain')) ?? ''
-        check(`estimate list ${scheme}: the table shows the estimated balance and the Estimated tag on a debt that counts payments`, /1,?300/.test(estRow) && /Estimated from /.test(estRow) && !/2,?000/.test(estRow), estRow)
+        check(`estimate list ${scheme}: the table shows the estimated balance, with no per-row tag, and says once that some balances are estimates`, /1,?300/.test(estRow) && !/Estimated/.test(estRow) && !/2,?000/.test(estRow) && /are estimates/.test((await list.textContent()) ?? ''), estRow)
         check(`estimate list ${scheme}: a debt with no source shows its balance and no tag`, /900/.test(plainRow) && !/Estimated/.test(plainRow), plainRow)
         const fit = await debtFit(a.page, list)
         check(`estimate list ${scheme}: the frame is as tall as its content`, Math.abs(fit.box - fit.content) <= 2, fit)

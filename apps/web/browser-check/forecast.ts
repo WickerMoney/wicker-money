@@ -216,7 +216,7 @@ async function loadChecks(pw: typeof Playwright, base: string): Promise<void> {
     check('load: no console error, failed request or CSP violation', o.problems.length === 0, o.problems)
     const requests: string[] = []
     o.page.on('request', (r) => { if (r.url().includes('/api/')) requests.push(`${r.method()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`) })
-    await frame.getByRole('button', { name: /6 months|year/i }).first().click().catch(() => undefined)
+    await frame.getByRole('radio', { name: /6 months|year/i }).first().click().catch(() => undefined)
     await sleep(800)
     note('requests after changing the horizon (made by the broker for the frame)', requests)
     check('load: the frame\'s only request is the granted forecast read', requests.every((r) => r.startsWith('GET /api/v1/core/recurring-items/forecast?')), requests)
@@ -268,7 +268,7 @@ async function sizeChecks(pw: typeof Playwright, base: string): Promise<void> {
     const timings: Array<{ from: string; to: string; fromH: number; toH: number; settleMs: number }> = []
     for (const [from, to] of [['90 days', '1 year'], ['1 year', '30 days'], ['30 days', '90 days']]) {
       const before = await hostHeight()
-      const target = frame.getByRole('button', { name: new RegExp(to === '1 year' ? 'year' : to, 'i') }).first()
+      const target = frame.getByRole('radio', { name: new RegExp(to === '1 year' ? 'year' : to, 'i') }).first()
       const t0 = Date.now()
       await target.click()
       let settled = -1
@@ -484,12 +484,16 @@ async function focusChecks(pw: typeof Playwright, base: string, modes: Mode[]): 
 
         // The edges of the page, repeated: the hand-off from the last control to the page and from the first back out must
         // land in the same place every time (this is what failed about half of the full runs before the hand-off was explicit).
-        const lastControl = inMain[6]!
+        // The number of controls changes with the page (the horizon picker is one Tab stop, the list folds), so find the last one
+        // from the long walk: the stop before the skip link.
+        const skipAt = long.findIndex((st, i) => i > 0 && st.includes('Skip to content'))
+        const lastControl = mode === 'isolated' && skipAt > 0 ? long[skipAt - 1]! : inMain[6]!
+        const toLast = mode === 'isolated' && skipAt > 0 ? skipAt : 7
         const outcomes: string[] = []
         const outcomesBack: string[] = []
         for (let rep = 0; rep < 6; rep++) {
           await o.page.evaluate(() => document.getElementById('main')!.focus())
-          const forward = await tabs(o.page, 'Tab', 7)
+          const forward = await tabs(o.page, 'Tab', toLast)
           if (forward.at(-1) !== lastControl) { outcomes.push(`never reached the last control: ${forward.at(-1)}`); continue }
           outcomes.push(...await tabs(o.page, 'Tab', 2))
           await o.page.evaluate(() => document.getElementById('main')!.focus())
@@ -655,7 +659,7 @@ async function a11yChecks(pw: typeof Playwright, base: string): Promise<void> {
     // The status that appears while the page updates.
     const seen: string[] = []
     await frame.evaluate(() => { (window as unknown as { __seen: string[] }).__seen = []; new MutationObserver(() => { for (const e of document.querySelectorAll('[role="status"]')) { const t = (e.textContent ?? '').trim(); if (t !== '') (window as unknown as { __seen: string[] }).__seen.push(t.slice(0, 40)) } }).observe(document.body, { subtree: true, childList: true, characterData: true }) })
-    await frame.getByRole('button', { name: /year/i }).first().click()
+    await frame.getByRole('radio', { name: /year/i }).first().click()
     await sleep(900)
     seen.push(...await frame.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)]))
     note('status texts seen while switching the horizon', seen)

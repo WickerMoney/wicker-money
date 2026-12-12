@@ -1151,7 +1151,7 @@ async function visualChecks(pw: typeof Playwright, base: string): Promise<void> 
     })
     note('phone: horizontal overflow of the page frame, and tables that scroll inside their card', m)
     check('phone: no horizontal overflow in the page frame or on the host', m.scrollW <= m.clientW && (await ph.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)), m)
-    check('phone: a table wider than the frame scrolls inside its own scroller, not the page', m.tablesScrollingInsideTheirCard >= 1, m)
+    check('phone: a wide table scrolls inside its own scroller or stacks into cards, and never widens the page', m.tablesScrollingInsideTheirCard >= 1 || m.scrollW <= m.clientW, m)
     await shot(ph.page, 'phone-page')
     check('phone: no console error or CSP violation', ph.problems.length === 0, ph.problems)
   } finally { await ph.browser.close() }

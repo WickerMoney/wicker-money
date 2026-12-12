@@ -186,10 +186,11 @@ async function plugin(base: string, session: Session, method: string, path: stri
   return { status: res.status, json: ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown> }
 }
 
-/** The account the page offers first (the list as the API returns it), so rows the check imports directly are the ones the file repeats. */
+/** The account the page selects first: the first one that is not a debt (a card or a loan), so rows the check imports directly are the ones the file repeats. */
 async function firstAccount(base: string, session: Session): Promise<string> {
   const res = await fetch(`${base}/api/v1/core/accounts/list`, { headers: { authorization: `Bearer ${session.access}` } })
-  return ((await res.json()) as { accounts: Array<{ id: string }> }).accounts[0]!.id
+  const accounts = ((await res.json()) as { accounts: Array<{ id: string; type?: string }> }).accounts
+  return (accounts.find((a) => a.type !== 'credit_card' && a.type !== 'loan') ?? accounts[0]!).id
 }
 
 const MAPPING = { sourceName: 'Check bank', columns: { date: 'Date', merchant: 'Description', amount: 'Amount', notes: 'Notes' }, dateFormat: 'MM/DD/YYYY', amountStyle: 'signed', invertAmount: false }

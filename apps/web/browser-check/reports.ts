@@ -191,7 +191,7 @@ const shot = async (page: Playwright.Page, name: string): Promise<void> => {
 async function chooseView(frame: Playwright.Frame, view: (typeof VIEWS)[number]): Promise<void> {
   await settled(frame)
   await frame.getByRole('button', { name: view, exact: true }).click()
-  await eventually(async () => frame.evaluate((v) => [...document.querySelectorAll('.rp-seg__btn')].some((b) => b.textContent === v && b.getAttribute('aria-pressed') === 'true'), view))
+  await eventually(async () => frame.evaluate((v) => [...document.querySelectorAll('.rp-seg__btn, .wm-page-header__actions button[aria-pressed]')].some((b) => b.textContent === v && b.getAttribute('aria-pressed') === 'true'), view))
   await settled(frame)
 }
 
@@ -304,13 +304,15 @@ async function keyboardChecks(pw: typeof Playwright, base: string): Promise<void
     const stops: string[] = []
     for (let i = 0; i < VIEWS.length + 2; i++) stops.push(await press(o.page, 'Tab'))
     note('Tab from <main>', stops)
-    check('keyboard: Tab from <main> visits the five views in order, then the period', VIEWS.every((v, i) => stops[i] === `button "${v}"`) && stops[VIEWS.length]!.startsWith('select'), stops)
+    // Share and Setup are in the page header, so they come before the three views in the Tab order.
+    const TAB_ORDER = ['Share', 'Setup', 'Summary', 'Merchants', 'Largest purchases']
+    check('keyboard: Tab from <main> visits Share and Setup, then the three views, then the period', TAB_ORDER.every((v, i) => stops[i] === `button "${v}"`) && stops[TAB_ORDER.length]!.startsWith('select'), stops)
 
     // Open Merchants with Enter. Focus stays on the button that was pressed while the report loads.
     await o.page.evaluate(() => document.getElementById('main')!.focus())
-    await press(o.page, 'Tab')
+    await press(o.page, 'Tab'); await press(o.page, 'Tab'); await press(o.page, 'Tab')
     const merchants = await press(o.page, 'Tab')
-    check('keyboard: the second stop is the Merchants button', merchants === 'button "Merchants"', merchants)
+    check('keyboard: the fourth stop is the Merchants button', merchants === 'button "Merchants"', merchants)
     await o.page.keyboard.press('Enter')
     check('keyboard: Enter on Merchants opens it (aria-pressed)', await eventually(async () => frame.evaluate(() => document.querySelector('.rp-seg__btn[aria-pressed="true"]')?.textContent === 'Merchants')))
     check('keyboard: focus is still on the Merchants button once it has loaded', (await describeFocus(o.page)) === 'button "Merchants"', await describeFocus(o.page))
@@ -333,7 +335,7 @@ async function keyboardChecks(pw: typeof Playwright, base: string): Promise<void
     const busy = await eventually(async () => frame.evaluate(() => document.querySelector('select')?.getAttribute('aria-disabled') === 'true'), 3000)
     check('keyboard: while a report loads the select is aria-disabled, not disabled', busy && (await frame.evaluate(() => !document.querySelector('select')!.disabled)), busy)
     check('keyboard: and the page is marked busy', (await frame.evaluate(() => document.querySelector('.rp')?.getAttribute('aria-busy'))) === 'true')
-    const during = await frame.evaluate(() => ({ select: document.querySelector('select')!.value, views: [...document.querySelectorAll('.rp-seg__btn')].map((b) => b.getAttribute('aria-disabled')) }))
+    const during = await frame.evaluate(() => ({ select: document.querySelector('select')!.value, views: [...document.querySelectorAll('.rp-seg__btn, .wm-page-header__actions button[aria-pressed]')].map((b) => b.getAttribute('aria-disabled')) }))
     await o.page.keyboard.press('ArrowDown')
     await sleep(100)
     const after = await frame.evaluate(() => document.querySelector('select')!.value)

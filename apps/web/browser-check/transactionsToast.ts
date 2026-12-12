@@ -156,7 +156,7 @@ async function run(pw: typeof Playwright, base: string): Promise<void> {
 
         await page.goto(`${base}/transactions`)
         await page.locator('.txn-table tbody tr').first().waitFor()
-        const rows = (): Playwright.Locator => page.locator('.txn-table tbody tr:not(.wm-table__detail)')
+        const rows = (): Playwright.Locator => page.locator('.txn-table tbody tr:not(.wm-table__detail):not(.wm-table__group)')
         const announcer = (): Promise<string> => page.evaluate(() => document.querySelector('[role="status"][aria-live="polite"]')?.textContent ?? '')
 
         const baseline = await axeOf(page)
