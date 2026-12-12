@@ -10,14 +10,14 @@ import { SharePanel } from './components/SharePanel.js'
 import type { HostDownload } from './share/hostDownload.js'
 import type { CardCanvas } from './share/renderPng.js'
 import { SummaryView } from './components/SummaryView.js'
-import { ViewSwitch } from './components/ViewSwitch.js'
+import { ViewActions, ViewSwitch } from './components/ViewSwitch.js'
 import { useReports } from './hooks/useReports.js'
 
 /**
  * Period reports: where the money came from and went, what was saved, which
  * merchants and purchases were biggest, and how long the emergency fund lasts.
  *
- * Five views (Summary, Merchants, Largest purchases, Share, Setup) share one
+ * Five views (Summary, Merchants and Largest purchases as tabs; Share and Setup as header buttons) share one
  * period control. The arithmetic is the server's; this page asks and shows. Everything
  * is reachable by keyboard in reading order, controls stay focusable and say
  * "Still working" while a report loads, and the results are announced through a
@@ -39,7 +39,7 @@ export default function ReportsPage({ ctx, download, createCanvas }: ReportsPage
 
   return (
     <div className="page rp" aria-busy={r.busy}>
-      <PageHeader title="Reports" />
+      <PageHeader title="Reports" actions={<ViewActions value={r.view} busy={r.busy} onChange={r.setView} />} />
       {r.message !== null ? <Alert>{r.message}</Alert> : null}
       {/* Always mounted, so a screen reader is already watching it when a result lands. */}
       <div className="wm-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{r.status}</div>

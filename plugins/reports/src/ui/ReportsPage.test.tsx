@@ -63,6 +63,32 @@ describe('the summary', () => {
   })
 })
 
+describe('the page header and tabs', () => {
+  it('keeps Share and Setup out of the tab row, in the header, and returns to Summary when one is pressed again', async () => {
+    const { user } = await open()
+    const tabs = screen.getByRole('group', { name: 'Report view' })
+    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Summary', 'Merchants', 'Largest purchases'])
+    const header = screen.getByRole('banner')
+    await user.click(within(header).getByRole('button', { name: 'Setup' }))
+    expect(within(header).getByRole('button', { name: 'Setup' }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(within(header).getByRole('button', { name: 'Setup' }))
+    expect(await screen.findByText(/Q3 2026, 92 days/)).not.toBeNull()
+  })
+
+  it('does not colour Left over or Saved', async () => {
+    await open()
+    expect(document.querySelector('.wm-pos, .wm-neg')).toBeNull()
+  })
+
+  it('says no change the same way in a table as beside the headline figures', async () => {
+    const same = { ...SUMMARY, categories: [{ categoryId: 'c1', name: 'Rent', amount: '1500.0000', prior: '1500.0000', change: '0.0000' }] }
+    render(<ReportsPage ctx={makeCtx(backend({ summary: same }))} />)
+    const rent = (await screen.findByText('Rent')).closest('tr')!
+    expect(rent.textContent).toContain('no change')
+    expect(rent.textContent).not.toContain('$0')
+  })
+})
+
 describe('the period', () => {
   it('asks again as soon as a preset is chosen', async () => {
     const { user, api } = await open()

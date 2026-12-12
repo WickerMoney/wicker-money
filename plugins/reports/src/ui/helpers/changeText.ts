@@ -17,8 +17,8 @@ export function changeText(change: Change, formatMoney: (value: string) => strin
   return `${negative ? '↓' : '↑'} ${size}${pct}`
 }
 
-/** A signed amount for a table cell: `+$5.00` or `-$5.00`; zero has no sign. */
+/** A signed amount for a table cell: `+$5.00` or `-$5.00`; zero reads `no change`, as it does beside the headline figures. */
 export function signedMoney(value: string, formatMoney: (value: string) => string): string {
-  if (Number(value) === 0) return formatMoney(value)
+  if (Number(value) === 0) return 'no change'
   return value.startsWith('-') ? `-${formatMoney(value.slice(1))}` : `+${formatMoney(value)}`
 }

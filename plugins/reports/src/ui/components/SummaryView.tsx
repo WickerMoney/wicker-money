@@ -79,8 +79,8 @@ export function SummaryView({ summary, formatMoney, formatDate, onOpenSetup }: S
           <Figure label="Income" value={formatMoney(current.totals.income)} note={changeText(comparison.income, formatMoney)} />
           <Figure label="Spending" value={formatMoney(spending)} note={excludeSinking ? 'without what came out of sinking funds' : changeText(comparison.spending, formatMoney)} />
           <Figure label="Debt payments" value={formatMoney(current.totals.debtPayments)} note={changeText(comparison.debtPayments, formatMoney)} />
-          <Figure label="Left over" value={formatMoney(leftOver)} tone="auto" note={excludeSinking ? 'without sinking-fund spending' : changeText(comparison.leftOver, formatMoney)} />
-          <Figure label="Saved" value={formatMoney(current.saved.net)} tone="auto" note={changeText(comparison.saved, formatMoney)} />
+          <Figure label="Left over" value={formatMoney(leftOver)} note={excludeSinking ? 'without sinking-fund spending' : changeText(comparison.leftOver, formatMoney)} />
+          <Figure label="Saved" value={formatMoney(current.saved.net)} note={changeText(comparison.saved, formatMoney)} />
         </div>
         {Number(sinking.withdrawals) > 0 ? (
           <label className="rp-check">
@@ -121,6 +121,7 @@ export function SummaryView({ summary, formatMoney, formatDate, onOpenSetup }: S
           caption={`Spending by category, ${current.period.label} against ${prior}`}
           columns={categories}
           rows={summary.categories}
+          className="rp-cats"
           rowKey={(c) => c.categoryId ?? c.name}
           empty={<p className="rp-muted">No spending in this period.</p>}
         />
@@ -151,10 +152,10 @@ export function SummaryView({ summary, formatMoney, formatDate, onOpenSetup }: S
   )
 }
 
-function Figure({ label, value, note, tone }: { label: string; value: string; note: string; tone?: 'auto' }) {
+function Figure({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     <div>
-      <Stat label={label} value={value} {...(tone === undefined ? {} : { tone })} />
+      <Stat label={label} value={value} />
       <span className="rp-stat__change">{note}</span>
     </div>
   )
