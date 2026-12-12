@@ -2037,7 +2037,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
       const w2 = writes(calls).length
       await o.page.keyboard.press('Enter')
       await landed(calls)
-      await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n === 0)
+      await eventually(async () => (await balanceFacts(frame)).summary, (v) => v === '')
       const stopped = await balanceFacts(frame)
       const put2 = writes(calls).slice(w2)
       check('estimate: choosing Nowhere is one PUT of just the source and the time zone', put2.length === 1 && JSON.stringify(Object.keys(put2[0]?.body as object).sort()) === JSON.stringify(['paymentSource', 'tz']) && (put2[0]?.body as Record<string, unknown>)['paymentSource'] === 'none', put2)
@@ -2056,7 +2056,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
       const w3 = writes(calls).length
       await picker.getByRole('button', { name: 'Save payment source' }).click()
       await landed(calls)
-      await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n === 1)
+      await eventually(async () => (await balanceFacts(frame)).summary, (v) => v !== '')
       const put3 = writes(calls).slice(w3)[0]
       check('estimate: the category with its merchant is one PUT', (put3?.body as Record<string, unknown>)['paymentCategoryId'] === payCat && (put3?.body as Record<string, unknown>)['paymentMerchantContains'] === 'lender' && put3?.status === 200, put3)
       const resumed = await balanceFacts(frame)
@@ -2084,7 +2084,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
         const row = async (name: string) => list.locator('tr', { has: list.getByRole('button', { name: `Open ${name}` }) }).first().textContent()
         const estRow = (await row('Est card')) ?? ''
         const plainRow = (await row('Est plain')) ?? ''
-        check(`estimate list ${scheme}: the table shows the estimated balance, with no per-row tag, and says once that some balances are estimates`, /1,?300/.test(estRow) && !/Estimated/.test(estRow) && !/2,?000/.test(estRow) && /are estimates/.test((await list.textContent()) ?? ''), estRow)
+        check(`estimate list ${scheme}: the table shows the estimated balance, with no per-row tag, and says once that some balances are estimates`, /1,?300/.test(estRow) && !/Estimated/.test(estRow) && !/2,?000/.test(estRow) && /are estimates/.test((await list.locator('body').textContent()) ?? ''), estRow)
         check(`estimate list ${scheme}: a debt with no source shows its balance and no tag`, /900/.test(plainRow) && !/Estimated/.test(plainRow), plainRow)
         const fit = await debtFit(a.page, list)
         check(`estimate list ${scheme}: the frame is as tall as its content`, Math.abs(fit.box - fit.content) <= 2, fit)
@@ -2137,7 +2137,7 @@ async function estimateChecks(pw: typeof Playwright, base: string): Promise<void
         await m.page.goto(`${base}${DEBT_PAGE}/${estId}`)
         await dismissWizard(m.page)
         const frame = await waitForDebt(m.page, 'Est card')
-        await eventually(async () => (await balanceFacts(frame)).chip.length, (n) => n >= 1)
+        await eventually(async () => (await balanceFacts(frame)).summary, (v) => v !== '')
         await frame.locator('[data-testid="payments-disclosure"] summary').click()
         await sleep(300)
         const geo = await frame.evaluate(() => ({
