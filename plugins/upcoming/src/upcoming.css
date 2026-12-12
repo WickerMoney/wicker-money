@@ -46,9 +46,13 @@
   color: var(--wm-accent); text-decoration: underline; text-underline-offset: 2px;
 }
 
-.upc-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.upc-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }
 .upc-section__title { margin: 0; font-size: 13px; font-weight: 600; }
-.upc-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--wm-text-muted); }
+.upc-toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer;
+  font-size: 12px; color: var(--wm-text-muted);
+}
+.upc-toggle input { width: 18px; height: 18px; margin: 0; }
 
 /* The list scrolls inside the widget: a frame clamps a widget to 800 px, so a long one cannot grow with it.
    460 px lets "Until payday" be about as tall as the budgets beside it on the dashboard, instead of leaving
@@ -79,3 +83,7 @@
   .upc-link { padding: 12px 0; }
 }
 
+
+/* In a narrow widget the date after the lowest balance drops to its own line instead of widening the table past its card. */
+.upc-accounts td.upc-num > span { white-space: normal; }
+.upc-accounts td.upc-num .upc-muted { white-space: nowrap; display: inline-block; }
