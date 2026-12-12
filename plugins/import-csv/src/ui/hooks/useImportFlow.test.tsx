@@ -557,3 +557,22 @@ describe('useImportFlow loadMoreFlagged', () => {
     expect(server.callsTo('/analyze')).toHaveLength(0)
   })
 })
+
+describe('useImportFlow default account', () => {
+  it('skips debt accounts for the default, so an import never lands in a loan by accident', async () => {
+    const accounts = [
+      { id: 'loan-1', name: 'Auto Loan', type: 'loan' },
+      { id: 'card-1', name: 'Card', type: 'credit_card' },
+      { id: 'chk-1', name: 'Checking', type: 'checking' },
+    ] as ImportAccount[]
+    const { result } = renderHook(useFlowOf(fakeImportApi({ accounts })))
+    await waitFor(() => expect(result.current.accountId).toBe('chk-1'))
+  })
+
+  it('selects nothing when every account is a debt, so the person has to choose', async () => {
+    const accounts = [{ id: 'loan-1', name: 'Auto Loan', type: 'loan' }] as ImportAccount[]
+    const { result } = renderHook(useFlowOf(fakeImportApi({ accounts })))
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1))
+    expect(result.current.accountId).toBe('')
+  })
+})

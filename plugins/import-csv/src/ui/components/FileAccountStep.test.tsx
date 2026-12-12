@@ -68,3 +68,20 @@ describe('ImportDoneStep', () => {
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
   })
 })
+
+describe('FileAccountStep account choice', () => {
+  it('offers a disabled "Choose an account" placeholder while nothing is selected', () => {
+    render(
+      <FileAccountStep accounts={ACCOUNTS} accountId="" onAccountChange={() => undefined} fileName=""
+        matchedSource={null} onFile={() => undefined} upload={upload({})} notice={null} />,
+    )
+    const select = screen.getByLabelText<HTMLSelectElement>('Import into')
+    expect(select.value).toBe('')
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Choose an account' }).disabled).toBe(true)
+  })
+
+  it('has no placeholder once an account is chosen', () => {
+    step()
+    expect(screen.queryByRole('option', { name: 'Choose an account' })).toBeNull()
+  })
+})

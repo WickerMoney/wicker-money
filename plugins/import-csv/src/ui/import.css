@@ -69,7 +69,36 @@
 .imp__out { color: inherit; }
 
 /* Muted ink, not reduced opacity: opacity put the muted text under 3:1 in both themes. */
-.imp__reverted td { color: var(--wm-text-muted); text-decoration: line-through; }
+.imp__reverted td { color: var(--wm-text-muted); }
+/* The strike marks the import's data; the action cell holds the "Undone" label and is never struck. */
+.imp__reverted td:not(.imp__act) { text-decoration: line-through; }
+.imp__undone { color: var(--wm-text-muted); font-weight: 600; }
+
+/* Dates stay on one line; file names break anywhere rather than widening the table. */
+.imp__nowrap { white-space: nowrap; }
+.imp__filename { overflow-wrap: anywhere; word-break: break-word; }
+
+/* The native file control, in the host's tokens: the button part (::file-selector-button) is not
+   reached by .wm-field__control, which is why it was a light-grey system button in dark mode. */
+.imp__file { color: var(--wm-text); background: var(--wm-surface); color-scheme: inherit; }
+.imp__file::file-selector-button {
+  margin-right: 10px; padding: 6px 12px; font: inherit; font-weight: 500; cursor: pointer;
+  color: var(--wm-text); background: var(--wm-surface-alt);
+  border: 1px solid var(--wm-border); border-radius: var(--wm-radius-sm, 6px);
+}
+.imp__file:hover::file-selector-button { border-color: var(--wm-text-muted); }
+.imp__file:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; }
+
+/* Phone: each import is a short stacked block (label and value per line) so Skipped and Undo are
+   reachable without sideways scrolling. */
+@media (max-width: 560px) {
+  .imp__table--stack, .imp__table--stack tbody, .imp__table--stack tr, .imp__table--stack td { display: block; width: 100%; }
+  .imp__table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .imp__table--stack tr { padding: 8px 0; border-bottom: 1px solid var(--wm-border); }
+  .imp__table--stack td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 10px; border-bottom: 0; text-align: right; min-width: 0; }
+  .imp__table--stack td[data-label]::before { content: attr(data-label); flex: none; font-size: 12px; font-weight: 600; color: var(--wm-text-muted); text-align: left; }
+  .imp__table--stack td.imp__act { justify-content: flex-end; padding-top: 6px; }
+}
 
 .imp__stats {
   display: flex;

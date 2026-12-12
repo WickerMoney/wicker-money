@@ -44,6 +44,7 @@ export function FileAccountStep({
             error={errors?.fields['accountId']}
             onChange={(e) => onAccountChange(e.target.value)}
           >
+            {accountId === '' ? <option value="" disabled>Choose an account</option> : null}
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
@@ -53,7 +54,7 @@ export function FileAccountStep({
             <label className="wm-field__label" htmlFor="imp-file">CSV file</label>
             <input
               id="imp-file"
-              className="wm-field__control"
+              className="wm-field__control imp__file"
               type="file"
               accept=".csv,text/csv"
               aria-invalid={fileError !== undefined}
@@ -63,7 +64,7 @@ export function FileAccountStep({
                 if (file !== undefined) onFile(file)
               }}
             />
-            {fileName !== '' ? <span className="imp__hint">{fileName}</span> : null}
+            {fileName !== '' ? <span className="imp__hint imp__filename">{fileName}</span> : null}
             <UploadNote upload={upload} />
             {fileError !== undefined ? <span className="wm-field__error" id="imp-file-error">{fileError}</span> : null}
             {matchedSource !== null ? (
