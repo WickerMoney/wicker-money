@@ -21,8 +21,10 @@
   background: var(--wm-surface); color: var(--wm-text);
 }
 .wm-btn:hover:not(:disabled) { background: var(--wm-surface-alt); }
-.wm-btn:disabled { opacity: .55; cursor: not-allowed; }
-.wm-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.wm-btn:disabled { opacity: var(--wm-disabled-opacity, .55); cursor: not-allowed; }
+.wm-btn[aria-disabled="true"] { opacity: var(--wm-disabled-opacity, .55); cursor: not-allowed; }
+/* Disabled stays legible: a dashed edge and muted ink say "off" without relying on opacity alone. */
+.wm-btn:disabled:not(.wm-btn--primary) { color: var(--wm-text-muted); border-style: dashed; }
 /* A busy button keeps focus (so it is not `:disabled`) and must not react to the pointer either. These two
    come after the hover rules above and have the same specificity, so they win. */
 .wm-btn[aria-disabled="true"]:hover { background: var(--wm-surface); }
@@ -37,6 +39,14 @@
 .wm-btn--danger { color: var(--wm-negative); }
 /* Icon-only buttons: square and fixed, so a column of them lines up whatever the row holds. */
 .wm-icon-btn, .wm-icon-slot { flex: none; width: 32px; height: 32px; padding: 0; }
+/* Hit area: the visual box is unchanged; an ::after makes the target at least 32px, and 44px on touch screens. */
+.wm-icon-btn, .wm-row-menu__trigger, .wm-help__button { position: relative; }
+.wm-icon-btn::after, .wm-row-menu__trigger::after, .wm-help__button::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 32px); height: max(100%, 32px); transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  .wm-icon-btn::after, .wm-row-menu__trigger::after, .wm-help__button::after { width: max(100%, 44px); height: max(100%, 44px); }
+}
 /* An empty place where a row's button would be, so the buttons after it do not shift left. */
 .wm-icon-slot { display: block; }
 /* A row's buttons on one line. Never wraps: a wrapped pair is what made Edit sit above Delete. */
@@ -47,15 +57,15 @@
 .wm-label, .wm-field__label { font-size: var(--wm-text-sm); font-weight: 500; color: var(--wm-text-muted); }
 .wm-field__control {
   font: inherit; padding: 7px 10px; border-radius: var(--wm-radius-sm);
-  border: 1px solid var(--wm-border);
-  background: var(--wm-surface); color: var(--wm-text);
+  border: 1px solid var(--wm-field-border, var(--wm-border));
+  background: var(--wm-field-bg, var(--wm-surface)); color: var(--wm-text);
 }
-.wm-field__control:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 1px; }
+.wm-field__control:focus-visible { outline: 2px solid var(--wm-focus-ring, var(--wm-accent)); outline-offset: 1px; }
 .wm-field__error { font-size: 12px; color: var(--wm-negative); }
 .wm-field__hint { font-size: 12px; color: var(--wm-text-muted); }
 .wm-field__control[aria-invalid="true"] { border-color: var(--wm-negative); }
 /* A field that is busy (a request is running) keeps focus; it looks disabled. */
-.wm-field__control[aria-disabled="true"], .wm-field__control[readonly] { opacity: .55; cursor: progress; }
+.wm-field__control[aria-disabled="true"], .wm-field__control[readonly] { opacity: var(--wm-disabled-opacity, .55); cursor: progress; }
 /* A form's own error, beside its submit action. Focusable so the form can move
    focus (and the viewport) to it; the outline is the focus ring, not a border. */
 .wm-form-error {
@@ -87,6 +97,18 @@
    made the whole page scroll sideways whenever a table was wider than its room. */
 .wm-table__scroll { overflow-x: auto; position: relative; }
 .wm-table__scroll:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: -2px; }
+/* .wm-table-scroll: wrap any wide table (or other wide block) in it. Scrolls sideways, with a soft edge
+   shadow on whichever side has more to reveal. Plugins use it; Table's own scroller is .wm-table__scroll. */
+.wm-table-scroll {
+  position: relative; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--wm-surface) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--wm-surface) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 28%), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 28%), transparent) right center / 10px 100% no-repeat scroll;
+}
+.wm-table-scroll:focus-visible { outline: 2px solid var(--wm-focus-ring, var(--wm-accent)); outline-offset: -2px; }
+.wm-table-scroll > table { min-width: 100%; }
 
 .wm-stat__label { font-size: var(--wm-text-sm); font-weight: 500; color: var(--wm-text-muted); }
 .wm-stat__value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -194,32 +216,43 @@ body:has(.wm-dialog[open]) { overflow: hidden; }
 .wm-page-header__title { margin: 0; font-size: var(--wm-text-2xl); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
 .wm-page-header__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wm-gap-sm) var(--wm-gap); }
 .wm-page-header__sub { margin: 2px 0 0; color: var(--wm-text-muted); }
-.wm-page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wm-gap-sm); }
+.wm-page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wm-gap-sm); min-width: 0; max-width: 100%; }
+/* On a phone the actions drop below the title instead of crowding it. */
+@media (max-width: 479px) {
+  .wm-page-header { align-items: stretch; }
+  .wm-page-header__text, .wm-page-header__actions { flex: 1 1 100%; }
+}
 
 /* ---- Tabs: switch between views of a page ---- */
-.wm-tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--wm-border); }
+.wm-tabs {
+  display: flex; flex-wrap: nowrap; gap: 4px 24px; border-bottom: 1px solid var(--wm-border);
+  overflow-x: auto; max-width: 100%; scrollbar-width: none;
+}
+.wm-tabs::-webkit-scrollbar { display: none; }
 .wm-tab {
-  font: inherit; font-weight: 500; min-height: 40px; padding: 0 2px; margin-bottom: -1px; cursor: pointer;
+  flex: none; white-space: nowrap; font: inherit; font-weight: 500; min-height: 40px; padding: 0 2px; margin-bottom: -1px; cursor: pointer;
   background: none; border: 0; border-bottom: 2px solid transparent; color: var(--wm-text);
 }
 .wm-tab[aria-selected="true"] { color: var(--wm-accent); font-weight: 600; border-bottom-color: var(--wm-accent); }
 .wm-tab:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; border-radius: var(--wm-radius-sm); }
 .wm-tab__count { color: var(--wm-text-muted); font-weight: 400; }
-@media (max-width: 560px) { .wm-tab { min-height: 44px; } }
+@media (max-width: 560px), (pointer: coarse) { .wm-tab { min-height: 44px; } }
 
 /* ---- Segmented: choose one value of a setting ---- */
 .wm-segmented {
-  display: inline-flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; max-width: 100%;
+  display: inline-flex; flex: none; flex-wrap: nowrap; gap: 2px; padding: 3px; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none;
   background: var(--wm-surface); border: 1px solid var(--wm-border); border-radius: var(--wm-radius);
 }
 .wm-segmented__item {
-  font: inherit; font-size: var(--wm-text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; cursor: pointer; white-space: nowrap;
+  flex: none; font: inherit; font-size: var(--wm-text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; cursor: pointer; white-space: nowrap;
   background: none; border: 0; border-radius: var(--wm-radius-sm); color: var(--wm-text-muted);
 }
+.wm-segmented::-webkit-scrollbar { display: none; }
 .wm-segmented__item:hover { color: var(--wm-text); }
 .wm-segmented__item[aria-checked="true"] { background: var(--wm-accent); color: var(--wm-accent-text); font-weight: 600; }
 .wm-segmented__item:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; }
-@media (max-width: 560px) { .wm-segmented__item { min-height: 44px; } }
+@media (max-width: 560px), (pointer: coarse) { .wm-segmented__item { min-height: 44px; } }
 
 /* ---- Switch: an on/off setting that applies at once ---- */
 .wm-switch {

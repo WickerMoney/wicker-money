@@ -35,9 +35,9 @@ export const DARK_BASE: ColorTokenValues = {
   '--wm-bg': '#0f1216',
   '--wm-surface': '#171b21',
   '--wm-surface-alt': '#1e232b',
-  '--wm-border': '#2b323c',
+  '--wm-border': '#3d4654',
   '--wm-text': '#e8eaed',
-  '--wm-text-muted': '#9aa4b2',
+  '--wm-text-muted': '#aeb7c4',
   '--wm-accent': '#a9d173',
   '--wm-accent-text': '#0c301c',
   '--wm-positive': '#29a987',
@@ -49,8 +49,8 @@ export const DARK_BASE: ColorTokenValues = {
   '--wm-chart-4': '#d4774c',
   '--wm-chart-5': '#4081d2',
   '--wm-chart-6': '#b54d98',
-  '--wm-chart-other': '#4e4d49',
-  '--wm-chart-grid': '#2b323c',
+  '--wm-chart-other': '#8f8e89',
+  '--wm-chart-grid': '#343c48',
 }
 
 /** The base a theme of the given mode is laid over. */

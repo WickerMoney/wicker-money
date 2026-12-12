@@ -85,6 +85,13 @@ Every component's props type is exported alongside it (`SurfaceProps`,
 `IconName`, `FieldCommon`, `GroupableCategory`, and the form-error types
 `FormErrors`, `FormErrorState`, `FieldMatcher` and `ValidationIssue`.
 
+### Layout utilities
+
+- `.wm-table-scroll`: wrap a wide table in `<div class="wm-table-scroll" tabindex="0">` so it scrolls sideways with an edge shadow on the side that has more. `Table` already has its own scroller.
+- `Tabs` and `Segmented` scroll sideways on a narrow screen (no wrap, hidden scrollbar) and are 44px tall on touch screens.
+- `.wm-icon-btn`, the row menu trigger and the help button keep their visual size and get a 32px (44px on `pointer: coarse`) hit area.
+- Tokens: `--wm-field-bg`, `--wm-field-border`, `--wm-focus-ring`, `--wm-disabled-opacity`.
+
 ### Table row detail
 
 > **Stability: experimental.** `Table`'s `rowDetail` and `groupHeader` props may change in any 0.x

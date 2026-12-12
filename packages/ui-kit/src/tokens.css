@@ -14,6 +14,11 @@
   --wm-text-muted:     #5b6472;
   --wm-accent:         #2e500d;
   --wm-accent-text:    #ffffff;
+  /* Form fields: a stronger edge than a card's, and (in dark) a background step of their own. */
+  --wm-field-bg:       var(--wm-surface);
+  --wm-field-border:   #b4bcc8;
+  --wm-focus-ring:     var(--wm-accent);
+  --wm-disabled-opacity: .55;
   --wm-positive:       #0a7660;
   --wm-negative:       #c0392b;
   --wm-warning:        #8a5a0a;
@@ -78,11 +83,15 @@
     --wm-bg:           #0f1216;
     --wm-surface:      #171b21;
     --wm-surface-alt: #1e232b;
-    --wm-border:       #2b323c;
+    --wm-border:       #3d4654;
     --wm-text:         #e8eaed;
-    --wm-text-muted:   #9aa4b2;
+    --wm-text-muted:   #aeb7c4;
     --wm-accent:       #a9d173;
     --wm-accent-text:  #0c301c;
+    --wm-field-bg:     #0d1014;
+    --wm-field-border: #6b778a;
+    --wm-focus-ring:   #c4e69a;
+    --wm-disabled-opacity: .72;
     --wm-positive:     #29a987;
     --wm-negative:     #e5736a;
     --wm-warning:      #e0a84a;
@@ -92,8 +101,8 @@
     --wm-chart-4:      #d4774c;
     --wm-chart-5:      #4081d2;
     --wm-chart-6:      #b54d98;
-    --wm-chart-other:  #4e4d49;
-    --wm-chart-grid:   #2b323c;
+    --wm-chart-other:  #8f8e89;
+    --wm-chart-grid:   #343c48;
     --wm-shadow:       0 1px 2px rgb(0 0 0 / 40%);
     --wm-shadow-raised: 0 4px 14px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 5%);
   }
@@ -104,11 +113,15 @@
   --wm-bg:           #0f1216;
   --wm-surface:      #171b21;
   --wm-surface-alt: #1e232b;
-  --wm-border:       #2b323c;
+  --wm-border:       #3d4654;
   --wm-text:         #e8eaed;
-  --wm-text-muted:   #9aa4b2;
+  --wm-text-muted:   #aeb7c4;
   --wm-accent:       #a9d173;
   --wm-accent-text:  #0c301c;
+  --wm-field-bg:     #0d1014;
+  --wm-field-border: #6b778a;
+  --wm-focus-ring:   #c4e69a;
+  --wm-disabled-opacity: .72;
   --wm-positive:     #29a987;
   --wm-negative:     #e5736a;
   --wm-warning:      #e0a84a;
@@ -118,8 +131,8 @@
   --wm-chart-4:      #d4774c;
   --wm-chart-5:      #4081d2;
   --wm-chart-6:      #b54d98;
-  --wm-chart-other:  #4e4d49;
-  --wm-chart-grid:   #2b323c;
+  --wm-chart-other:  #8f8e89;
+  --wm-chart-grid:   #343c48;
   --wm-shadow:       0 1px 2px rgb(0 0 0 / 40%);
   --wm-shadow-raised: 0 4px 14px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 5%);
 }
@@ -133,3 +146,5 @@ body {
   line-height: 1.5;
 }
 * { box-sizing: border-box; }
+/* Native checkboxes and radios take the brand accent in both themes. */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--wm-accent); }
