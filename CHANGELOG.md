@@ -9,6 +9,21 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-13
+
+A pass over the look of every page, on a desktop and on a phone, in light and dark
+mode. Pages carry fewer boxes: row actions sit behind a "⋯" menu, only money coming
+in is coloured, dates read `MM-DD-YYYY`, and Settings is four tabs. On a phone,
+tables that used to run off the edge (Budgets, Reports, Forecast, Import) become
+cards or keep their key columns, and Transactions, Recurring, Accounts and Categories
+are much shorter. Dark mode gets stronger borders and more readable muted text.
+Debt payoff gets a headline card and a clearer way into each debt's page. There are
+no migrations and no new plugin permissions, and the only API change is a new optional
+`ids` filter on the transactions list (it feeds the Suggested view), so this upgrade
+needs no backup beyond your usual one. One thing to know if you write plugins: the plugin SDK's
+`formatDateIn` now always formats as `MM-DD-YYYY` in US English and ignores its
+`locale` argument.
+
 ### Changed
 
 - ui-kit: dark mode gets stronger card and field borders, a field background step, a brighter focus ring, higher-contrast muted text, a lighter chart "Other" slice and legible disabled buttons. Icon, row-menu and help buttons get a 44px touch hit area; Tabs and Segmented scroll sideways on narrow screens; checkboxes use the accent colour; new `.wm-table-scroll` utility; PageHeader actions wrap below the title under 480px.
@@ -68,7 +83,7 @@ curated, human-readable version.
   Accounts: "Show archived" sits in the card header.
 - Table headers, stat labels and field labels share one style; numeric column
   headers are no longer monospaced.
-- Dashboard and shell polish: cards align to the top of their row instead of stretching, the headline figures are one card with dividers, the period chips are one scrolling row of 44px targets on a phone, "Show transfers" has a 44px target, and on a phone the chart comes before the detail cards. Lazy widgets show a short "Loading…" placeholder. The phone top bar ends with an account button linking to Settings. Sign-in has a full-width Sign in button, a quiet "Create an account" link, a show-password toggle and the 12-character hint on register.
+- Dashboard and shell polish: the headline figures are one card with dividers, the period chips are one scrolling row of 44px targets on a phone, "Show transfers" has a 44px target, and on a phone the chart comes before the detail cards. Lazy widgets show a short "Loading…" placeholder. The phone top bar ends with an account button linking to Settings. Sign-in has a full-width Sign in button, a quiet "Create an account" link, a show-password toggle and the 12-character hint on register.
 - Settings and Import polish: the Data tab is shorter, plugin descriptions wrap, Config values wrap, People rows are divided rows, the erase surfaces are no longer red-outlined and a disabled time zone Save stays legible. Opening `#plugins` or `#people` no longer scrolls the page. Import's history stacks on phones with Undo reachable, "Undone" is no longer struck through, the file picker follows the theme, and "Import into" no longer defaults to a debt account.
 
 ### Added
@@ -2003,7 +2018,8 @@ workaround.
 - Migration 009: composite `(user_id, ...)` keys close a cross-user hole where a
   foreign key could attach a transaction to another user's account.
 
-[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/WickerMoney/wicker-money/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/WickerMoney/wicker-money/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/WickerMoney/wicker-money/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/WickerMoney/wicker-money/compare/v0.6.1...v0.7.0
