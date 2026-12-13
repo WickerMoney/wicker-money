@@ -100,7 +100,7 @@ export interface AccountLineDef {
  *
  * `household` is the shape this feature exists for, a monthly spending
  * allowance in the Monthly Expenses checking account that also receives
- * holiday money; `hero` has a plain one on its everyday checking.
+ * holiday money; `hero` has one on its everyday checking that leaves out fixed bills.
  *
  * @param personaKey - The persona.
  * @returns The definitions, empty for a persona with none.
@@ -114,7 +114,14 @@ export function accountLineDefsFor(personaKey: Persona['key']): readonly Account
   }
   if (personaKey === 'hero') {
     return [0, 1].map((monthsAgo) => ({
-      accountKey: 'checking', monthsAgo, planned: '400.0000', rollover: true, excludedSlugs: [],
+      accountKey: 'checking', monthsAgo, planned: '400.0000', rollover: true,
+      // Fixed bills have their own lines. Counting rent and the car payment against a $400
+      // allowance made every month overspent and carried a large negative balance forward.
+      excludedSlugs: [
+        'mortgage-rent', 'car-payment-lease', 'electricity', 'natural-gas', 'mobile-phone',
+        'home-internet', 'streaming-video', 'streaming-music',
+      ],
+      note: 'Everyday spending. Rent, bills and subscriptions are not counted here.',
     }))
   }
   return []

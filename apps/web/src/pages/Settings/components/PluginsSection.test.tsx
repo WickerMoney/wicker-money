@@ -82,11 +82,13 @@ describe('PluginsSection, for an owner', () => {
     const b = within(card('Budgets'))
     expect(b.getByText('v0.1.0')).toBeTruthy()
     expect(b.getByText('bundled')).toBeTruthy()
-    expect(b.getByText('Enabled')).toBeTruthy()
+    // The switch carries on or off; the old Enabled word is shown only for a failure.
+    expect(b.queryByText('Enabled')).toBeNull()
+    expect(b.getByText('On')).toBeTruthy()
     expect(b.getByText('Adds: Budgets page · Budget breakdown widget · server API')).toBeTruthy()
     expect(switchOf('Budgets').getAttribute('aria-checked')).toBe('true')
 
-    expect(within(card('Forecast')).getByText('Disabled')).toBeTruthy()
+    expect(within(card('Forecast')).getByText('Off')).toBeTruthy()
     expect(switchOf('Forecast').getAttribute('aria-checked')).toBe('false')
 
     const f = within(card('Broken'))
@@ -123,7 +125,7 @@ describe('PluginsSection, for an owner', () => {
     refreshed.resolve(undefined)
     await waitFor(() => { expect(switchOf('Budgets').hasAttribute('aria-disabled')).toBe(false) })
     expect(switchOf('Budgets').getAttribute('aria-checked')).toBe('false')
-    expect(within(card('Budgets')).getByText('Disabled')).toBeTruthy()
+    expect(within(card('Budgets')).getByText('Off')).toBeTruthy()
     expect(screen.getByText('0 of 1 on')).toBeTruthy()
     expect(await findToast()).toEqual(['Turned off Budgets.'])
   })

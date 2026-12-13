@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
 import { Alert, Spinner, Surface, formErrorsFrom, useToast } from '@wickermoney/ui-kit'
 import { useAuth } from '../../../auth/index.js'
 import { ApiError } from '../../../api/ApiError.js'
@@ -46,7 +45,6 @@ export function PeopleSection() {
   const isOwner = user?.role === 'owner'
   const state = usePeople(isOwner)
   const toast = useToast()
-  const location = useLocation()
   /** The latest known state of each account this page has changed, over the listing. */
   const [changed, setChanged] = useState<Readonly<Record<string, Person>>>({})
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set())
@@ -56,10 +54,9 @@ export function PeopleSection() {
   const [lostAccess, setLostAccess] = useState<string | null>(null)
   const notice = useRef<HTMLParagraphElement>(null)
 
-  const ready = state.kind !== 'loading'
-  useEffect(() => {
-    if (ready && location.hash === `#${ANCHOR}`) document.getElementById(ANCHOR)?.scrollIntoView?.({ block: 'start' })
-  }, [ready, location.hash])
+  // No scrolling to the anchor: the tab is already selected by the fragment and its panel starts at
+  // the top of the page. scrollIntoView moved the whole page down by the header and tab row (~123px),
+  // which is the layout shift seen on #people and #plugins.
 
   // The control the owner was using is gone, so move to the explanation of why.
   useEffect(() => {

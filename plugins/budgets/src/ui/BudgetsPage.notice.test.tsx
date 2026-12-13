@@ -50,19 +50,20 @@ describe('where the page says what happened', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('1 lines carried over from May 2026.')
-    expect(sectionOf(alert)).toBe('June 2026')
+    expect(sectionOf(alert)).toBe('Summary')
   })
 
   it('puts a failed removal in the Lines section, beside the row', async () => {
     const api = renderPage(month())
     api.del.mockRejectedValue(new Error('That line is gone.'))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('That line is gone.')
     expect(sectionOf(alert)).toBe('Lines')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', false))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Actions for / }).getAttribute('aria-disabled')).toBeNull())
   })
 
   it('puts a load failure in the month section', async () => {
@@ -73,6 +74,6 @@ describe('where the page says what happened', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('boom')
-    expect(sectionOf(alert)).toBe('June 2026')
+    expect(sectionOf(alert)).toBe('Summary')
   })
 })

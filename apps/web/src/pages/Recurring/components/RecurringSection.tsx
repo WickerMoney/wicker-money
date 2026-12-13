@@ -1,8 +1,10 @@
-import { IconButton, Surface, Table } from '@wickermoney/ui-kit'
+import { useId } from 'react'
+import { RowMenu, Table, type RowMenuItem } from '@wickermoney/ui-kit'
 import { formatDate } from '../../../lib/formatDate.js'
 import type { RecurringItem } from '../../../models/index.js'
 import { describeSchedule } from '../helpers/describeSchedule.js'
 import { KIND_LABELS } from '../helpers/labels.js'
+import { formatMoney } from '../../../lib/formatMoney.js'
 import { AmountCell } from './AmountCell.js'
 import { LegsCell } from './LegsCell.js'
 
@@ -21,6 +23,22 @@ export interface RecurringSectionProps {
   readonly onDelete: (item: RecurringItem) => void
 }
 
+/** The ⋯ menu of one item: history, edit, end (while it still runs), then delete. */
+function actionsFor(
+  i: RecurringItem,
+  on: Pick<RecurringSectionProps, 'onEdit' | 'onHistory' | 'onEnd' | 'onDelete'>,
+): readonly RowMenuItem[] {
+  return [
+    { id: 'history', label: 'History', onSelect: () => { on.onHistory(i) } },
+    { id: 'edit', label: 'Edit', onSelect: () => { on.onEdit(i) } },
+    ...(i.nextDue !== null && i.frequency !== 'once'
+      ? [{ id: 'end', label: 'End', onSelect: () => { on.onEnd(i) } }]
+      : []),
+    { id: 'sep', separator: true },
+    { id: 'delete', label: 'Delete', danger: true, onSelect: () => { on.onDelete(i) } },
+  ]
+}
+
 /**
  * One group of the list: income, bills and debt payments, or transfers.
  *
@@ -32,12 +50,14 @@ export interface RecurringSectionProps {
 export function RecurringSection({
   title, items, currency, accountName, categoryName, busy, onEdit, onHistory, onEnd, onDelete,
 }: RecurringSectionProps) {
+  const headingId = useId()
   if (items.length === 0) return null
   return (
-    <Surface title={title}>
+    <section className="recur-group" aria-labelledby={headingId}>
+      <h3 className="recur-group__title" id={headingId}>{title}</h3>
       <Table
         caption={title}
-        className="tbl-cards"
+        className="tbl-cards recur-table"
         columns={[
           { key: 'name', header: 'Name', render: (i: RecurringItem) => (
             <div>
@@ -65,25 +85,23 @@ export function RecurringSection({
           ) },
           { key: 'where', header: 'Account', render: (i: RecurringItem) => <LegsCell item={i} accountName={accountName} /> },
           { key: 'amount', header: 'Amount', numeric: true,
-            render: (i: RecurringItem) => <AmountCell value={i.amount} kind={i.kind} currency={currency} /> },
-          { key: 'month', header: 'Per month', numeric: true,
-            render: (i: RecurringItem) => i.frequency === 'once'
-              ? <span className="wm-muted">one-off</span>
-              : <AmountCell value={i.monthlyEquivalent} kind={i.kind} currency={currency} /> },
+            render: (i: RecurringItem) => (
+              <div>
+                <AmountCell value={i.amount} kind={i.kind} currency={currency} />
+                <div className="wm-muted recur-sub">
+                  {i.frequency === 'once'
+                    ? 'one-off'
+                    : `${formatMoney(i.monthlyEquivalent, currency)} / month`}
+                </div>
+              </div>
+            ) },
           { key: 'actions', header: '', render: (i: RecurringItem) => (
-            <div className="wm-row-actions">
-              <IconButton icon="history" label="History" busy={busy} onClick={() => onHistory(i)} />
-              <IconButton icon="edit" label="Edit" busy={busy} onClick={() => onEdit(i)} />
-              {i.nextDue !== null && i.frequency !== 'once'
-                ? <IconButton icon="end" label="End" busy={busy} onClick={() => onEnd(i)} />
-                : <span className="wm-icon-slot" aria-hidden="true" />}
-              <IconButton icon="delete" label="Delete" variant="danger" busy={busy} onClick={() => onDelete(i)} />
-            </div>
+            <RowMenu label={`Actions for ${i.name}`} busy={busy} items={actionsFor(i, { onEdit, onHistory, onEnd, onDelete })} />
           ) },
         ]}
         rows={items}
         rowKey={(i) => i.id}
       />
-    </Surface>
+    </section>
   )
 }

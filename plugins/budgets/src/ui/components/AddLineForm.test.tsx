@@ -10,7 +10,7 @@ describe('AddLineForm', () => {
     const onAdd = vi.fn().mockResolvedValue({ fields: { categoryId: 'Choose a category.' }, form: null })
     render(<AddLineForm categories={categories} lines={[]} busy={false} onAdd={onAdd} />)
 
-    fireEvent.click(screen.getByText('Add line'))
+    fireEvent.click(screen.getByText('Add'))
 
     await vi.waitFor(() => {
       const select = screen.getByLabelText('Add a category')
@@ -23,7 +23,7 @@ describe('AddLineForm', () => {
     const onAdd = vi.fn().mockResolvedValue(NO_FORM_ERRORS)
     render(<AddLineForm categories={categories} lines={[]} busy={false} onAdd={onAdd} />)
 
-    fireEvent.click(screen.getByText('Add line'))
+    fireEvent.click(screen.getByText('Add'))
 
     await vi.waitFor(() => expect(onAdd).toHaveBeenCalledWith('c1'))
     expect(screen.queryByRole('alert')).toBeNull()

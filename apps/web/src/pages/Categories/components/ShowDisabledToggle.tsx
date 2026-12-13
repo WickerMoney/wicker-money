@@ -12,7 +12,7 @@ export interface ShowDisabledToggleProps {
 export function ShowDisabledToggle({ count, checked, onChange }: ShowDisabledToggleProps) {
   if (count === 0) return null
   return (
-    <label className="check">
+    <label className="check check--quiet">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>Show {count} disabled {count === 1 ? 'category' : 'categories'}</span>
     </label>

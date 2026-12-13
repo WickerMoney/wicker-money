@@ -1,4 +1,4 @@
-import { Button, EmptyState, Spinner, Surface, Table, type Column } from '@wickermoney/ui-kit'
+import { Button, Disclosure, IconButton, Spinner, Surface, Table, type Column } from '@wickermoney/ui-kit'
 import type { LumpSumOutcome } from '../../shared/index.js'
 import { lumpSumStatus } from '../helpers/lumpSumStatus.js'
 import type { Debt, LumpSum } from '../models/index.js'
@@ -61,7 +61,11 @@ export function LumpSumsSection({
       header: '',
       render: (l) => (
         <span className="dp-lump-actions">
-          <Button onClick={() => onEdit(l)} aria-label={`Edit the lump sum of ${formatMoney(l.amount)} on ${formatDate(l.onDate)}`}>Edit</Button>
+          <IconButton
+            icon="edit"
+            label={`Edit the lump sum of ${formatMoney(l.amount)} on ${formatDate(l.onDate)}`}
+            onClick={() => onEdit(l)}
+          />
           {outcomes.get(l.id)?.status === 'past' ? (
             <Button
               variant="danger"
@@ -78,29 +82,32 @@ export function LumpSumsSection({
   ]
   const past = (lumpSums ?? []).filter((l) => outcomes.get(l.id)?.status === 'past')
 
+  const empty = lumpSums !== null && lumpSums.length === 0
+
   return (
-    <Surface title="Lump sums" action={<Button onClick={onAdd}>Add a lump sum</Button>}>
-      {lumpSums === null ? <Spinner label="Loading your lump sums" /> : lumpSums.length === 0 ? (
-        <EmptyState
-          title="No lump sums"
-          hint="A bonus, a tax refund or a gift paid toward your debts on one day. Add one, or try the what-if below."
-        />
+    <Surface
+      title="Lump sums"
+      description={empty ? undefined : 'A bonus, a tax refund or a gift paid toward your debts on one day.'}
+      action={<Button onClick={onAdd}>Add a lump sum</Button>}
+    >
+      {lumpSums === null ? <Spinner label="Loading your lump sums" /> : empty ? (
+        <p className="dp-muted dp-lump-empty">
+          <strong>No lump sums</strong> yet. A bonus, a tax refund or a gift paid toward your debts on one day.
+        </p>
       ) : (
         <>
           {past.length > 0 ? (
-            <div className="dp-notice" role="status">
-              <p>
-                {past.length === 1 ? 'One lump sum has a date that has passed' : `${past.length} lump sums have dates that have passed`}.
-                The plan ignores {past.length === 1 ? 'it' : 'them'}, because your balances already include money paid
-                before today. Remove {past.length === 1 ? 'it' : 'them'} to tidy the list.
-              </p>
-            </div>
+            <p className="dp-muted dp-lump-past" role="status">
+              {past.length === 1 ? 'One lump sum has a date that has passed' : `${past.length} lump sums have dates that have passed`},
+              so the plan ignores {past.length === 1 ? 'it' : 'them'}. Remove {past.length === 1 ? 'it' : 'them'} to tidy the list.
+            </p>
           ) : null}
-          <Table caption="Lump sums" className="dp-debts" columns={columns} rows={lumpSums} rowKey={(l) => l.id} />
+          <Table caption="Lump sums" className="dp-debts dp-lumps" columns={columns} rows={lumpSums} rowKey={(l) => l.id} />
         </>
       )}
-      <h3 className="dp-h3">What if?</h3>
-      <WhatIfForm debts={debts} busy={busy} formatMoney={formatMoney} formatDate={formatDate} onPreview={onPreview} onSave={onSaveWhatIf} />
+      <Disclosure title="Try a what-if" description="See what a one-off payment on a given day would change, without saving it.">
+        <WhatIfForm debts={debts} busy={busy} formatMoney={formatMoney} formatDate={formatDate} onPreview={onPreview} onSave={onSaveWhatIf} />
+      </Disclosure>
     </Surface>
   )
 }

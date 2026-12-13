@@ -32,9 +32,8 @@ export function CategoryParentCell({ category: c, row, categories, parents }: Ca
       </select>
     )
   }
-  return (
-    <span className="wm-muted">
-      {c.parent_id === null ? '—' : categoryName(categories, c.parent_id)}
-    </span>
-  )
+  // A top-level category has no parent: the dash keeps the wide table's column filled, and the
+  // phone card drops the line (see `.cat-none` in app.css).
+  if (c.parent_id === null) return <span className="wm-muted cat-none">—</span>
+  return <span className="wm-muted">{categoryName(categories, c.parent_id)}</span>
 }

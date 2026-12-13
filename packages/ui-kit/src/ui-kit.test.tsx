@@ -143,6 +143,26 @@ describe('Table', () => {
     })
   })
 
+  describe('groupHeader', () => {
+    const days = [{ name: 'A', day: 'Mon' }, { name: 'B', day: 'Mon' }, { name: 'C', day: 'Tue' }]
+    it('puts a full-width heading row above the first row of each group', () => {
+      const { container } = render(
+        <Table columns={columns} rows={days} rowKey={(r) => r.name}
+          groupHeader={(r, prev) => (prev?.day === r.day ? null : r.day)} />,
+      )
+      const trs = Array.from(container.querySelectorAll('tbody tr'))
+      expect(trs.map((t) => t.className)).toEqual(['wm-table__group', '', '', 'wm-table__group', ''])
+      const heading = trs[0]?.querySelector('th')
+      expect(heading?.textContent).toBe('Mon')
+      expect(heading?.getAttribute('colspan')).toBe('2')
+      expect(heading?.getAttribute('scope')).toBe('colgroup')
+    })
+    it('adds nothing when the prop is absent', () => {
+      const { container } = render(<Table columns={columns} rows={days} rowKey={(r) => r.name} />)
+      expect(container.querySelectorAll('.wm-table__group')).toHaveLength(0)
+    })
+  })
+
   describe('rowDetail', () => {
     const rows = [{ name: 'A' }, { name: 'B' }]
     it('renders nothing extra when the prop is absent or returns an empty value', () => {

@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
-import { IconButton } from '@wickermoney/ui-kit'
+import { IconButton, RowMenu } from '@wickermoney/ui-kit'
 import type { Transaction, TransactionMatchSummary } from '../../../models/index.js'
 import { linkButtonId, pickerId } from './linkFocus.js'
 
@@ -11,7 +11,7 @@ export interface TransactionActionsCellProps {
   readonly onEdit: (transaction: Transaction) => void
   /** Deletes the row after confirming. Must keep its identity between renders. */
   readonly onDelete: (transaction: Transaction) => Promise<void>
-  /** `true` while a request is in flight; disables the buttons. */
+  /** `true` while a request is in flight; makes the buttons ignore clicks. */
   readonly busy: boolean
   /** Recurring matching for the row, if it has any (the Link button's name and highlight). */
   readonly summary?: TransactionMatchSummary | undefined
@@ -34,9 +34,10 @@ function linkLabel(t: Transaction, summary: TransactionMatchSummary | undefined)
 }
 
 /**
- * A row's icon buttons: Link, which opens the recurring-item picker under the
- * row (accent colour and a dot when an item is suggested), Edit, which opens the
- * edit dialog, and Delete. Memoized.
+ * A row's actions: the Link icon button, which stays out of sight on a row with nothing linked or suggested until the row
+ * is hovered or focused (it is still in the tab order), and which opens the recurring-item picker under the
+ * row (accent colour and a dot when an item is suggested), and a "⋯" menu with Edit, which
+ * opens the edit dialog, and Delete. Memoized.
  */
 export const TransactionActionsCell = memo(function TransactionActionsCell(
   { transaction: t, onEdit, onDelete, busy, summary, pickerOpen = false, onToggleLink }: TransactionActionsCellProps,
@@ -61,12 +62,19 @@ export const TransactionActionsCell = memo(function TransactionActionsCell(
     <div className="wm-row-actions">
       {onToggleLink === undefined ? null : (
         <IconButton id={linkButtonId(t.id)} icon="link" label={linkLabel(t, summary)} busy={busy}
-                    className={suggest ? 'recur-linkbtn recur-linkbtn--suggest' : 'recur-linkbtn'}
+                    className={suggest ? 'recur-linkbtn recur-linkbtn--suggest' : linked ? 'recur-linkbtn' : 'recur-linkbtn recur-linkbtn--idle'}
                     aria-expanded={pickerOpen} aria-controls={pickerId(t.id)}
                     onClick={() => onToggleLink(t, !pickerOpen)} />
       )}
-      <IconButton icon="edit" label="Edit" busy={busy} onClick={() => onEdit(t)} />
-      <IconButton icon="delete" label="Delete" variant="danger" busy={busy} onClick={() => void onDelete(t)} />
+      <RowMenu
+        label={`Actions for ${t.merchant}`}
+        busy={busy}
+        items={[
+          { id: 'edit', label: 'Edit', onSelect: () => { onEdit(t) } },
+          { id: 'sep', separator: true },
+          { id: 'delete', label: 'Delete', danger: true, onSelect: () => { void onDelete(t) } },
+        ]}
+      />
     </div>
   )
 })

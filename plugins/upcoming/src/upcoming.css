@@ -46,20 +46,26 @@
   color: var(--wm-accent); text-decoration: underline; text-underline-offset: 2px;
 }
 
-.upc-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.upc-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }
 .upc-section__title { margin: 0; font-size: 13px; font-weight: 600; }
-.upc-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--wm-text-muted); }
-
-/* The list scrolls inside the widget: a frame clamps a widget to 800 px, so a long one cannot grow with it. */
-.upc-scroll { max-height: 280px; overflow-y: auto; }
-.upc-scroll:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; }
-.upc-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
-.upc-list__item {
-  display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
-  padding: 6px 0; border-bottom: 1px solid var(--wm-border);
+.upc-toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer;
+  font-size: 12px; color: var(--wm-text-muted);
 }
-.upc-list__item:last-child { border-bottom: 0; }
-.upc-list__date { font-size: 12px; color: var(--wm-text-muted); font-variant-numeric: tabular-nums; }
+.upc-toggle input { width: 18px; height: 18px; margin: 0; }
+
+/* The list scrolls inside the widget: a frame clamps a widget to 800 px, so a long one cannot grow with it.
+   460 px lets "Until payday" be about as tall as the budgets beside it on the dashboard, instead of leaving
+   blank card under a short list. */
+.upc-scroll { max-height: 460px; overflow-y: auto; }
+.upc-scroll:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 2px; }
+.upc-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; }
+.upc-list__item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+  padding: 4px 0;
+}
+.upc-day { padding-top: 8px; }
+.upc-day__date { margin: 0; font-size: 12px; font-weight: 600; color: var(--wm-text-muted); font-variant-numeric: tabular-nums; }
 .upc-list__what { display: flex; flex-direction: column; min-width: 0; }
 .upc-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -77,7 +83,7 @@
   .upc-link { padding: 12px 0; }
 }
 
-@media (max-width: 440px) {
-  .upc-list__item { grid-template-columns: minmax(0, 1fr) auto; }
-  .upc-list__date { grid-column: 1 / -1; }
-}
+
+/* In a narrow widget the date after the lowest balance drops to its own line instead of widening the table past its card. */
+.upc-accounts td.upc-num > span { white-space: normal; }
+.upc-accounts td.upc-num .upc-muted { white-space: nowrap; display: inline-block; }

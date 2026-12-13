@@ -130,7 +130,7 @@ export function AccountLineForm({ accounts, categories, editing, busy, onSave, o
             <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void submit()}>
               {editing !== null ? 'Save allowance' : 'Add allowance'}
             </Button>
-            {editing !== null ? <Button busy={busy} onClick={onCancel}>Cancel</Button> : null}
+            <Button busy={busy} onClick={onCancel}>Cancel</Button>
           </div>
         </div>
       </div>

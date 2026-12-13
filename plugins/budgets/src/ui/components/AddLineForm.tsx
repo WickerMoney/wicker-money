@@ -15,7 +15,7 @@ export interface AddLineFormProps {
 }
 
 /**
- * A picker and button that add a budget line for a category that has none this
+ * A picker and button (opened from the page header's Add line) that add a budget line for a category that has none this
  * month. Categories are grouped under their parents, as everywhere else in the app.
  */
 export function AddLineForm({ categories, lines, busy, onAdd }: AddLineFormProps) {
@@ -49,7 +49,7 @@ export function AddLineForm({ categories, lines, busy, onAdd }: AddLineFormProps
         busy={busy} disabled={addCategoryId === ''}
         onClick={() => { void onAdd(addCategoryId).then(form.show) }}
       >
-        Add line
+        Add
       </Button>
       <FormError message={form.errors.form} />
     </div>

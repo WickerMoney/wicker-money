@@ -6,6 +6,8 @@ export interface TransactionFilterCriteria {
   readonly categoryId?: string
   /** When true, only transactions with no category that still need one: transfer legs are left out. */
   readonly uncategorizedOnly?: boolean
+  /** Only these transactions. */
+  readonly ids?: readonly string[] | undefined
   /** Earliest transaction date, inclusive, as `YYYY-MM-DD`. */
   readonly from?: string
   /** Latest transaction date, inclusive, as `YYYY-MM-DD`. */

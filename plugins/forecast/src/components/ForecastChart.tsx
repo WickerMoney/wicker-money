@@ -60,12 +60,26 @@ export function ForecastChart({
   const bufferValue = Number(buffer)
   const showBuffer = cash && isPositiveAmount(buffer)
 
-  const values = points.flatMap((p) => [p.low, p.balance])
-  if (cash) values.push(0)
-  if (showBuffer) values.push(bufferValue)
+  // The axis follows the data. Zero and the buffer join it only when they are near enough (within one data range) to
+  // matter, so a $44k to $54k balance is not drawn on a $0 to $60k axis; an account that dips below zero always shows it.
+  const data = points.flatMap((p) => [p.low, p.balance])
+  const dataMin = Math.min(...data)
+  const dataMax = Math.max(...data)
+  const reach = Math.max(dataMax - dataMin, Math.abs(dataMax) * 0.05)
+  const near = (v: number) => v >= dataMin - reach && v <= dataMax + reach
+  const values = [...data]
+  if (cash && near(0)) values.push(0)
+  if (showBuffer && near(bufferValue)) values.push(bufferValue)
   const ticks = niceTicks(Math.min(...values), Math.max(...values))
   const lo = ticks[0]!
   const hi = ticks[ticks.length - 1]!
+  const inRange = (v: number) => v >= lo && v <= hi
+  const showZero = cash && inRange(0)
+  const drawBuffer = showBuffer && inRange(bufferValue)
+
+  // The lowest point of the line (first day it is reached), labelled so the figure is on the chart itself.
+  let lowest = 0
+  points.forEach((p, i) => { if (p.low < points[lowest]!.low) lowest = i })
 
   const plotW = W - PAD.left - PAD.right
   const plotH = H - PAD.top - PAD.bottom
@@ -73,6 +87,11 @@ export function ForecastChart({
   const x = (i: number) => PAD.left + i * slot
   const y = (v: number) => PAD.top + ((hi - v) / (hi - lo)) * plotH
   const zeroY = y(0)
+  const lowY = y(points[lowest]!.low)
+  const lowX = x(lowest) + slot / 2
+  const lowText = `Lowest ${formatMoney(String(points[lowest]!.low))}`
+  const lowRight = lowX > W - PAD.right - 110
+  const lowBelow = lowY + 20 < H - PAD.bottom
 
   const move = (i: number) => setHover(Math.max(0, Math.min(points.length - 1, i)))
   const onPointer = (e: PointerEvent<SVGSVGElement>) => {
@@ -109,18 +128,18 @@ export function ForecastChart({
         onBlur={() => setHover(null)}
         onKeyDown={onKey}
       >
-        {cash && lo < 0 ? (
+        {showZero && lo < 0 ? (
           <rect className="fc-chart__overdraft" x={PAD.left} y={zeroY} width={plotW} height={y(lo) - zeroY} />
         ) : null}
         {ticks.map((t) => (
           <g key={t}>
-            <line className={t === 0 && cash ? 'fc-chart__zero' : 'fc-chart__grid'} x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
+            <line className={t === 0 && showZero ? 'fc-chart__zero' : 'fc-chart__grid'} x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
             <text className="fc-chart__axis" x={PAD.left - 8} y={y(t) + 4} textAnchor="end">
               {axisMoney(t, formatMoney)}
             </text>
           </g>
         ))}
-        {showBuffer ? (
+        {drawBuffer ? (
           <g>
             <line className="fc-chart__buffer" x1={PAD.left} x2={W - PAD.right} y1={y(bufferValue)} y2={y(bufferValue)} />
             <text className="fc-chart__buffer-label" x={W - PAD.right - 4} y={y(bufferValue) - 5} textAnchor="end">
@@ -141,6 +160,10 @@ export function ForecastChart({
           <rect className="fc-chart__cursor" x={x(hover)} y={PAD.top} width={Math.max(slot, 1)} height={plotH} />
         ) : null}
         <path className="fc-chart__line" d={stepPath(points, x, y)} />
+        <circle className="fc-chart__low-dot" cx={lowX} cy={lowY} r={4} />
+        <text className="fc-chart__low-label" x={lowRight ? lowX - 8 : lowX + 8} y={lowBelow ? lowY + 16 : lowY - 8} textAnchor={lowRight ? 'end' : 'start'}>
+          {lowText}
+        </text>
       </svg>
       {/* Always mounted, so a screen reader is already watching it when the
           text changes; a region that appears with its content is often missed. */}

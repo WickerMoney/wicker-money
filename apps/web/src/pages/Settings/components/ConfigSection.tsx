@@ -26,6 +26,7 @@ export function ConfigSection() {
       {config !== null ? (
         <Table<ConfigRow>
           caption="Server configuration"
+          className="config-table"
           columns={[
             { key: 'label', header: 'Setting', render: (r) => r.label },
             { key: 'value', header: 'Value', render: (r) => <code>{r.value}</code> },

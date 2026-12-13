@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, FormError, Surface, useToast } from '@wickermoney/ui-kit'
+import { Button, Disclosure, FormError, useToast } from '@wickermoney/ui-kit'
 import { api } from '../../../api/client.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import { useOnboarding } from '../../../onboarding/useOnboarding.js'
@@ -66,7 +66,7 @@ export function StarterCategoriesPanel({ status, onChanged }: StarterCategoriesP
   }
 
   return (
-    <Surface title="Starter categories">
+    <Disclosure title="Starter categories" description="Run setup again or reset it">
       <p className="form-hint">
         A ready-made set, carried over from the taxonomy the previous version used. Setup asks
         which circumstances apply to you and creates only the branches that go with them —
@@ -110,6 +110,6 @@ export function StarterCategoriesPanel({ status, onChanged }: StarterCategoriesP
           transaction, split or rule points at — anything in use is kept.
         </span>
       </label>
-    </Surface>
+    </Disclosure>
   )
 }

@@ -43,6 +43,19 @@ describe('AccountLinesTable', () => {
     expect(screen.getByText(/not counting Holiday Gifts/)).toBeTruthy()
   })
 
+  it('folds the not-counting list under a count', () => {
+    renderTable([allowance])
+    const fold = screen.getByText('Not counting 1 category').closest('details')!
+    expect(fold.open).toBe(false)
+    expect(fold.textContent).toContain('Holiday Gifts')
+  })
+
+  it('says no budget is set on a $0 allowance with spending', () => {
+    renderTable([{ ...allowance, planned: '0.0000', carriedIn: '0.0000', available: '0.0000', remaining: '-60.0000', health: 'over' }])
+    expect(screen.getByText('No budget set')).toBeTruthy()
+    expect(screen.queryByText(/over$/)).toBeNull()
+  })
+
   it('calls an overdrawn carry-in overdrawn', () => {
     renderTable([{ ...allowance, carriedIn: '-20.0000' }])
     expect(screen.getByText(/overdrawn \$-20\.0000/)).toBeTruthy()
@@ -50,16 +63,19 @@ describe('AccountLinesTable', () => {
 
   it('edits and removes a saved allowance', () => {
     const { onEdit, onRemove } = renderTable([allowance])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
     expect(onEdit).toHaveBeenCalledWith(allowance)
     expect(onRemove).toHaveBeenCalledWith(allowance)
   })
 
   it('offers no Remove for a draft, which has nothing stored', () => {
     renderTable([{ ...allowance, id: null, draft: true }])
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for / }))
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Remove' })).toBeNull()
   })
 })
 

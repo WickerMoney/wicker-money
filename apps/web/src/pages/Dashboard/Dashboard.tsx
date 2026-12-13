@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import {
   resolveRange, type PluginContext, type PluginManifest, type RangeKey,
 } from '@wickermoney/plugin-sdk'
-import { EmptyState, Surface } from '@wickermoney/ui-kit'
+import { EmptyState, PageHeader, Surface } from '@wickermoney/ui-kit'
 import { useAuth } from '../../auth/index.js'
 import { PluginSlot } from '../../plugins/PluginSlot.js'
+import { DashboardPrimary } from './components/DashboardPrimary.js'
 import { RangeSelector } from './components/RangeSelector.js'
 import { rememberRange, storedRange } from './helpers/rangeStorage.js'
 import { todayIn } from './helpers/todayIn.js'
@@ -50,10 +51,10 @@ export function Dashboard({ plugins, contextFor }: DashboardProps) {
 
   return (
     <div className="page">
-      <div className="page__head">
-        <h1 className="page__title">Dashboard</h1>
-        {widgetCount > 0 ? <RangeSelector value={rangeKey} onChange={choose} /> : null}
-      </div>
+      <PageHeader
+        title="Dashboard"
+        actions={widgetCount > 0 ? <RangeSelector value={rangeKey} onChange={choose} /> : undefined}
+      />
 
       {widgetCount === 0 ? (
         <Surface>
@@ -65,9 +66,7 @@ export function Dashboard({ plugins, contextFor }: DashboardProps) {
       ) : (
         <>
           <div className="slot slot--primary">
-            <PluginSlot
-              slot="dashboard.primary" plugins={plugins} contextFor={contextFor} range={range}
-            />
+            <DashboardPrimary plugins={plugins} contextFor={contextFor} range={range} />
           </div>
           <div className="slot slot--secondary">
             <PluginSlot

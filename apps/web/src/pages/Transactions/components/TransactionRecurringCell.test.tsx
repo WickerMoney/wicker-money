@@ -183,7 +183,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       const r = await linkedRowOf('Oakwood Rent')
       const date = recurCell(r).querySelector('.recur2__date') as HTMLElement
-      expect(date.textContent).toBe('Occurrence date: 10/1/2026')
+      expect(date.textContent).toBe('Occurrence date: 10-01-2026')
       expect(date.querySelector('.wm-visually-hidden')?.textContent).toBe('Occurrence date: ')
       // The date follows the pill in the same line.
       const line = recurCell(r).querySelector('.recur2__line') as HTMLElement
@@ -229,7 +229,7 @@ describe('recurring column and picker on the Transactions page', () => {
       const isBusy = (b: HTMLElement): boolean => b.getAttribute('aria-disabled') === 'true' && !(b as HTMLButtonElement).disabled
       await waitFor(() => { expect(isBusy(linkIn(r))).toBe(true) })
       expect(isBusy(within(r).getByRole('button', { name: 'Unmatch Oakwood Phone from Phone' }))).toBe(true)
-      expect(isBusy(within(r).getByRole('button', { name: 'Edit' }))).toBe(true)
+      expect(isBusy(within(r).getByRole('button', { name: /^Actions for / }))).toBe(true)
       // Busy, not `disabled`: focus stays on the control that was pressed instead of dropping to <body>.
       expect(document.activeElement).toBe(unmatch)
       const calls = vi.mocked(api.del).mock.calls.length
@@ -241,12 +241,12 @@ describe('recurring column and picker on the Transactions page', () => {
   })
 
   describe('the Link button', () => {
-    it('comes first in the row actions, before Edit and Delete', async () => {
+    it('comes first in the row actions, before the actions menu', async () => {
       serve()
       renderWithToasts(<Harness />)
       const r = await rowOf('Newsstand')
       const names = [...r.querySelectorAll('td[data-col="actions"] button')].map((b) => b.getAttribute('aria-label'))
-      expect(names).toEqual(['Link Newsstand to a recurring item', 'Edit', 'Delete'])
+      expect(names).toEqual(['Link Newsstand to a recurring item', 'Actions for Newsstand'])
     })
 
     it('is neutral without a suggestion and accent with a dot (and says so in its name) with one', async () => {
@@ -254,7 +254,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       await screen.findByText('Phone')
       const plain = linkIn(await rowOf('Newsstand'))
-      expect(plain.className).toBe('wm-btn wm-icon-btn recur-linkbtn')
+      expect(plain.className).toBe('wm-btn wm-icon-btn recur-linkbtn recur-linkbtn--idle')
       const suggested = linkIn(await rowOf('CHECK #1042'))
       expect(suggested.className).toContain('recur-linkbtn--suggest')
       expect(suggested.getAttribute('aria-label')).toBe('Link CHECK #1042 to a recurring item (suggestion: Rent)')
@@ -323,7 +323,7 @@ describe('recurring column and picker on the Transactions page', () => {
       // Dismissed: the summary's dismissals and the candidates flagged dismissed, once each.
       const dismissed = within(screen.getByRole('list', { name: 'Dismissed for CHECK #1042' }))
       expect(dismissed.getAllByRole('listitem').map((li) => li.textContent?.replace(/Restore$/, ''))).toEqual([
-        'Not Lawn Service (10/21/2026)', 'Not Pool Maintenance (10/19/2026)',
+        'Not Lawn Service (10-21-2026)', 'Not Pool Maintenance (10-19-2026)',
       ])
       // The suggestion is not repeated among the others, and a dismissed candidate is not offered a Match.
       const others = within(screen.getByRole('list', { name: 'Recurring items CHECK #1042 could be' }))
@@ -451,7 +451,7 @@ describe('recurring column and picker on the Transactions page', () => {
       renderWithToasts(<Harness />)
       await user.click(linkIn(await rowOf('Newsstand')))
       const picker = await waitFor(() => pickerOf('Newsstand'))
-      expect(within(picker).getByText('No recurring item expects this within 10 days of 10/2/2026.')).toBeTruthy()
+      expect(within(picker).getByText('No recurring item expects this within 10 days of 10-02-2026.')).toBeTruthy()
       expect(within(picker).getAllByRole('button').map((b) => b.textContent)).toEqual(['Close'])
     })
 

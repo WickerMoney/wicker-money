@@ -19,4 +19,6 @@ export interface TransactionFilters {
   readonly direction: SortDirection
   /** When `true`, only transactions with no category are listed. */
   readonly onlyUncategorized: boolean
+  /** When `true`, only transactions the recurring items suggest a match for are listed. */
+  readonly onlySuggested: boolean
 }

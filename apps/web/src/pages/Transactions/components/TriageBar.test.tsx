@@ -18,8 +18,8 @@ describe('TriageBar', () => {
     const status = makeStatus()
     renderWithToasts(
       <TriageBar
-        onlyUncategorized selectedIds={new Set(['t-1'])} enabledCategories={[makeCategory()]}
-        status={status} onOnlyUncategorizedChange={() => {}} onApplied={async () => {}}
+        view="uncategorized" selectedIds={new Set(['t-1'])} enabledCategories={[makeCategory()]}
+        status={status} onViewChange={() => {}} onApplied={async () => {}}
       />,
     )
 
@@ -36,8 +36,8 @@ describe('TriageBar', () => {
       const onApplied = vi.fn(async () => {})
       renderWithToasts(
         <TriageBar
-          onlyUncategorized selectedIds={new Set(['t-1'])} enabledCategories={[makeCategory()]}
-          status={status} onOnlyUncategorizedChange={() => {}} onApplied={onApplied}
+          view="uncategorized" selectedIds={new Set(['t-1'])} enabledCategories={[makeCategory()]}
+          status={status} onViewChange={() => {}} onApplied={onApplied}
         />,
       )
 
@@ -48,4 +48,17 @@ describe('TriageBar', () => {
       expect(status.show).not.toHaveBeenCalled()
     },
   )
+
+  it('offers All, Uncategorized and Suggested, and reports the one chosen', async () => {
+    const onViewChange = vi.fn()
+    renderWithToasts(
+      <TriageBar
+        view="all" selectedIds={new Set()} enabledCategories={[makeCategory()]}
+        status={makeStatus()} onViewChange={onViewChange} onApplied={async () => {}}
+      />,
+    )
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['All', 'Uncategorized', 'Suggested'])
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Suggested' }))
+    expect(onViewChange).toHaveBeenCalledWith('suggested')
+  })
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk/runtime'
-import { Alert, Button, EmptyState, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
+import { Alert, Button, EmptyState, PageHeader, SelectField, Spinner, Surface } from '@wickermoney/ui-kit'
 import { EntryList } from './components/EntryList.js'
 import { ForecastChart } from './components/ForecastChart.js'
 import { ForecastStatTiles } from './components/ForecastStatTiles.js'
@@ -18,7 +18,7 @@ import './styles.js'
  * One account's balance projected day by day from its recurring items, from
  * today's actual balance through the chosen horizon: a step chart with zero
  * and the account's buffer marked, a banner naming the first day it dips
- * below either, stat tiles, and the list of what moves the line. Every number
+ * below either, stat tiles, and the list of what moves the line (repeats rolled up, the first ten rows shown). Every number
  * comes from the server (`GET /core/recurring-items/forecast`), computed
  * against the user's today in their time zone with the same rules as
  * "Until payday"; this page only renders.
@@ -68,17 +68,16 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
 
     return (
       <>
-        {messages.length > 0 ? (
-          <div className="fc-alert" role="status">
-            {messages.map((m) => <p key={m}>{m}</p>)}
-          </div>
-        ) : account.cash ? (
-          <p className="fc-ok" role="status">
-            {account.name} stays above {line} through {date(data.window.through)}.
-          </p>
-        ) : null}
-
         <Surface title={`${account.name}, next ${horizonLabel}`}>
+          {messages.length > 0 ? (
+            <div className="fc-alert" role="status">
+              {messages.map((m) => <p key={m}>{m}</p>)}
+            </div>
+          ) : account.cash ? (
+            <p className="fc-ok" role="status">
+              {account.name} stays above {line} through {date(data.window.through)}.
+            </p>
+          ) : null}
           <ForecastChart
             today={data.today}
             start={account.balance}
@@ -96,30 +95,28 @@ export default function ForecastPage({ ctx }: PluginPageProps) {
           </p>
         </Surface>
 
-        <Surface title="What moves the line">
-          {data.entries.length === 0 ? (
-            <p className="fc-note">
-              No recurring item touches {account.name} before {date(data.window.through)}, so its balance stays flat.{' '}
-              <button type="button" className="fc-link" onClick={() => ctx.navigate('/recurring')}>Add one</button>
-            </p>
-          ) : (
-            <EntryList
-              accountId={account.accountId}
-              entries={data.entries}
-              days={data.days}
-              accountName={accountName}
-              formatMoney={money}
-              formatDate={date}
-            />
-          )}
-        </Surface>
+        {data.entries.length === 0 ? (
+          <p className="fc-note">
+            No recurring item touches {account.name} before {date(data.window.through)}, so its balance stays flat.{' '}
+            <button type="button" className="fc-link" onClick={() => ctx.navigate('/recurring')}>Add one</button>
+          </p>
+        ) : (
+          <EntryList
+            accountId={account.accountId}
+            entries={data.entries}
+            days={data.days}
+            accountName={accountName}
+            formatMoney={money}
+            formatDate={date}
+          />
+        )}
       </>
     )
   })()
 
   return (
     <div className="page fc">
-      <h1 className="page__title">Forecast</h1>
+      <PageHeader title="Forecast" />
       <div className="fc-controls">
         {data !== null && data.accounts.length > 0 ? (
           <SelectField

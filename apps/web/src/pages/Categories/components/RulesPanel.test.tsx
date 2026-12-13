@@ -35,28 +35,37 @@ describe('RulesPanel', () => {
     mount()
     expect(screen.getByRole('button', { name: /Food\s*2 rules/ }).getAttribute('aria-expanded')).toBe('false')
     expect(screen.getByRole('button', { name: /Car\s*1 rule$/ })).toBeTruthy()
-    expect(screen.queryByText(/KROGER/)).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByText('3 rules in 2 categories')).toBeTruthy()
+  })
+
+  it('previews what a closed group matches, and drops the preview once it is open', async () => {
+    const { user } = mount()
+    expect(screen.getByText('contains “KROGER”, contains “ALDI”')).toBeTruthy()
+    expect(screen.getByText('contains “SHELL”')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Car/ }))
+    expect(screen.queryByText('contains “SHELL”')).toBeNull()
+    expect(screen.getByText('contains “KROGER”, contains “ALDI”')).toBeTruthy()
   })
 
   it('opens a group to show its rules, and closes it again', async () => {
     const { user } = mount()
     await user.click(screen.getByRole('button', { name: /Food/ }))
-    expect(screen.getByText(/KROGER/)).toBeTruthy()
-    expect(screen.getByText(/ALDI/)).toBeTruthy()
-    expect(screen.queryByText(/SHELL/)).toBeNull()
+    expect(screen.getByText(/Merchant contains 'KROGER'/)).toBeTruthy()
+    expect(screen.getByText(/Merchant contains 'ALDI'/)).toBeTruthy()
+    expect(screen.queryByText(/Merchant contains 'SHELL'/)).toBeNull()
 
     await user.click(screen.getByRole('button', { name: /Food/ }))
-    expect(screen.queryByText(/KROGER/)).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
   })
 
   it('expands and collapses every group', async () => {
     const { user } = mount()
     await user.click(screen.getByRole('button', { name: 'Expand all' }))
-    expect(screen.getByText(/SHELL/)).toBeTruthy()
-    expect(screen.getByText(/KROGER/)).toBeTruthy()
+    expect(screen.getByText(/Merchant contains 'SHELL'/)).toBeTruthy()
+    expect(screen.getByText(/Merchant contains 'KROGER'/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Collapse all' }))
-    expect(screen.queryByText(/SHELL/)).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
   })
 
   it('deletes a rule from an open group and tells the page to reload', async () => {

@@ -1,4 +1,4 @@
-import { Button, Surface } from '@wickermoney/ui-kit'
+import { Button, Disclosure, Surface } from '@wickermoney/ui-kit'
 import { formatDate } from '../../../lib/formatDate.js'
 import { formatMoney } from '../../../lib/formatMoney.js'
 import type { DismissedSuggestion, MatchSuggestion, RecurringItem } from '../../../models/index.js'
@@ -47,7 +47,15 @@ export function SuggestionsPanel({
   const attention = suggestionsLoaded ? attentionRows(items, today, suggestions) : []
   if (suggestions.length === 0 && attention.length === 0 && dismissed.length === 0) return null
   return (
+    <div className="recur-suggest">
     <Surface title="Did these land?">
+      {/* Folded to one row: an open panel is most of a phone screen and pushed the list out of sight. */}
+      {suggestions.length > 0 || attention.length > 0 ? (
+      <div className="recur-suggest-disclosure">
+      <Disclosure
+        title={`${suggestions.length + attention.length} ${suggestions.length + attention.length === 1 ? 'suggestion' : 'suggestions'}`}
+        description={attention.length > 0 ? `${attention.length} late or missed` : 'Payments that look like recurring items'}
+      >
       {suggestions.length > 0 ? (
         <>
           <p className="wm-muted recur-sub">
@@ -73,7 +81,8 @@ export function SuggestionsPanel({
                     {onDismiss !== undefined
                       ? <Button busy={busy} onClick={() => onDismiss(s)} aria-label={`Not ${s.occurrence.name}: ${s.candidate.merchant}`}>Not this</Button>
                       : null}
-                    <Button variant="primary" busy={busy} onClick={() => onConfirm(s)}>Match</Button>
+                    {/* Only a close match in date and amount is worth a bright button; a weak one is quiet. */}
+                    <Button variant={s.candidate.confident ? 'primary' : 'default'} busy={busy} onClick={() => onConfirm(s)}>Match</Button>
                   </div>
                 </li>
               )
@@ -82,7 +91,11 @@ export function SuggestionsPanel({
         </>
       ) : null}
       <AttentionList rows={attention} currency={currency} busy={busy} onFindPayment={onFindPayment} />
+      </Disclosure>
+      </div>
+      ) : null}
       <DismissedList dismissed={dismissed} currency={currency} busy={busy} onUndismiss={onUndismiss} />
     </Surface>
+    </div>
   )
 }

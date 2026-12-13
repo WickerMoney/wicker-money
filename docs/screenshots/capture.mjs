@@ -58,12 +58,14 @@ const frameOf = (page, title) => page.frameLocator(`iframe[title^="${title}"]`)
 const SHOTS = [
   { persona: 'hero', password: 'SeedHero!2026', setup: addDemoDebts, pages: [
     { name: 'dashboard', href: '/' },
-    { name: 'insights', href: '/', scrollTo: 'Money in and out' },
+    { name: 'insights', href: '/', scrollTo: 'Charts', scrollToRole: 'tablist' },
     { name: 'recurring', href: '/recurring' },
     { name: 'budgets', href: '/p/wickermoney.budgets/budgets' },
     { name: 'debt-payoff', href: '/p/wickermoney.debt-payoff/debt-payoff' },
     // Taller than the rest, to hold the lump sums and the answer to a what-if.
     { name: 'lump-sums', href: '/p/wickermoney.debt-payoff/debt-payoff', height: 1300, scrollInFrame: { title: 'Debt Payoff', heading: 'Lump sums' }, after: async page => {
+      // The what-if is folded under "Try a what-if" until it is opened.
+      await frameOf(page, 'Debt Payoff').getByText('Try a what-if', { exact: true }).click()
       const form = frameOf(page, 'Debt Payoff').getByRole('form', { name: 'What if' })
       await form.getByLabel('Date paid').fill(isoDay(20))
       await form.getByLabel('Amount').fill('800.00')
@@ -87,7 +89,7 @@ const SHOTS = [
       await frameOf(page, 'Reports').getByRole('button', { name: 'Share', exact: true }).click()
       await frameOf(page, 'Reports').getByRole('button', { name: /save image/i }).waitFor()
     } },
-    { name: 'plugins', href: '/settings', scrollTo: 'Plugins' },
+    { name: 'plugins', href: '/settings', after: async page => { await page.getByRole('tab', { name: 'Plugins' }).click() } },
   ] },
   { persona: 'household', password: 'SeedHousehold!2026', pages: [
     { name: 'transactions', href: '/transactions' },
@@ -177,14 +179,17 @@ try {
         // Navigate in-app: a full page load would spend a refresh-token
         // request per shot and run into the auth rate limit.
         await page.setViewportSize({ width: VIEWPORT.width, height: shot.height ?? VIEWPORT.height })
-        if (shot.href) await page.locator(`a[href="${shot.href}"]`).first().click()
+        if (shot.href) await page.locator(`nav a[href="${shot.href}"], aside a[href="${shot.href}"]`).first().click()
         else await shot.act(page)
         await page.waitForLoadState('networkidle')
         await page.waitForTimeout(2000) // chart and widget mounts
         if (shot.after) await shot.after(page)
         if (shot.scrollTo) {
-          await page.getByRole('heading', { name: shot.scrollTo, exact: true }).first().scrollIntoViewIfNeeded()
-          await page.getByRole('heading', { name: shot.scrollTo, exact: true }).first().evaluate(el => {
+          const target = shot.scrollToRole === 'tablist'
+            ? page.getByRole('tablist', { name: shot.scrollTo }).first()
+            : page.getByRole('heading', { name: shot.scrollTo, exact: true }).first()
+          await target.scrollIntoViewIfNeeded()
+          await target.evaluate(el => {
             const card = el.closest('section') ?? el
             globalThis.scrollBy(0, card.getBoundingClientRect().top - 24)
           })

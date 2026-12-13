@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { EmptyState, Spinner, Table } from '@wickermoney/ui-kit'
+import { formatDate } from '../../../lib/formatDate.js'
 import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category, Transaction } from '../../../models/index.js'
 import { useTransactionEditing } from '../hooks/useTransactionEditing.js'
@@ -17,6 +18,8 @@ export interface TransactionTableProps {
   readonly items: readonly Transaction[] | null
   /** Ids of the selected rows. */
   readonly selected: ReadonlySet<string>
+  /** Whether the select column shows. Defaults to `true`. */
+  readonly selectable?: boolean
   /** Whether the list is currently filtered to uncategorized transactions. */
   readonly onlyUncategorized: boolean
   /** Returns the categories to offer in one row's category cell. */
@@ -39,7 +42,7 @@ export interface TransactionTableProps {
  * A row's Edit button opens {@link TransactionEditDialog}.
  */
 export function TransactionTable({
-  items, selected, onlyUncategorized, categoryOptionsFor, status, matches,
+  items, selected, selectable = true, onlyUncategorized, categoryOptionsFor, status, matches,
   onToggleSelected, onToggleAllSelected, onChanged,
 }: TransactionTableProps) {
   const row = useTransactionEditing(status, onChanged)
@@ -54,6 +57,9 @@ export function TransactionTable({
 
   if (items === null) return <Spinner />
 
+  // The Recurring column only shows while some listed row settles an occurrence: an empty column is clutter.
+  // The Link button in the actions cell is how a row gets one.
+  const showRecurring = matches !== undefined && items.some((t) => matches.byId.get(t.id)?.linked != null)
   const allSelected = items.length > 0 && items.every((t) => selected.has(t.id))
 
   return (
@@ -66,7 +72,7 @@ export function TransactionTable({
           row, with the select-all in it, is hidden, so the same control is offered
           here. Wider, the label stays hidden and the header checkbox does it. */}
       <div className="txn-list">
-        {items.length > 0 ? (
+        {items.length > 0 && selectable ? (
           <label className="txn-select-all">
             <input type="checkbox" checked={allSelected} aria-label="Select all on this page"
                    onChange={onToggleAllSelected} />
@@ -77,6 +83,7 @@ export function TransactionTable({
           caption="Transactions"
           className="txn-table"
           columns={[
+            ...(selectable ? [
             { key: 'sel',
               header: (
                 <input type="checkbox" checked={allSelected} aria-label="Select all shown"
@@ -86,18 +93,18 @@ export function TransactionTable({
                 <input type="checkbox" checked={selected.has(t.id)}
                        aria-label={`Select ${t.merchant}`}
                        onChange={() => onToggleSelected(t.id)} />
-              ) },
-            { key: 'date', header: 'Date',
-              render: (t: Transaction) => t.transaction_date },
+              ) }
+            ] : []),
+            // One line, cut with an ellipsis when it is long; the whole text is the tooltip.
             { key: 'merchant', header: 'Merchant',
-              render: (t: Transaction) => t.merchant },
+              render: (t: Transaction) => <span className="txn-merchant" title={t.merchant}>{t.merchant}</span> },
             { key: 'cat', header: 'Category',
               render: (t: Transaction) => (
                 <TransactionCategoryCell transaction={t} onAssign={row.assign} categoryOptionsFor={categoryOptionsFor} />
               ) },
             { key: 'amt', header: 'Amount', numeric: true,
               render: (t: Transaction) => <TransactionAmountCell transaction={t} /> },
-            ...(matches === undefined ? [] : [{ key: 'recur', header: 'Recurring',
+            ...(!showRecurring || matches === undefined ? [] : [{ key: 'recur', header: 'Recurring',
               render: (t: Transaction) => <TransactionRecurringCell transaction={t} matches={matches} busy={busy} /> }]),
             { key: 'actions', header: '',
               render: (t: Transaction) => (
@@ -111,6 +118,10 @@ export function TransactionTable({
           ]}
           rows={items}
           rowKey={(t) => t.id}
+          // The day is said once, above the rows it belongs to, rather than in a column of repeated dates.
+          groupHeader={(t, previous) => (previous?.transaction_date === t.transaction_date
+            ? null
+            : <time dateTime={t.transaction_date}>{formatDate(t.transaction_date)}</time>)}
           rowDetail={(t) => (
             matches !== undefined && matches.picker?.transactionId === t.id
               ? <TransactionRecurringPicker transaction={t} matches={matches} busy={busy} />

@@ -299,6 +299,8 @@ async function sizeChecks(pw: typeof Playwright, mode: Mode, report: Record<stri
             return {
               contentW: Math.round(el.width), contentH: Math.round(el.height), tableW: Math.round(table?.width ?? 0),
               docW: document.documentElement.scrollWidth, docClientW: document.documentElement.clientWidth,
+              wide: [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 4)
+                .map((e) => `${e.tagName.toLowerCase()}.${String(e.getAttribute('class') ?? '').slice(0, 40)} ${Math.round(e.getBoundingClientRect().right)}`),
             }
           })
           let frameW: number | undefined

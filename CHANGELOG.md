@@ -9,6 +9,90 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-13
+
+A pass over the look of every page, on a desktop and on a phone, in light and dark
+mode. Pages carry fewer boxes: row actions sit behind a "⋯" menu, only money coming
+in is coloured, dates read `MM-DD-YYYY`, and Settings is four tabs. On a phone,
+tables that used to run off the edge (Budgets, Reports, Forecast, Import) become
+cards or keep their key columns, and Transactions, Recurring, Accounts and Categories
+are much shorter. Dark mode gets stronger borders and more readable muted text.
+Debt payoff gets a headline card and a clearer way into each debt's page. There are
+no migrations and no new plugin permissions, and the only API change is a new optional
+`ids` filter on the transactions list (it feeds the Suggested view), so this upgrade
+needs no backup beyond your usual one. One thing to know if you write plugins: the plugin SDK's
+`formatDateIn` now always formats as `MM-DD-YYYY` in US English and ignores its
+`locale` argument.
+
+### Changed
+
+- ui-kit: dark mode gets stronger card and field borders, a field background step, a brighter focus ring, higher-contrast muted text, a lighter chart "Other" slice and legible disabled buttons. Icon, row-menu and help buttons get a 44px touch hit area; Tabs and Segmented scroll sideways on narrow screens; checkboxes use the accent colour; new `.wm-table-scroll` utility; PageHeader actions wrap below the title under 480px.
+- Settings is four tabs: System settings, People (owners), Plugins and Data, chosen by the URL fragment (`/settings#plugins` still works). Transactions gains a Suggested tab, backed by an `ids` filter on `GET /transactions`. Debt payoff leads with Total debt, Debt payments a month and Debt payoff date. Budgets asks before removing a window. The Link-to-recurring button on a row with nothing to link shows on hover or focus. Sign-in shows the wordmark.
+- Debt payoff matches the redesign: one headline card (Debt free on, Interest you'll pay, Saved vs. minimums only) with the strategy and extra controls under it, the chart in its own card with a Chart/Table switch and the key above it, and Add a debt in the page header. A debt is now clearly something to open: the list says so, the whole row opens the debt's page, the name carries an arrow, and each row's "⋯" menu has Open details and Edit. Total owed moved to the debts list; the order-of-payoff table sits in a fold under the chart. Lump sums are a quiet list with an edit icon, and the what-if is folded under "Try a what-if".
+- Budgets matches the redesign: the month stepper sits beside the title with a primary Add line button, the summary leads with spent of available and planned and remaining, and Windows and Account allowances are slim cards whose add forms open on request. `PageHeader` gains `titleAside` and `Surface` gains `titleAside` and `description`.
+- Budgets on a phone: Lines and Account allowances become cards instead of overflowing, and an allowance's "not counting" list folds under a count. A $0 plan with spending says "No budget set" with a neutral bar rather than "over" (on the dashboard's Budget breakdown too), the plan field has a "$" and a pencil, and under-pace and ahead-of-pace bars are neutral (only over is red). Spent-with-no-budget rows get "Budget this", the summary shows what was carried in, empty Windows and Allowances are quiet "+ Add" links, and the "?" buttons and Add line have larger tap areas.
+- Recurring puts Add and Show ended in the header and tints "Did these land?". Categories folds the starter-categories controls below the lists. A debt's page shows its payoff date once. Import steps are spaced.
+- Accounts and Categories are tighter on a phone. An account card puts "⋯" beside the name, drops an empty buffer and the usual currency, and the page gains Assets and Debts totals; a category card drops the empty "Under" line. Add rule is quieter than Add category, closed rule groups preview what they match, help text is spaced from its table, and the Show archived and Show disabled checkboxes are small, muted and brand-coloured.
+- Reports and Forecast are tighter and easier to read on a phone. Reports: Share and Setup moved from the tab row to the page header, the tabs are an even 44px on a phone, the category table drops its share bar there so the Change column is readable, share bars have stronger contrast in dark mode, Left over and Saved are no longer coloured, and a zero change reads "no change" everywhere. Forecast: the list of what moves the line is a plain list (no card or title) that stacks each row on a phone with the end-of-day balance, rolls repeats into one row ("Parking Meter ×90"), and shows ten rows with Show all; the horizon picker is the ui-kit Segmented, one full-width row on a phone; Lowest and On-date are neutral; the chart axis starts near the data and labels the lowest point.
+- Debt payoff polish: the "Estimated from" pill is gone from every row and the debt header (one note under "Your debts" explains estimates, and the debt's page keeps the date in its working), rates always show two decimals, the headline date is tighter, the debts list follows payoff order, Update plan turns primary once the extra amount is edited, and the extra-money field stacks over its button on a phone. A debt's page is a header, one facts card and plain headed sections, with Back and Next as quiet links and Edit this debt as a secondary button. The dashboard card no longer repeats "Debt-free date".
+- Only money coming in is coloured. Spending, bills and debt payments are plain
+  text with a true minus sign (−); red is kept for over-budget and alarm
+  states. This reaches Transactions, Recurring, Upcoming, Forecast, Insights and
+  Spending trends. `Stat` with `tone="auto"` is unchanged.
+- Row actions sit behind a "⋯" menu on Transactions, Recurring, Accounts,
+  Categories and Budgets lines. The Link-to-recurring button stays inline on
+  Transactions.
+- One page header on every page. Transactions has All and Uncategorized tabs in
+  place of the "Only uncategorized" checkbox, and shows short dates ("Oct 22").
+- Budgets collapses Windows and Account allowances behind "Add" sections and
+  moves the long help text into "?" popovers. Debt payoff leads with the plan,
+  drops the repeated debt-free date and the empty "Extra a month" column, and
+  "In plan" is a switch. Recurring shows the monthly figure under each amount.
+- Settings shows a plugin's status word only when it failed or when there is no
+  switch. The active navigation item is a soft tint, and the plugin links sit
+  under a "Plan" label.
+- Transactions: search stays in view and the date, account, category and sort
+  controls sit behind a Filters row that opens itself when any is in use. Row
+  checkboxes only show after pressing Select, a date is shown once per day, and
+  an uncategorized row says "+ Add category". The rule marker moved to a tooltip.
+- Dashboard: "Coming up" groups items by day and drops the repeated account
+  line; the budget widget is renamed **Budget breakdown** and lists only lines
+  that need it, with "All N lines" to the Budgets page.
+- Reports: changes read as an arrow, size and percentage, categories show a
+  share bar, and "By month" appears only for more than one month. On a debt's
+  page, Reconcile and the payment-source picker sit behind one disclosure.
+- Dates show as `MM-DD-YYYY` in US English whatever the browser's language (plugin-sdk
+  `formatDateIn` follows; its `locale` argument is now ignored). Short forms such as
+  `Oct 22` are US English too.
+- Seed: the hero persona's Everyday Checking allowance leaves out fixed bills, so it no
+  longer starts the month with a large negative balance carried in.
+- Dashboard: the main area is four columns (two on narrower windows, one on a phone). "Until payday" is two
+  wide; "Budget breakdown" and "Debt-free date" are one each, side by side.
+- Settings: About and Config are under a "Details" disclosure. A plugin row is a
+  name, one line and a switch; version, "bundled" and what it adds are under Details.
+- Transactions: each day is a heading row above its transactions instead of a
+  Date column, and the merchant is one line with the full text as a tooltip.
+  `Table` gains an experimental `groupHeader` prop.
+- Dashboard: three headline tiles (Income, Spending, Left over) lead the page and
+  the chart widgets share one card with tabs. Budgets: the month stepper is in
+  the header, one summary bar replaces the totals block, Status and Rolls-over
+  columns are gone ("over" is spelled out in the Left cell, rollover is in the
+  row menu), and unbudgeted spending shows five rows with the rest folded.
+- Forecast: the status line sits in the chart card and stats that are zero are
+  not shown. Reports: runway is one sentence, with how it is worked out folded.
+  Accounts: "Show archived" sits in the card header.
+- Table headers, stat labels and field labels share one style; numeric column
+  headers are no longer monospaced.
+- Dashboard and shell polish: the headline figures are one card with dividers, the period chips are one scrolling row of 44px targets on a phone, "Show transfers" has a 44px target, and on a phone the chart comes before the detail cards. Lazy widgets show a short "Loading…" placeholder. The phone top bar ends with an account button linking to Settings. Sign-in has a full-width Sign in button, a quiet "Create an account" link, a show-password toggle and the 12-character hint on register.
+- Settings and Import polish: the Data tab is shorter, plugin descriptions wrap, Config values wrap, People rows are divided rows, the erase surfaces are no longer red-outlined and a disabled time zone Save stays legible. Opening `#plugins` or `#people` no longer scrolls the page. Import's history stacks on phones with Undo reachable, "Undone" is no longer struck through, the file picker follows the theme, and "Import into" no longer defaults to a debt account.
+
+### Added
+
+- `@wickermoney/ui-kit` (all experimental): `Amount`, `amountTone`,
+  `withTrueMinus`, `PageHeader`, `Tabs`, `Segmented`, `Switch`, `Chip`,
+  `Disclosure`, `Help`, `RowMenu`, and the `--wm-text-*` type scale.
+- Transactions and Recurring are tighter on a phone. Transactions: day headings are plain muted `MM-DD-YYYY` text (no grey band), a row is two lines (merchant and amount, then category with Link and "⋯"), the Recurring column only appears when a row is linked, Clear shows only when a filter or search is set, Search and Clear share a row, disabled pager buttons stay legible in dark mode, and phones start at 25 per page. Recurring: suggestions fold behind an "N suggestions" row, a weak match gets a quiet Match button, the minus hugs the amount, and the lists are one card with aligned columns and two-line rows on a phone.
+
 ## [0.9.0] - 2026-12-01
 
 Debt payoff grows a custom order, lump sums with a what-if, a page for each debt
@@ -1934,7 +2018,8 @@ workaround.
 - Migration 009: composite `(user_id, ...)` keys close a cross-user hole where a
   foreign key could attach a transaction to another user's account.
 
-[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/WickerMoney/wicker-money/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/WickerMoney/wicker-money/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/WickerMoney/wicker-money/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/WickerMoney/wicker-money/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/WickerMoney/wicker-money/compare/v0.6.1...v0.7.0

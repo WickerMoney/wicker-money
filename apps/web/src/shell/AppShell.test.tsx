@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from '@wickermoney/ui-kit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppShell } from './AppShell.js'
 
+vi.mock('../auth/index.js', () => ({ useAuth: () => ({ user: { email: 'me@example.com' } }) }))
 vi.mock('./AccountMenu.js', () => ({ AccountMenu: () => <div>account</div> }))
 
 function renderShell() {
@@ -202,5 +203,15 @@ describe('AppShell toast banner', () => {
     expect(announcer.closest('main')).toBeNull()
     expect(announcer.closest('header')).toBeNull()
     expect(announcer.closest('[inert]')).toBeNull()
+  })
+})
+
+describe('AppShell phone top bar', () => {
+  it('ends with an account link to Settings', () => {
+    renderShell()
+    const link = screen.getByRole('link', { name: 'Account and settings' })
+    expect(link.getAttribute('href')).toBe('/settings')
+    expect(link.textContent).toBe('M')
+    expect(link.closest('header')?.lastElementChild).toBe(link)
   })
 })

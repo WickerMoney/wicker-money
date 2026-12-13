@@ -1,4 +1,4 @@
-import { Button, FormError, IconButton } from '@wickermoney/ui-kit'
+import { Button, FormError, RowMenu, type RowMenuItem } from '@wickermoney/ui-kit'
 import type { Account } from '../../../models/index.js'
 import type { AccountEditing } from '../state/AccountEditing.js'
 
@@ -18,7 +18,7 @@ export interface AccountActionsCellProps {
   readonly onDelete: (account: Account) => void
 }
 
-/** A row's icon buttons, or Save and Cancel while the row is being edited. */
+/** A row's "⋯" menu, or Save and Cancel while the row is being edited. */
 export function AccountActionsCell({
   account: a, row, busy, onFixOpeningBalance, onArchive, onDelete,
 }: AccountActionsCellProps) {
@@ -33,14 +33,14 @@ export function AccountActionsCell({
       </>
     )
   }
+  const items: RowMenuItem[] = [
+    { id: 'edit', label: 'Edit', onSelect: () => { row.start(a) } },
+    { id: 'balance', label: 'Fix opening balance', onSelect: () => { onFixOpeningBalance(a) } },
+    ...(a.archivedAt === null ? [{ id: 'archive', label: 'Archive', onSelect: () => { onArchive(a) } }] : []),
+    { id: 'sep', separator: true },
+    { id: 'delete', label: 'Delete', danger: true, onSelect: () => { onDelete(a) } },
+  ]
   return (
-    <div className="wm-row-actions">
-      <IconButton icon="edit" label="Edit" busy={busy} onClick={() => row.start(a)} />
-      <IconButton icon="balance" label="Fix opening balance" busy={busy} onClick={() => onFixOpeningBalance(a)} />
-      {a.archivedAt === null ? (
-        <IconButton icon="archive" label="Archive" busy={busy} onClick={() => onArchive(a)} />
-      ) : <span className="wm-icon-slot" aria-hidden="true" />}
-      <IconButton icon="delete" label="Delete" variant="danger" busy={busy} onClick={() => onDelete(a)} />
-    </div>
+    <RowMenu label={`Actions for ${a.name}`} busy={busy} items={items} />
   )
 }

@@ -10,33 +10,22 @@
 .fc-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; }
 .fc-controls .wm-field { min-width: 220px; margin-bottom: 0; }
 
-.fc-seg {
-  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px;
-  background: var(--wm-surface-alt); border: 1px solid var(--wm-border);
-  border-radius: var(--wm-radius-sm, 6px);
+/* The horizon picker is the ui-kit's Segmented; on a phone it takes the whole row, one line, items sharing the width. */
+.fc-horizon { min-width: 0; }
+@media (max-width: 640px) {
+  .fc-controls { flex-direction: column; align-items: stretch; }
+  .fc-controls .wm-field { min-width: 0; width: 100%; }
+  .fc-horizon .wm-segmented { display: flex; flex-wrap: nowrap; width: 100%; }
+  .fc-horizon .wm-segmented__item { flex: 1 1 0; padding: 0 2px; font-size: 12px; min-width: 0; }
 }
-.fc-seg__btn {
-  font: inherit; font-size: 13px; padding: 5px 10px; border: 0; border-radius: 4px;
-  background: transparent; color: var(--wm-text-muted); cursor: pointer;
-}
-.fc-seg__btn:hover { color: var(--wm-text); }
-.fc-seg__btn[aria-pressed="true"] {
-  background: var(--wm-surface); color: var(--wm-text); font-weight: 600; box-shadow: var(--wm-shadow);
-}
-@media (max-width: 560px) { .fc-seg__btn { min-height: 40px; padding: 8px 12px; } }
-.fc-seg__btn:focus-visible { outline: 2px solid var(--wm-accent); outline-offset: 1px; }
 
 .fc-alert {
-  border: 1px solid var(--wm-border); border-left: 3px solid var(--wm-negative);
-  background: var(--wm-surface-alt); border-radius: var(--wm-radius-sm, 6px);
-  padding: 10px 12px;
+  margin: 0 0 10px; padding: 0;
 }
 .fc-alert p { margin: 0 0 4px; font-size: 13px; color: var(--wm-text); }
 .fc-alert p:last-child { margin-bottom: 0; }
 .fc-ok {
-  margin: 0; padding: 10px 12px; font-size: 13px;
-  border: 1px solid var(--wm-border); border-left: 3px solid var(--wm-positive);
-  background: var(--wm-surface-alt); border-radius: var(--wm-radius-sm, 6px);
+  margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--wm-text-muted);
 }
 
 .fc-note { margin: 10px 0 0; font-size: 12px; color: var(--wm-text-muted); }
@@ -66,6 +55,8 @@
   fill: none; stroke: var(--wm-accent); stroke-width: 2.25;
   stroke-linejoin: round; stroke-linecap: round;
 }
+.fc-chart__low-dot { fill: var(--wm-chart-surface, var(--wm-surface)); stroke: var(--wm-text); stroke-width: 2; }
+.fc-chart__low-label { fill: var(--wm-text); font-size: 11px; font-weight: 600; }
 .fc-chart__cursor { fill: var(--wm-text); opacity: .06; }
 
 .fc-tip {
@@ -94,6 +85,27 @@
 .fc-num { text-align: right !important; font-family: var(--wm-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc-entries thead th.fc-num { font-family: inherit; }
 
+.fc-more { margin-top: 8px; font-size: 13px; min-height: 32px; }
+
+/*
+ * On a phone the four columns would not fit, and the end-of-day balance was the one dropped. Each row stacks in a
+ * two-column grid instead: name and amount on top, date and the balance after it underneath.
+ */
 @media (max-width: 640px) {
-  .fc-entries th:nth-child(4), .fc-entries td:nth-child(4) { display: none; }
+  .fc-entries, .fc-entries tbody { display: block; }
+  .fc-entries thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .fc-entries tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px;
+    padding: 8px 0; border-bottom: 1px solid var(--wm-border);
+  }
+  .fc-entries th, .fc-entries td { border-bottom: 0; padding: 0; }
+  .fc-entries tr:last-child { border-bottom: 0; }
+  .fc-entries tbody th { grid-column: 1; grid-row: 1; overflow-wrap: anywhere; }
+  .fc-entries td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .fc-entries td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 12px; }
+  .fc-entries td:nth-child(4) { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--wm-text-muted); }
+  .fc-entries td:nth-child(4):empty { display: none; }
+  .fc-entries td:nth-child(4):not(:empty)::before { content: attr(data-label) " "; font-family: var(--wm-font); }
 }

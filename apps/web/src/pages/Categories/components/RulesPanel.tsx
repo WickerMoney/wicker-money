@@ -6,6 +6,7 @@ import type { ActionStatus } from '../../../hooks/useActionStatus.js'
 import type { Category, Rule } from '../../../models/index.js'
 import { describeCondition } from '../helpers/describeCondition.js'
 import { groupRulesByCategory } from '../helpers/groupRulesByCategory.js'
+import { previewRuleGroup } from '../helpers/previewRuleGroup.js'
 
 /** Props for {@link RulesPanel}. */
 export interface RulesPanelProps {
@@ -80,6 +81,7 @@ export function RulesPanel({ rules, categories, status, onChanged }: RulesPanelP
                       </span>
                     </DisclosureButton>
                   </h3>
+                  {open ? null : <p className="acc__preview wm-muted">{previewRuleGroup(g.rules)}</p>}
                   <div id={panelId} className="acc__panel" hidden={!open}>
                     {open ? (
                       <Table
@@ -120,7 +122,7 @@ export function RulesPanel({ rules, categories, status, onChanged }: RulesPanelP
           </div>
         </>
       )}
-      <p className="form-hint">
+      <p className="form-hint form-hint--after">
         Every condition on a rule must match — that's how "merchant contains CHECK and amount is
         exactly 375.00" stays separate from other cheques. Ties resolve by priority, then by
         which rule has more conditions (a more specific rule wins over a more general one at the

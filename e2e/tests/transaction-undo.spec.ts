@@ -80,7 +80,8 @@ test.describe('transaction undo', () => {
     await expect(row).toContainText('-$90.00')
 
     page.once('dialog', (dialog) => { void dialog.accept() })
-    await row.getByRole('button', { name: 'Delete' }).click()
+    await row.getByRole('button', { name: /^Actions for / }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
     await expect(row).toHaveCount(0)
     expect(await mine(hero), 'the row is gone from the ledger').toEqual([])
 
@@ -127,7 +128,8 @@ test.describe('transaction undo', () => {
     // The UI lets either leg be deleted, and says that both go.
     let confirmation = ''
     page.once('dialog', (dialog) => { confirmation = dialog.message(); void dialog.accept() })
-    await rows.first().getByRole('button', { name: 'Delete' }).click()
+    await rows.first().getByRole('button', { name: /^Actions for / }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
     await expect(rows).toHaveCount(0)
     expect(confirmation).toContain('Both sides of the transfer will be removed')
     expect(await mine(hero), 'both legs are gone from the ledger').toEqual([])

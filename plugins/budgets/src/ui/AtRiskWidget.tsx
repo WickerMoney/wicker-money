@@ -8,6 +8,7 @@ import { LineBar } from './components/LineBar.js'
 import { useTileFlow } from './hooks/useTileFlow.js'
 import { BUDGETS_PAGE_PATH } from './helpers/budgetsPagePath.js'
 import { HEALTH_CLASS } from './helpers/healthClass.js'
+import { hasNoBudget } from './helpers/noBudget.js'
 import type { AtRiskResponse } from './models/index.js'
 
 /** Gap between tiles and narrowest tile, in px. Keep in step with `.budw__tiles` in budgets.css. */
@@ -15,7 +16,7 @@ const TILE_GAP = 10
 const MIN_TILE_WIDTH = 230
 
 /**
- * A dashboard widget breaking the month's budget down line by line, trouble first.
+ * A dashboard widget listing the budget lines that need attention this month.
  *
  * It sits beside "Until payday" at half width, which is room for about six
  * tiles. Lines that are over, or spending faster than the month is arriving,
@@ -77,16 +78,9 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
     )
   }
 
-  // Servers from before the breakdown send only the ranked lines.
+  // The breakdown is attention first, then the rest by how much is used, so what is in trouble leads
+  // and the others are still there. Older servers send only the ranked lines.
   const tiles = data.breakdown ?? data.lines
-  if (tiles.length === 0) {
-    return (
-      <p className="budw__ok">
-        All {data.total} budget lines are on pace. Nothing needs attention today.
-      </p>
-    )
-  }
-
   const total = data.total ?? tiles.length
   const attention = data.lines.length
 
@@ -104,23 +98,29 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
             ? ({ '--budw-cols': flow.columns, '--budw-rows': flow.rows } as CSSProperties)
             : undefined}
         >
-          {tiles.map((line) => (
+          {tiles.map((line) => {
+            // A $0 plan with spending is not "over by the whole amount": no budget was set.
+            const noBudget = hasNoBudget(line)
+            return (
             // One tile per line, in the same shape as the marketing site's
             // budget tile: what the line is, spent of available, and the bar.
-            <div className={`budw__tile ${HEALTH_CLASS[line.health]}`} key={line.categoryId}>
+            <div className={`budw__tile ${noBudget ? '' : HEALTH_CLASS[line.health]}`} key={line.categoryId}>
               <div className="budw__tile-head">
                 <p className="budw__tile-label">{line.categoryName}</p>
-                <span className={`budw__amount${line.health === 'over' ? ' is-over' : ''}`}>
-                  {line.health === 'over'
-                    ? `${ctx.formatMoney(line.remaining.replace('-', ''))} over`
-                    : `${ctx.formatMoney(line.remaining)} left`}
+                <span className={`budw__amount${line.health === 'over' && !noBudget ? ' is-over' : ''}`}>
+                  {noBudget
+                    ? 'No budget set'
+                    : line.health === 'over'
+                      ? `${ctx.formatMoney(line.remaining.replace('-', ''))} over`
+                      : `${ctx.formatMoney(line.remaining)} left`}
                 </span>
               </div>
               <p className="budw__tile-value">
-                {ctx.formatMoney(line.spent)} <span className="budw__tile-sub">of {ctx.formatMoney(line.available)}</span>
+                {ctx.formatMoney(line.spent)} <span className="budw__tile-sub">{noBudget ? 'spent' : `of ${ctx.formatMoney(line.available)}`}</span>
               </p>
               <LineBar
                 slim
+                neutral={noBudget}
                 used={line.used}
                 health={line.health}
                 monthKey={data.monthKey}
@@ -129,7 +129,8 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
                 label={`${line.categoryName}: ${ctx.formatMoney(line.spent)} of ${ctx.formatMoney(line.available)}`}
               />
             </div>
-          ))}
+            )
+          })}
         </div>
       </div>
       <div className="budw__foot">
@@ -141,11 +142,9 @@ export default function AtRiskWidget({ ctx }: PluginWidgetProps) {
             ` ${ctx.formatMoney(data.summary.spent)} of ${ctx.formatMoney(data.summary.available)} spent.`}
           {' '}The mark on each bar is today.
         </p>
-        {total > tiles.length && (
-          <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
-            All {total} lines
-          </Button>
-        )}
+        <Button onClick={() => ctx.navigate(BUDGETS_PAGE_PATH)}>
+          All {total} lines
+        </Button>
       </div>
     </div>
   )

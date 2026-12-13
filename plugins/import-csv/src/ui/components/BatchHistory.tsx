@@ -80,7 +80,7 @@ export function BatchHistory({ ctx, refreshKey, onReverted }: BatchHistoryProps)
         <EmptyState title="No imports yet" hint="Imported files appear here and can be undone." />
       ) : (
         <TableScroll label="Recent imports">
-          <table className="imp__table">
+          <table className="imp__table imp__table--stack">
             <thead>
               <tr>
                 <th scope="col">When</th><th scope="col">Source</th><th scope="col">Account</th>
@@ -91,17 +91,17 @@ export function BatchHistory({ ctx, refreshKey, onReverted }: BatchHistoryProps)
             <tbody>
               {batches.map((b) => (
                 <tr key={b.id} className={b.revertedAt !== null ? 'imp__reverted' : undefined}>
-                  <td>{ctx.formatDate(b.createdAt)}</td>
-                  <td>
+                  <td className="imp__nowrap" data-label="When">{ctx.formatDate(b.createdAt)}</td>
+                  <td data-label="Source">
                     {b.sourceName}
-                    <span className="imp__muted"> · {b.fileName}</span>
+                    <span className="imp__muted imp__filename"> · {b.fileName}</span>
                   </td>
-                  <td>{b.accountName}</td>
-                  <td className="num">{b.rowsImported}</td>
-                  <td className="num">{b.rowsSkipped}</td>
-                  <td>
+                  <td data-label="Account">{b.accountName}</td>
+                  <td className="num" data-label="Imported">{b.rowsImported}</td>
+                  <td className="num" data-label="Skipped">{b.rowsSkipped}</td>
+                  <td className="imp__act">
                     {b.revertedAt !== null ? (
-                      <span className="imp__muted">Undone</span>
+                      <span className="imp__undone">Undone</span>
                     ) : (
                       <Button
                         busy={reverting === b.id}

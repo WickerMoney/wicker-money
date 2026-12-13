@@ -1,11 +1,10 @@
-import { EmptyState, Table } from '@wickermoney/ui-kit'
+import { Amount, EmptyState, Table } from '@wickermoney/ui-kit'
+import { hasNoBudget } from '../helpers/noBudget.js'
 import type { MonthLine, MonthResponse } from '../models/index.js'
 import { CategoryCell } from './CategoryCell.js'
-import { HealthDot } from './HealthDot.js'
 import { PaceCell } from './PaceCell.js'
 import { PlannedCell } from './PlannedCell.js'
 import { RemoveCell } from './RemoveCell.js'
-import { RolloverCell } from './RolloverCell.js'
 
 /** Props for {@link BudgetLinesTable}. */
 export interface BudgetLinesTableProps {
@@ -28,8 +27,8 @@ export interface BudgetLinesTableProps {
 }
 
 /**
- * The month's budget lines as an editable table: plan, spend, what is left, a
- * pace bar, a status and the rollover setting.
+ * The month's budget lines as an editable table: plan, spend, what is left and a pace bar. Rolling
+ * over is switched in the row's menu and written under the category.
  */
 export function BudgetLinesTable({
   month, edits, planErrors = {}, busy, formatMoney: money, formatDate, onEditPlan, onSave, onRemove, onEditWindow,
@@ -38,13 +37,17 @@ export function BudgetLinesTable({
     return (
       <EmptyState
         title="Nothing budgeted yet"
-        hint="Add a category below. Next month will start from whatever you set here."
+        hint="Use Add line above to add a category. Next month will start from whatever you set here."
       />
     )
   }
 
+  // The currency mark for the plan field, taken from the host's own formatter so it is not assumed to be "$".
+  const symbol = money('0').replace(/[\d.,\s\u2212-]/g, '') || '$'
+
   return (
     <Table
+      className="bud__cards"
       caption="Budget lines"
       columns={[
         {
@@ -58,7 +61,7 @@ export function BudgetLinesTable({
           numeric: true,
           render: (l: MonthLine) => (
             <PlannedCell
-              line={l} draftValue={edits[l.categoryId]} error={planErrors[l.categoryId]}
+              line={l} draftValue={edits[l.categoryId]} error={planErrors[l.categoryId]} currencySymbol={symbol}
               onEditPlan={onEditPlan} onSave={onSave}
             />
           ),
@@ -73,7 +76,14 @@ export function BudgetLinesTable({
           key: 'left',
           header: 'Left',
           numeric: true,
-          render: (l: MonthLine) => <span className="bud__num">{money(l.remaining)}</span>,
+          // Only "over" is said, in words and colour. A line that is fine has nothing to announce, and a line
+          // with no budget at all is not "over" by its whole spend: it says that no budget is set.
+          render: (l: MonthLine) => {
+            if (l.window == null && hasNoBudget(l)) return <span className="bud__nobudget">No budget set</span>
+            return l.health === 'over'
+              ? <span className="bud__num"><Amount tone="over" value={money(l.remaining.replace('-', ''))} /> over</span>
+              : <span className="bud__num">{money(l.remaining)}</span>
+          },
         },
         {
           key: 'bar',
@@ -83,21 +93,14 @@ export function BudgetLinesTable({
           ),
         },
         {
-          key: 'health',
-          header: 'Status',
-          render: (l: MonthLine) => <HealthDot health={l.health} />,
-        },
-        {
-          key: 'rollover',
-          header: 'Rolls over',
-          render: (l: MonthLine) => (
-            <RolloverCell line={l} draftValue={edits[l.categoryId]} busy={busy} onSave={onSave} />
-          ),
-        },
-        {
           key: 'del',
           header: '',
-          render: (l: MonthLine) => <RemoveCell line={l} busy={busy} onRemove={onRemove} onEdit={onEditWindow} />,
+          render: (l: MonthLine) => (
+            <RemoveCell
+              line={l} busy={busy} onRemove={onRemove} onEdit={onEditWindow}
+              onToggleRollover={(line) => onSave(line, edits[line.categoryId] ?? line.planned, !line.rollover)}
+            />
+          ),
         },
       ]}
       rows={[...month.lines]}

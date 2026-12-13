@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginPageProps } from '@wickermoney/plugin-sdk'
-import { Spinner, Surface } from '@wickermoney/ui-kit'
+import { Button, Help, PageHeader, Spinner, Surface } from '@wickermoney/ui-kit'
 import './styles.js'
 import { AccountLineForm } from './components/AccountLineForm.js'
 import { AccountLinesTable } from './components/AccountLinesTable.js'
@@ -12,9 +12,11 @@ import { MonthTotals } from './components/MonthTotals.js'
 import { SectionNotice } from './components/SectionNotice.js'
 import { UnbudgetedPanel } from './components/UnbudgetedPanel.js'
 import { WindowForm } from './components/WindowForm.js'
-import { monthLabel } from './helpers/monthLabel.js'
 import { useBudgetMonth, type MessageSection } from './hooks/useBudgetMonth.js'
 import type { AccountLine, MonthLine } from './models/index.js'
+
+const WINDOWS_ABOUT = 'Set money aside for a date range, like holiday gifts from October 1 through December 25.'
+const ALLOWANCES_ABOUT = 'Set aside spending money from one account, like $150 a month.'
 
 /**
  * A month of budget, as one editable table.
@@ -39,7 +41,25 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
   const money = ctx.formatMoney
   const [editingWindow, setEditingWindow] = useState<MonthLine | null>(null)
   const [editingAccountLine, setEditingAccountLine] = useState<AccountLine | null>(null)
+  // The forms are opened by the button beside their section's title, so a month is not a wall of empty forms.
+  const [addingLine, setAddingLine] = useState(false)
+  const [addingWindow, setAddingWindow] = useState(false)
+  const [addingAllowance, setAddingAllowance] = useState(false)
   const accountLines = month?.accountLines ?? []
+  // Windows live in the Lines table, so their card exists only while its form is open; otherwise it is one quiet link.
+  const windowsEmpty = editingWindow === null && !addingWindow
+  const allowancesEmpty = accountLines.length === 0 && editingAccountLine === null && !addingAllowance
+  const allowanceHelp = (
+    <Help label="How account allowances work">
+      <p className="bud__note">
+        An allowance is money set aside to spend from one account, like $150 a month of
+        spending money. It counts everything that leaves the account, whatever the category,
+        except the categories you leave out, so holiday gifts that have a window of their own
+        do not eat into it. What is left carries into next month. It is kept out of the totals
+        above, since the same spending is also counted in its categories.
+      </p>
+    </Help>
+  )
   const categoryNames = new Map(budget.categories.map((c) => [c.id, c.name]))
   // A message is shown in the section it is about, so it is next to what the person just did.
   const noticeFor = (section: MessageSection): string | null =>
@@ -47,17 +67,28 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page bud">
-      <h1 className="page__title">Budgets</h1>
+      <PageHeader
+        title="Budgets"
+        titleAside={(
+          <MonthNavigator
+            monthKey={monthKey}
+            draft={month?.draft === true}
+            isThisMonth={month !== null && month.today.slice(0, 7) === monthKey}
+            onPrevious={budget.previousMonth}
+            onNext={budget.nextMonth}
+            onThisMonth={budget.thisMonth}
+          />
+        )}
+        actions={month === null ? undefined : (
+          <Button className="bud__add-line" variant="primary" aria-expanded={addingLine} onClick={() => { setAddingLine((open) => !open) }}>
+            Add line
+          </Button>
+        )}
+      />
 
-      <Surface title={monthLabel(monthKey)}>
+      <Surface>
+        <h2 className="wm-visually-hidden">Summary</h2>
         <SectionNotice message={noticeFor('month')} />
-        <MonthNavigator
-          monthKey={monthKey}
-          draft={month?.draft === true}
-          onPrevious={budget.previousMonth}
-          onNext={budget.nextMonth}
-          onThisMonth={budget.thisMonth}
-        />
 
         {month === null ? <Spinner label="Loading the month" /> : (
           <>
@@ -74,8 +105,31 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
       </Surface>
 
       {month !== null ? (
-        <Surface title="Lines">
+        <Surface
+          title="Lines"
+          titleAside={(
+            <Help label="How lines, rolling over and windows work">
+              <p className="bud__note">
+                <strong>Rolls over</strong> makes a line a sinking fund: what is left at the end of the
+                month is added to the next one, and overspending is carried too. Leave it off for a
+                monthly allowance like groceries. The mark on each bar is today — a line at 80% is
+                fine near the end of the month and a problem near the start. A <strong>window</strong>{' '}
+                is measured against its own dates instead of the month.
+              </p>
+            </Help>
+          )}
+        >
           <SectionNotice message={noticeFor('lines')} />
+          {addingLine ? (
+            <div className="bud__add-card">
+              <AddLineForm
+                categories={budget.categories}
+                lines={month.lines}
+                busy={budget.busy}
+                onAdd={budget.addLine}
+              />
+            </div>
+          ) : null}
           <BudgetLinesTable
             month={month}
             edits={budget.edits}
@@ -91,47 +145,37 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
             }}
             onEditWindow={setEditingWindow}
           />
-
-          <p className="bud__note">
-            <strong>Rolls over</strong> makes a line a sinking fund: what is left at the end of the
-            month is added to the next one, and overspending is carried too. Leave it off for a
-            monthly allowance like groceries. The mark on each bar is today — a line at 80% is
-            fine near the end of the month and a problem near the start. A <strong>window</strong>{' '}
-            is measured against its own dates instead of the month.
-          </p>
-
-          <AddLineForm
-            categories={budget.categories}
-            lines={month.lines}
-            busy={budget.busy}
-            onAdd={budget.addLine}
-          />
         </Surface>
       ) : null}
 
-      {month !== null ? (
-        <Surface title="Windows">
-          <WindowForm
-            categories={budget.categories}
-            monthKey={monthKey}
-            editing={editingWindow}
-            busy={budget.busy}
-            onSave={budget.saveWindow}
-            onCancel={() => setEditingWindow(null)}
-          />
+      {month !== null && (editingWindow !== null || addingWindow) ? (
+        <Surface
+          title="Windows"
+          description={WINDOWS_ABOUT}
+        >
+          {editingWindow !== null || addingWindow ? (
+            <WindowForm
+              categories={budget.categories}
+              monthKey={monthKey}
+              editing={editingWindow}
+              busy={budget.busy}
+              onSave={budget.saveWindow}
+              onCancel={() => { setEditingWindow(null); setAddingWindow(false) }}
+            />
+          ) : null}
         </Surface>
       ) : null}
 
-      {month !== null ? (
-        <Surface title="Account allowances">
+      {month !== null && (accountLines.length > 0 || editingAccountLine !== null || addingAllowance) ? (
+        <Surface
+          title="Account allowances"
+          description={ALLOWANCES_ABOUT}
+          titleAside={allowanceHelp}
+          action={editingAccountLine === null && !addingAllowance ? (
+            <Button className="bud__section-action" onClick={() => { setAddingAllowance(true) }}>Add an allowance</Button>
+          ) : undefined}
+        >
           <SectionNotice message={noticeFor('allowances')} />
-          <p className="bud__note">
-            An allowance is money set aside to spend from one account, like $150 a month of
-            spending money. It counts everything that leaves the account, whatever the category,
-            except the categories you leave out, so holiday gifts that have a window of their own
-            do not eat into it. What is left carries into next month. It is kept out of the totals
-            above, since the same spending is also counted in its categories.
-          </p>
           {accountLines.length > 0 ? (
             <AccountLinesTable
               lines={accountLines}
@@ -147,19 +191,44 @@ export default function BudgetsPage({ ctx }: PluginPageProps) {
               }}
             />
           ) : null}
-          <AccountLineForm
-            accounts={budget.accounts}
-            categories={budget.categories}
-            editing={editingAccountLine}
-            busy={budget.busy}
-            onSave={budget.saveAccountLine}
-            onCancel={() => setEditingAccountLine(null)}
-          />
+          {editingAccountLine !== null || addingAllowance ? (
+            <AccountLineForm
+              accounts={budget.accounts}
+              categories={budget.categories}
+              editing={editingAccountLine}
+              busy={budget.busy}
+              onSave={budget.saveAccountLine}
+              onCancel={() => { setEditingAccountLine(null); setAddingAllowance(false) }}
+            />
+          ) : null}
         </Surface>
       ) : null}
 
+      {/* With nothing set up, the two optional features are one quiet block of text links, not two empty cards. */}
+      {month !== null && (windowsEmpty || allowancesEmpty) ? (
+        <section className="bud__quiet" aria-label="More ways to budget">
+          <SectionNotice message={allowancesEmpty ? noticeFor('allowances') : null} />
+          {windowsEmpty ? (
+            <div className="bud__quiet-item">
+              <p className="bud__note">{WINDOWS_ABOUT}</p>
+              <button type="button" className="bud__link" onClick={() => { setAddingWindow(true) }}>
+                <span aria-hidden="true">+ </span>Add a window
+              </button>
+            </div>
+          ) : null}
+          {allowancesEmpty ? (
+            <div className="bud__quiet-item">
+              <div className="bud__note bud__note--row">{ALLOWANCES_ABOUT} {allowanceHelp}</div>
+              <button type="button" className="bud__link" onClick={() => { setAddingAllowance(true) }}>
+                <span aria-hidden="true">+ </span>Add an allowance
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {month !== null && month.unbudgeted.length > 0 ? (
-        <UnbudgetedPanel month={month} formatMoney={money} />
+        <UnbudgetedPanel month={month} formatMoney={money} busy={budget.busy} onBudget={budget.addLine} />
       ) : null}
     </div>
   )

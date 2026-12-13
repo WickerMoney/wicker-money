@@ -34,7 +34,8 @@ describe('the Accounts page', () => {
     const user = userEvent.setup()
     renderWithToasts(<AccountsPage />)
     const row = (await screen.findByText('Checking')).closest('tr, li, [role="row"], .tbl-card') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Archive' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Archive' }))
 
     expect(await findToast("Archived 'Checking'.")).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -47,7 +48,8 @@ describe('the Accounts page', () => {
     const user = userEvent.setup()
     renderWithToasts(<AccountsPage />)
     const row = (await screen.findByText('Savings')).closest('tr, li, [role="row"], .tbl-card') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
+    await user.click(within(row).getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     expect(await findToast()).toEqual(["Deleted account 'Savings'."])
   })
@@ -66,5 +68,39 @@ describe('the Accounts page', () => {
 
     expect(await findToast()).toEqual(["Added account 'Holiday'."])
     await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  })
+
+  it('totals assets and debts above the list, in the accounts\' one currency', async () => {
+    serve([
+      makeAccount({ id: 'a', name: 'Checking', balance: '100.00' }),
+      makeAccount({ id: 'b', name: 'Visa', accountType: 'credit_card', balance: '-40.00' }),
+    ])
+    renderWithToasts(<AccountsPage />)
+    const totals = await screen.findByRole('group', { name: 'Totals' })
+    expect(within(totals).getByText('Assets').nextElementSibling?.textContent).toMatch(/100\.00/)
+    expect(within(totals).getByText('Debts').nextElementSibling?.textContent).toMatch(/40\.00/)
+  })
+
+  it('leaves the totals out when accounts use different currencies', async () => {
+    serve([makeAccount({ id: 'a', name: 'Checking' }), makeAccount({ id: 'b', name: 'Euro', currencyCode: 'EUR' })])
+    renderWithToasts(<AccountsPage />)
+    await screen.findByText('Euro')
+    expect(screen.queryByRole('group', { name: 'Totals' })).toBeNull()
+  })
+
+  it('marks the usual currency and an empty buffer so a phone card can drop those lines', async () => {
+    serve([
+      makeAccount({ id: 'a', name: 'Checking', bufferAmount: '0.00' }),
+      makeAccount({ id: 'b', name: 'Main', accountType: 'savings', bufferAmount: '50.00' }),
+      makeAccount({ id: 'c', name: 'Euro', currencyCode: 'EUR', accountType: 'investment' }),
+    ])
+    renderWithToasts(<AccountsPage />)
+    const usd = (await screen.findByText('Checking')).closest('tr') as HTMLElement
+    expect(usd.querySelector('td[data-col="currency"] .acct-default')).not.toBeNull()
+    expect(usd.querySelector('td[data-col="buffer"] .acct-na')).not.toBeNull()
+    const funded = screen.getByText('Main').closest('tr') as HTMLElement
+    expect(funded.querySelector('td[data-col="buffer"] .acct-na')).toBeNull()
+    const eur = screen.getByText('Euro').closest('tr') as HTMLElement
+    expect(eur.querySelector('td[data-col="currency"] .acct-default')).toBeNull()
   })
 })

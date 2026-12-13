@@ -32,12 +32,12 @@ async function open(api = backend()) {
 const lastGet = (api: MockApi) => String(api.get.mock.calls.at(-1)![0])
 
 describe('the summary', () => {
-  it('has one h1, shows the figures with their change in words, and announces the result', async () => {
+  it('has one h1, shows the figures with their change as an arrow and a size, and announces the result', async () => {
     await open()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getAllByText('$10005.0000').length).toBeGreaterThan(0)
-    expect(screen.getByText('up $6005.0000 (+150.1%) from Q2 2026')).not.toBeNull()
-    expect(screen.getAllByText('no change from Q2 2026')).toHaveLength(2)
+    expect(screen.getByText('↑ $6005.0000 (150.1%)')).not.toBeNull()
+    expect(screen.getAllByText('no change')).toHaveLength(2)
     expect(screen.getByText(/covers about 3.4 months/)).not.toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Q3 2026: 10005.0000 income')
   })
@@ -60,6 +60,32 @@ describe('the summary', () => {
     render(<ReportsPage ctx={makeCtx(backend({ summary: new Error('The server said no.') }))} />)
     expect(await screen.findByText('The server said no.')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Summary' })).not.toBeNull()
+  })
+})
+
+describe('the page header and tabs', () => {
+  it('keeps Share and Setup out of the tab row, in the header, and returns to Summary when one is pressed again', async () => {
+    const { user } = await open()
+    const tabs = screen.getByRole('group', { name: 'Report view' })
+    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Summary', 'Merchants', 'Largest purchases'])
+    const header = screen.getByRole('banner')
+    await user.click(within(header).getByRole('button', { name: 'Setup' }))
+    expect(within(header).getByRole('button', { name: 'Setup' }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(within(header).getByRole('button', { name: 'Setup' }))
+    expect(await screen.findByText(/Q3 2026, 92 days/)).not.toBeNull()
+  })
+
+  it('does not colour Left over or Saved', async () => {
+    await open()
+    expect(document.querySelector('.wm-pos, .wm-neg')).toBeNull()
+  })
+
+  it('says no change the same way in a table as beside the headline figures', async () => {
+    const same = { ...SUMMARY, categories: [{ categoryId: 'c1', name: 'Rent', amount: '1500.0000', prior: '1500.0000', change: '0.0000' }] }
+    render(<ReportsPage ctx={makeCtx(backend({ summary: same }))} />)
+    const rent = (await screen.findByText('Rent')).closest('tr')!
+    expect(rent.textContent).toContain('no change')
+    expect(rent.textContent).not.toContain('$0')
   })
 })
 

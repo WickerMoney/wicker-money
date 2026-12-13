@@ -47,14 +47,16 @@ describe('the "Buffer" column', () => {
     panel([makeAccount({ id: 'm', name: 'Monthly', bufferAmount: '500.00' })])
     expect(screen.getByText('$500.00')).toBeDefined()
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Monthly' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
     const input = screen.getByLabelText('Buffer for Monthly')
     await user.clear(input)
     await user.type(input, '750')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(patch).toHaveBeenLastCalledWith('/accounts/m', expect.objectContaining({ bufferAmount: '750' }))
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Monthly' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
     await user.clear(screen.getByLabelText('Buffer for Monthly'))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(patch).toHaveBeenLastCalledWith('/accounts/m', expect.objectContaining({ bufferAmount: '0' }))
@@ -63,7 +65,8 @@ describe('the "Buffer" column', () => {
   it('has no buffer for a card, and drops the input when the type is changed to one', async () => {
     const user = userEvent.setup()
     panel([makeAccount({ id: 'm', name: 'Monthly' })])
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Monthly' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
     expect(screen.getByLabelText('Buffer for Monthly')).toBeDefined()
     await user.selectOptions(screen.getByLabelText('Type of Monthly'), 'credit_card')
     expect(screen.queryByLabelText('Buffer for Monthly')).toBeNull()

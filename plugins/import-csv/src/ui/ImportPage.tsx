@@ -1,4 +1,5 @@
 import type { PluginPageProps } from '@wickermoney/plugin-sdk'
+import { PageHeader } from '@wickermoney/ui-kit'
 import './styles.js'
 import { DATE_FORMATS } from '../shared/index.js'
 import { BatchHistory } from './components/BatchHistory.js'
@@ -26,7 +27,7 @@ export default function ImportPage({ ctx }: PluginPageProps) {
 
   return (
     <div className="page imp" ref={flow.formRef}>
-      <h1 className="page__title">Import transactions</h1>
+      <PageHeader title="Import transactions" />
 
       <FileAccountStep
         accounts={flow.accounts}

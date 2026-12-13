@@ -14,6 +14,7 @@ const DEFAULT_FILTERS: TransactionFilters = {
   sort: 'date',
   direction: 'desc',
   onlyUncategorized: false,
+  onlySuggested: false,
 }
 
 /** What {@link useTransactionList} returns. */
@@ -70,6 +71,12 @@ export interface TransactionList {
   readonly reload: () => Promise<void>
 }
 
+/** Rows per page to start with: 25 on a phone, where 50 cards is a very long scroll, 50 elsewhere. */
+function defaultPageSize(): number {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 560px)').matches ? 25 : 50
+}
+
 /**
  * Owns the transaction list: its filters, paging, current page and selection.
 
@@ -84,7 +91,7 @@ export function useTransactionList(status: ActionStatus): TransactionList {
   const [items, setItems] = useState<Transaction[] | null>(null)
   const [total, setTotal] = useState<number | null>(null)
   const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS)
-  const [limit, setLimit] = useState(50)
+  const [limit, setLimit] = useState(defaultPageSize)
   // The cursors of the pages after the first, in the order they were visited.
   // Empty means the first page is showing.
   const [cursors, setCursors] = useState<readonly string[]>([])
@@ -113,7 +120,18 @@ export function useTransactionList(status: ActionStatus): TransactionList {
       if (cursor !== null) p.set('cursor', cursor)
       if (withTotal) p.set('withTotal', 'true')
       return latest.run(
-        (signal) => api.get<TransactionPage>(`/transactions?${p.toString()}`, { signal }),
+        async (signal) => {
+          if (filters.onlySuggested) {
+            // The suggested matches are worked out per request, so the tab asks for them and then reads those rows.
+            const found = await api.get<{ suggestions: readonly { candidate: { transactionId: string } }[] }>(
+              '/recurring-items/suggestions', { signal },
+            )
+            const ids = [...new Set(found.suggestions.map((s) => s.candidate.transactionId))].slice(0, 200)
+            if (ids.length === 0) return { items: [], nextCursor: null, total: 0 } satisfies TransactionPage
+            p.set('ids', ids.join(','))
+          }
+          return api.get<TransactionPage>(`/transactions?${p.toString()}`, { signal })
+        },
         (page) => {
           setItems(page.items)
           setNextCursor(page.nextCursor)

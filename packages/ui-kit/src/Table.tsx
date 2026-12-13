@@ -50,6 +50,15 @@ export interface TableProps<T> {
    * row of its own beyond what the content says.
    */
   readonly rowDetail?: (row: T) => ReactNode
+  /**
+   * Experimental (see the ui-kit README): may change in any 0.x minor release.
+   * Called for each row with the row before it (`undefined` for the first). Return a node to start a new
+   * group with a full-width heading row above this one, or `null`, `undefined` or `false` to continue the
+   * group above. The heading is `<tr class="wm-table__group"><th colSpan scope="colgroup">`, so a screen
+   * reader reads it as the label of the rows under it. Use it for what several rows share, such as a day,
+   * instead of repeating it in a column.
+   */
+  readonly groupHeader?: (row: T, previous: T | undefined) => ReactNode
 }
 
 /**
@@ -63,7 +72,7 @@ export interface TableProps<T> {
  * phone card layouts do not print it. The scroller is `position: relative` so
  * that the label is clipped with the table instead of widening the page.
  */
-export function Table<T>({ columns, rows, rowKey, empty, className, caption, rowDetail }: TableProps<T>) {
+export function Table<T>({ columns, rows, rowKey, empty, className, caption, rowDetail, groupHeader }: TableProps<T>) {
   const scroller = useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = useState(false)
   // A scroller whose table is wider than its room can only be scrolled with a pointer unless the keyboard can reach
@@ -98,11 +107,18 @@ export function Table<T>({ columns, rows, rowKey, empty, className, caption, row
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
+            const heading = groupHeader?.(row, index === 0 ? undefined : rows[index - 1])
+            const grouped = heading !== undefined && heading !== null && heading !== false
             const detail = rowDetail?.(row)
             const open = detail !== undefined && detail !== null && detail !== false
             return (
               <Fragment key={rowKey(row)}>
+                {grouped ? (
+                  <tr className="wm-table__group">
+                    <th colSpan={columns.length} scope="colgroup">{heading}</th>
+                  </tr>
+                ) : null}
                 <tr className={open ? 'wm-table__row--open' : undefined}>
                   {columns.map((c) => (
                     <td

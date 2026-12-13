@@ -73,7 +73,6 @@ export default function DebtFreeWidget({ ctx, size }: PluginWidgetProps) {
 
   return (
     <div className={`dpw dpw--${size}`}>
-      <p className="dpw__label">Debt-free date</p>
       <p className="dpw__date">{plan.debtFreeDate === null ? `Not within ${limit}` : ctx.formatDate(plan.debtFreeDate)}</p>
       {plan.excludedDebts.length > 0 ? (
         <p className="dpw__sub">Not counting {excludingText(plan.excludedDebts.map((d) => d.name))}.</p>

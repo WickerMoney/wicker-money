@@ -20,6 +20,9 @@ import { newIdempotencyKey } from './newIdempotencyKey.js'
  * the person maps columns, so by the time they ask for the check it is usually
  * already there.
  */
+/** Account types that owe money; never the default destination of an import. */
+const LIABILITY_TYPES: ReadonlySet<string> = new Set(['credit_card', 'loan'])
+
 export interface UploadStatus {
   readonly phase: 'idle' | 'uploading' | 'ready' | 'failed'
   /** Chunks the server has accepted, and how many there are. */
@@ -184,7 +187,9 @@ export function useImportFlow(ctx: PluginContext): ImportFlow {
       .then(([a, m]) => {
         if (!live) return
         setAccounts(a.accounts)
-        setAccountId((current) => (current === '' ? (a.accounts[0]?.id ?? '') : current))
+        // Not a debt account: an import lands in the account people spend from, and the
+        // first one in the list is often a loan. With nothing but debts, ask rather than guess.
+        setAccountId((current) => (current === '' ? (a.accounts.find((x) => !LIABILITY_TYPES.has(x.type))?.id ?? '') : current))
         setSaved(m.mappings)
       })
       .catch((e: unknown) => {

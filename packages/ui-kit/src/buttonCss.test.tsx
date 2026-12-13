@@ -45,7 +45,7 @@ describe('busy buttons in components.css', () => {
   it('look disabled without being :disabled (they keep focus)', () => {
     const rule = rules('.wm-btn[aria-disabled="true"]')
     expect(rule).toHaveLength(1)
-    expect(rule[0]!.body).toMatch(/opacity:\s*\.55/)
+    expect(rule[0]!.body).toMatch(/opacity:\s*var\(--wm-disabled-opacity,\s*\.55\)/)
     expect(rule[0]!.body).toMatch(/cursor:\s*not-allowed/)
   })
 

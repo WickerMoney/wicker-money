@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
 import { Alert, EmptyState, Spinner, Surface, useToast } from '@wickermoney/ui-kit'
 import { useAuth } from '../../../auth/index.js'
 import type { RegisteredPlugin } from '../../../models/index.js'
@@ -38,7 +37,6 @@ export function PluginsSection() {
   const isOwner = useAuth().user?.role === 'owner'
   const registered = useRegisteredPlugins(isOwner)
   const { plugins: loaded, refresh } = usePluginRegistry()
-  const location = useLocation()
   const toast = useToast()
   /** The latest known state of each plugin this page has changed, over the listing. */
   const [changed, setChanged] = useState<Readonly<Record<string, RegisteredPlugin>>>({})
@@ -49,12 +47,9 @@ export function PluginsSection() {
   /** The switch to give focus back to once the dialog has closed and any save has settled. */
   const returnFocus = useRef<{ id: string; element: HTMLButtonElement } | null>(null)
 
-  // React Router does not scroll to a fragment; the "Manage plugins" link
-  // from a switched-off plugin's page lands here.
-  const ready = registered.kind !== 'loading'
-  useEffect(() => {
-    if (ready && location.hash === `#${ANCHOR}`) document.getElementById(ANCHOR)?.scrollIntoView?.({ block: 'start' })
-  }, [ready, location.hash])
+  // No scrolling to the anchor: the "Manage plugins" link lands on the Plugins tab, whose panel starts at
+  // the top of the page. scrollIntoView moved the whole page down by the header and tab row (~123px),
+  // which is the layout shift seen on #plugins.
 
   // Focus goes back to the switch after Cancel at once, and after Enable once
   // the save is done (a switch that is saving is disabled and cannot take it).

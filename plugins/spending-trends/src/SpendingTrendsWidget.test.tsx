@@ -175,7 +175,9 @@ describe('negative amounts', () => {
     const [first] = await screen.findAllByRole('listitem')
     fireEvent.mouseEnter(first as HTMLElement)
     // Scoped to the tooltip: the filter chip also shows this figure.
-    expect(container.querySelector('.spt__tip strong.is-neg')?.textContent).toBe('$-50.00')
+    const figures = [...container.querySelectorAll('.spt__tip strong')].map((el) => el.textContent)
+    expect(figures).toContain('$-50.00')
+    expect(container.querySelector('.spt__tip strong.is-neg')).toBeNull()
   })
 })
 

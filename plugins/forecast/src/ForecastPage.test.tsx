@@ -80,13 +80,15 @@ describe('ForecastPage', () => {
     expect(await screen.findByText('Monthly Expenses stays above its $200.0000 buffer through 2026-10-06.')).toBeTruthy()
   })
 
-  it('lists what moves the line, with transfers in a neutral colour and their direction', async () => {
+  it('lists what moves the line, with only income coloured and transfers neutral', async () => {
     render(<ForecastPage ctx={ctxWith(() => base)} />)
     const transfer = (await screen.findByText('Vacation fund')).closest('tr')!
     expect(transfer.textContent).toContain('to Sinking Funds')
     expect(transfer.querySelector('.fc-neg, .fc-pos')).toBeNull()
     const rent = screen.getByText('Rent').closest('tr')!
-    expect(rent.querySelector('.fc-neg')?.textContent).toBe('$-500.0000')
+    // Spending is plain ink with its sign; only money coming in is coloured.
+    expect(rent.textContent).toContain('$-500.0000')
+    expect(rent.querySelector('.fc-neg')).toBeNull()
     // End-of-day balance only on the last entry of a day.
     expect(screen.getByText('Paycheck').closest('tr')!.lastElementChild?.textContent).toBe('')
     expect(rent.lastElementChild?.textContent).toBe('$900.0000')
@@ -101,11 +103,11 @@ describe('ForecastPage', () => {
     await waitFor(() => {
       expect(ctx.api.get).toHaveBeenCalledWith('/core/recurring-items/forecast?horizon=90d&accountId=s', expect.anything())
     })
-    await userEvent.click(screen.getByRole('button', { name: '6 months' }))
+    await userEvent.click(screen.getByRole('radio', { name: '6 months' }))
     await waitFor(() => {
       expect(ctx.api.get).toHaveBeenCalledWith('/core/recurring-items/forecast?horizon=6m&accountId=s', expect.anything())
     })
-    expect(screen.getByRole('button', { name: '6 months' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radio', { name: '6 months' }).getAttribute('aria-checked')).toBe('true')
   })
 
   it('reads out a day from the keyboard, with its dip and what lands', async () => {
@@ -196,7 +198,7 @@ describe('ForecastPage', () => {
     render(<ForecastPage ctx={ctx} />)
     await screen.findByText('Monthly Expenses, next 90 days')
     fail = true
-    await userEvent.click(screen.getByRole('button', { name: '30 days' }))
+    await userEvent.click(screen.getByRole('radio', { name: '30 days' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong.')
     expect(screen.getByText('Monthly Expenses, next 90 days')).toBeTruthy()
   })
@@ -214,5 +216,55 @@ describe('ForecastPage', () => {
     expect(screen.getByText('Late, due 2026-10-01')).toBeDefined()
     const paycheck = screen.getByText('Paycheck').closest('tr')
     expect(paycheck?.querySelector('.fc-num')?.textContent).toBe('—')
+  })
+
+  it('keeps Lowest and On-date neutral: green is for income only', async () => {
+    const { container } = render(<ForecastPage ctx={ctxWith(() => base)} />)
+    await screen.findByText('Monthly Expenses, next 90 days')
+    expect(container.querySelector('.fc-stats .wm-pos')).toBeNull()
+    expect(screen.getByText('Lowest, 2026-10-04').nextElementSibling?.className).not.toContain('wm-neg')
+  })
+
+  it('starts the axis near the data instead of at zero, and labels the lowest point', async () => {
+    const days = ['2026-10-03', '2026-10-04', '2026-10-05'].map((date, i) => ({ date, balance: String(44000 + i * 5000), low: String(44000 + i * 5000) }))
+    const high: ForecastResponse = {
+      ...base,
+      account: { ...base.account!, balance: '44000.0000', buffer: '0.0000' },
+      days,
+      stats: { ...base.stats!, start: '44000.0000', end: '54000.0000', lowest: { date: '2026-10-03', balance: '44000.0000' }, daysBelowZero: 0, daysBelowBuffer: 0, firstBelowZero: null, firstBelowBuffer: null },
+    }
+    const { container } = render(<ForecastPage ctx={ctxWith(() => high)} />)
+    await screen.findByText('Monthly Expenses, next 90 days')
+    const ticks = [...container.querySelectorAll('.fc-chart__axis')].map((t) => t.textContent ?? '')
+    expect(ticks.some((t) => t.includes('$0'))).toBe(false)
+    expect(container.querySelector('.fc-chart__low-label')?.textContent).toBe('Lowest $44000')
+  })
+
+  it('shows the horizon as one Segmented radio group', async () => {
+    render(<ForecastPage ctx={ctxWith(() => base)} />)
+    await screen.findByText('Monthly Expenses, next 90 days')
+    expect(screen.getByRole('radiogroup', { name: 'How far ahead' })).toBeTruthy()
+    expect(screen.getAllByRole('radio')).toHaveLength(5)
+  })
+
+  it('has no card title for the list, rolls repeats into one row and caps the rows at ten with Show all', async () => {
+    const parking = Array.from({ length: 30 }, (_, i) => ({
+      itemId: 'park', date: `2026-10-${String(i + 3).padStart(2, '0')}`, name: 'Parking Meter', kind: 'bill' as const,
+      amount: '-2.0000', legs: [{ accountId: 'm', amount: '-2.0000' }],
+    }))
+    const singles = Array.from({ length: 12 }, (_, i) => ({
+      itemId: `b${i}`, date: '2026-10-04', name: `Bill ${i}`, kind: 'bill' as const,
+      amount: '-1.0000', legs: [{ accountId: 'm', amount: '-1.0000' }],
+    }))
+    render(<ForecastPage ctx={ctxWith(() => ({ ...base, entries: [...parking, ...singles] }))} />)
+    await screen.findByText('Monthly Expenses, next 90 days')
+    expect(screen.queryByRole('heading', { name: 'What moves the line' })).toBeNull()
+    expect(screen.getByText('×30')).toBeTruthy()
+    expect(screen.getAllByText('Parking Meter')).toHaveLength(1)
+    expect(screen.getByText('$-60.0000')).toBeTruthy()
+    expect(screen.getAllByRole('row')).toHaveLength(11) // header + ten
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 13' }))
+    expect(screen.getAllByRole('row')).toHaveLength(14)
+    expect(screen.getByRole('button', { name: 'Show fewer' }).getAttribute('aria-expanded')).toBe('true')
   })
 })

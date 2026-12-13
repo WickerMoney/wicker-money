@@ -140,19 +140,32 @@ async function main(): Promise<void> {
 
     await page.goto(`${server.base}/`)
     await dismissWizard(page)
-    for (const [title] of WIDGETS) {
-      await page.waitForFunction((t) => {
-        const frames = [...document.querySelectorAll<HTMLIFrameElement>(`iframe[title^="${t}"]`)]
-        return frames.length > 0 && frames.every((f) => f.style.visibility === 'visible')
-      }, title, { timeout: 30_000 }).catch(() => undefined)
+    // The dashboard's chart widgets share one card with tabs, and only the open tab is mounted: open each in turn
+    // so every widget's frame is created and probed.
+    const seenFrames = new Set<string>()
+    const noteFrames = async () => {
+      for (const t of await page.locator('iframe[title]').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))) seenFrames.add(t)
     }
+    const chartTabs = page.getByRole('tablist', { name: 'Charts' }).getByRole('tab')
+    for (let i = 0; i < await chartTabs.count(); i++) {
+      const tab = chartTabs.nth(i)
+      const name = (await tab.textContent())?.trim() ?? ''
+      await tab.click()
+      // The tab's frame is titled "<plugin> · <widget>". Wait for that one: frames already open are visible at once.
+      await page.waitForFunction((n) => {
+        const f = [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].find((e) => (e.getAttribute('title') ?? '').endsWith(` · ${n}`))
+        return f !== undefined && f.style.visibility === 'visible'
+      }, name, { timeout: 30_000 }).catch(() => undefined)
+      await noteFrames()
+    }
+    await noteFrames()
     // Give a late chunk (a chart library, a lazy widget) the time to load before judging.
     await sleep(1500)
 
     // The widgets must have loaded, from their own chunks, in frames that show no error: a frame that never started
     // would not have probed anything.
     for (const [title, chunk] of WIDGETS) {
-      const frames = await page.locator(`iframe[title^="${title}"]`).count()
+      const frames = [...seenFrames].filter((t) => t.startsWith(title)).length
       rec.check(`${title}: its widget frame is on the dashboard`, frames > 0, frames)
       rec.check(`${title}: its widget chunk was loaded`, scripts.some((u) => chunk.test(new URL(u).pathname)), scripts.filter((u) => u.includes('/plugins/')).slice(0, 8))
     }

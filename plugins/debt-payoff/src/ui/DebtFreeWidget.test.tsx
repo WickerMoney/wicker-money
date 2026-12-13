@@ -22,7 +22,7 @@ function show(backend: ReturnType<typeof makeBackend>, size: WidgetSize) {
 describe('DebtFreeWidget', () => {
   it('at sm shows the date and the next debt in line, and nothing more', async () => {
     show(makeBackend(debts()), 'sm')
-    expect(await screen.findByText('Debt-free date')).toBeTruthy()
+    expect(await screen.findByText('Next in line')).toBeTruthy()
     expect(screen.getByText(/^\d{4}-\d{2}-\d{2}$/)).toBeTruthy()
     expect(screen.getByText(/to go, avalanche plan/)).toBeTruthy()
     expect(screen.getByText('Next in line')).toBeTruthy()
@@ -76,7 +76,7 @@ describe('DebtFreeWidget', () => {
 
   it('names the debts it leaves out, so the date is not read as covering them', async () => {
     show(makeBackend([...debts(), makeDebt({ id: 'mortgage', name: 'Mortgage', included: false })]), 'sm')
-    expect(await screen.findByText('Debt-free date')).toBeTruthy()
+    expect(await screen.findByText('Next in line')).toBeTruthy()
     expect(screen.getByText('Not counting Mortgage.')).toBeTruthy()
     expect(screen.queryByText('Next in line')?.nextSibling?.textContent).not.toBe('Mortgage')
   })
@@ -84,14 +84,14 @@ describe('DebtFreeWidget', () => {
   it('says nothing is in the plan when every debt is switched out, and offers the page', async () => {
     const ctx = show(makeBackend([makeDebt({ name: 'Mortgage', included: false }), makeDebt({ name: 'Visa', included: false })]), 'md')
     expect(await screen.findByText('Nothing is in the plan')).toBeTruthy()
-    expect(screen.queryByText('Debt-free date')).toBeNull()
+    expect(screen.queryByText('Next in line')).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Open debt payoff' }))
     expect(ctx.navigate).toHaveBeenCalledWith(DEBT_PAYOFF_PAGE_PATH)
   })
 
   it('does not name anything when nothing is left out', async () => {
     show(makeBackend(debts()), 'sm')
-    expect(await screen.findByText('Debt-free date')).toBeTruthy()
+    expect(await screen.findByText('Next in line')).toBeTruthy()
     expect(screen.queryByText(/Not counting/)).toBeNull()
   })
 })

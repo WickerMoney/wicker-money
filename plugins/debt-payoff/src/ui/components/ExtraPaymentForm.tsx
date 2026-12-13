@@ -27,6 +27,8 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
   // The saved amount is the source of truth; follow it when it changes.
   useEffect(() => { setText(editableMoney(saved)) }, [saved])
 
+  const dirty = text.trim() !== editableMoney(saved)
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const result = await onApply(text)
@@ -36,7 +38,7 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
   return (
     <form className="dp-extra" onSubmit={(e) => void submit(e)} ref={ref} noValidate>
       <Field
-        label="Extra for all debts (follows the strategy)"
+        label="Extra each month, all debts"
         hint="On top of your minimums, aimed at one debt at a time by the strategy. Enter 0 for none. To pay extra toward one particular debt, set it on that debt."
         inputMode="decimal"
         autoComplete="off"
@@ -45,7 +47,7 @@ export function ExtraPaymentForm({ saved, busy, onApply }: ExtraPaymentFormProps
         onChange={(e) => { setText(e.target.value); clearField('extraPayment') }}
       />
       <div className="dp-extra__action">
-        <Button type="submit" busy={busy}>Update plan</Button>
+        <Button type="submit" variant={dirty ? 'primary' : 'default'} busy={busy}>Update plan</Button>
         <FormError message={errors.form} />
       </div>
     </form>

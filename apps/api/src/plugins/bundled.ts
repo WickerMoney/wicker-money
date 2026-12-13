@@ -56,6 +56,16 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
       pages: [],
       widgets: [
         {
+          // Three figures across the top of the dashboard. `full` is how the host knows to draw them as bare
+          // tiles on the page instead of inside a card.
+          id: 'headline',
+          slot: 'dashboard.primary',
+          title: 'This period',
+          defaultSize: 'full',
+          order: 1,
+          module: './HeadlineWidget',
+        },
+        {
           id: 'spend-trend',
           slot: 'dashboard.primary',
           // Not "Spending by month" any more: the chart shows both directions,
@@ -68,10 +78,11 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
         },
         {
           id: 'category-breakdown',
-          slot: 'dashboard.secondary',
+          // One column, under "Debt-free date": narrow cards after the first share a column.
+          slot: 'dashboard.primary',
           title: 'Where it went',
-          defaultSize: 'md',
-          order: 20,
+          defaultSize: 'sm',
+          order: 8,
           module: './DonutWidget',
         },
       ],
@@ -220,10 +231,10 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
         {
           id: 'budget-at-risk',
           // Beside "Until payday" at the top: what is safe to spend next to
-          // which budgets need attention. `md` is half of the primary slot.
+          // which budgets need attention. `sm` is one column of the primary slot's four.
           slot: 'dashboard.primary',
           title: 'Budget breakdown',
-          defaultSize: 'md',
+          defaultSize: 'sm',
           order: 6,
           module: './AtRiskWidget',
         },
@@ -362,11 +373,11 @@ export const BUNDLED_PLUGINS: readonly PluginManifest[] = [
       widgets: [
         {
           id: 'debt-free',
-          slot: 'dashboard.secondary',
+          // Small: a date and the next debt in line. One column, beside the budgets.
+          slot: 'dashboard.primary',
           title: 'Debt-free date',
-          // Small: a date and the next debt in line. It is also laid out for md.
           defaultSize: 'sm',
-          order: 30,
+          order: 7,
           module: './DebtFreeWidget',
         },
       ],

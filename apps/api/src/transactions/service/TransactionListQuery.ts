@@ -8,6 +8,8 @@ export interface TransactionListQuery {
   readonly categoryId?: string | undefined
   /** When true, only transactions with no category. */
   readonly uncategorizedOnly?: boolean | undefined
+  /** Only these transactions. */
+  readonly ids?: readonly string[] | undefined
   /** Earliest transaction date, inclusive, as `YYYY-MM-DD`. */
   readonly from?: string | undefined
   /** Latest transaction date, inclusive, as `YYYY-MM-DD`. */
