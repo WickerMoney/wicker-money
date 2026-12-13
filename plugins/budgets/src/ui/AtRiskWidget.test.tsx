@@ -34,6 +34,21 @@ describe('AtRiskWidget', () => {
     })
   })
 
+  it('says "No budget set" for a $0 plan with spending, not that it is over by the whole amount', async () => {
+    const unplanned: MonthLine = {
+      ...overLine, id: 'l3', categoryId: 'c3', categoryName: 'Coffee shops', planned: '0.0000', available: '0.0000',
+      spent: '60.1800', remaining: '-60.1800', used: 1, pace: 1,
+    }
+    const api = makeApi()
+    api.get.mockResolvedValue(atRisk({ lines: [unplanned] }))
+
+    render(<AtRiskWidget ctx={makeCtx(api)} size="md" />)
+
+    expect(await screen.findByText('Coffee shops')).toBeTruthy()
+    expect(screen.getByText('No budget set')).toBeTruthy()
+    expect(screen.queryByText(/over$/)).toBeNull()
+  })
+
   it('lists the lines that need attention first, then the rest, with the month\'s totals and a way to the full page', async () => {
     const fine: MonthLine = {
       ...overLine, id: 'l2', categoryId: 'c2', categoryName: 'Groceries', available: '450.0000',
