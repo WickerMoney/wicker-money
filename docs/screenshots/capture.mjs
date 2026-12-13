@@ -64,6 +64,8 @@ const SHOTS = [
     { name: 'debt-payoff', href: '/p/wickermoney.debt-payoff/debt-payoff' },
     // Taller than the rest, to hold the lump sums and the answer to a what-if.
     { name: 'lump-sums', href: '/p/wickermoney.debt-payoff/debt-payoff', height: 1300, scrollInFrame: { title: 'Debt Payoff', heading: 'Lump sums' }, after: async page => {
+      // The what-if is folded under "Try a what-if" until it is opened.
+      await frameOf(page, 'Debt Payoff').getByText('Try a what-if', { exact: true }).click()
       const form = frameOf(page, 'Debt Payoff').getByRole('form', { name: 'What if' })
       await form.getByLabel('Date paid').fill(isoDay(20))
       await form.getByLabel('Amount').fill('800.00')
@@ -177,7 +179,7 @@ try {
         // Navigate in-app: a full page load would spend a refresh-token
         // request per shot and run into the auth rate limit.
         await page.setViewportSize({ width: VIEWPORT.width, height: shot.height ?? VIEWPORT.height })
-        if (shot.href) await page.locator(`a[href="${shot.href}"]`).first().click()
+        if (shot.href) await page.locator(`nav a[href="${shot.href}"], aside a[href="${shot.href}"]`).first().click()
         else await shot.act(page)
         await page.waitForLoadState('networkidle')
         await page.waitForTimeout(2000) // chart and widget mounts
