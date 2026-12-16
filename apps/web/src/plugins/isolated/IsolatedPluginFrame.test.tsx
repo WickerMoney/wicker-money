@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { renderWithToasts } from '../../testing/renderWithToasts.js'
+import { restoreRealTimers } from '../../testing/restoreRealTimers.js'
 import { findToast, toastTexts } from '../../testing/toastTexts.js'
 import type { PluginContext, PluginManifest } from '@wickermoney/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -87,7 +88,7 @@ describe('IsolatedPluginFrame', () => {
     vi.useFakeTimers()
     const { container } = mount({ loadTimeoutMs: 500 })
     await act(async () => { vi.advanceTimersByTime(600) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(screen.getByRole('alert').textContent).toContain('could not be loaded')
     expect(container.querySelector('iframe')!.style.height).toBe('0px')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -199,7 +200,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
     expect(observers[0]!.disconnected).toBe(true)
     // Scrolling away again does not destroy it: there is no observer left to say so.
     expect(observers).toHaveLength(1)
-    vi.useRealTimers()
+    restoreRealTimers()
   })
 
   it('ignores an observer report that says the placeholder is not near', () => {
@@ -215,7 +216,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
     const { container } = mount()
     expect(container.querySelector('iframe')).toBeNull()
     act(() => { vi.advanceTimersByTime(SETTLE_MS + 1) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(container.querySelector('iframe')).not.toBeNull()
   })
 
@@ -228,7 +229,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
     act(() => { vi.advanceTimersByTime(LAYOUT_SETTLED_AT_MS - 1) })
     expect(container.querySelector('iframe')).toBeNull()
     act(() => { vi.advanceTimersByTime(2) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(container.querySelector('iframe')).not.toBeNull()
   })
 
@@ -239,7 +240,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
     act(() => { vi.advanceTimersByTime(100) })
     placeAt(100)
     act(() => { observers[0]!.cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver); vi.advanceTimersByTime(SETTLE_MS + 1) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(container.querySelector('iframe')).not.toBeNull()
   })
 
@@ -252,7 +253,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
       x: 0, y: 5000, top: 5000, bottom: 5096, left: 0, right: 300, width: 300, height: 96, toJSON: () => ({}),
     }))
     act(() => { vi.advanceTimersByTime(LAYOUT_SETTLED_AT_MS + 10) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(container.querySelector('iframe')).toBeNull()
   })
 
@@ -279,7 +280,7 @@ describe('IsolatedPluginFrame, lazy start', () => {
     await act(async () => { vi.advanceTimersByTime(400) })
     expect(screen.queryByRole('alert')).toBeNull()
     await act(async () => { vi.advanceTimersByTime(200) })
-    vi.useRealTimers()
+    restoreRealTimers()
     expect(screen.getByRole('alert').textContent).toContain('could not be loaded')
     expect(container.querySelector('iframe')).not.toBeNull()
   })
