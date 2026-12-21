@@ -277,6 +277,19 @@ describe('reading build output from a sandboxed frame', () => {
     expect((await get('/plugins/demo/remoteEntry.js')).headers['access-control-allow-origin']).toBe('*')
   })
 
+  it.each(['/assets/index-gone.js', '/plugins/demo/assets/Page-gone.js'])(
+    'keeps a missing file readable and uncached, so the frame sees a 404: %s', async (url) => {
+      const res = await get(url)
+      expect(res.statusCode).toBe(404)
+      expect(res.headers['access-control-allow-origin']).toBe('*')
+      expect(res.headers['cache-control']).toBe('no-store')
+    })
+
+  it('does not extend that to other missing paths', async () => {
+    expect((await get('/nope.js')).headers['access-control-allow-origin']).toBeUndefined()
+    expect((await get('/api/v1/nope')).headers['access-control-allow-origin']).toBeUndefined()
+  })
+
   it('does not extend that to the app shell or the API', async () => {
     expect((await get('/')).headers['access-control-allow-origin']).toBeUndefined()
     expect((await get('/api/v1/ping')).headers['access-control-allow-origin']).toBeUndefined()

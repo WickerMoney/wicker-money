@@ -9,6 +9,10 @@ curated, human-readable version.
 
 ## [Unreleased]
 
+### Fixed
+
+- A missing file under `/assets/` or `/plugins/` now answers a plain 404 that a sandboxed plugin frame can read and nothing caches, instead of showing up in the console as a CORS error. If a plugin page fails to load after an upgrade, check that your reverse proxy or CDN is not caching the app's files (see the README).
+
 ## [0.9.1] - 2026-12-13
 
 A pass over the look of every page, on a desktop and on a phone, in light and dark
