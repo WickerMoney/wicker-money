@@ -112,6 +112,13 @@ export function registerWebApp(app: FastifyInstance, { root, pluginOrigins }: We
 
   app.setNotFoundHandler((request, reply) => {
     if (isSpaRoute(request.method, request.url)) return reply.sendFile('index.html')
+    // A sandboxed frame reports a 404 without CORS headers as a CORS failure,
+    // which hides the usual cause: something kept an entry from an older build
+    // and is asking for a chunk this one does not have. `no-store` so nothing
+    // goes on answering 404 once the file exists.
+    if (CORS_DIRECTORIES.some((d) => request.url.startsWith(`/${d}`))) {
+      reply.header('access-control-allow-origin', '*').header('cache-control', 'no-store')
+    }
     // Same shape Fastify produces on its own, so API clients see no change.
     return reply.code(404).send({
       message: `Route ${request.method}:${request.url} not found`,

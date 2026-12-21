@@ -283,6 +283,12 @@ forward to the container's single port, 8080. There is no separate UI port.
 - The proxy must pass the original `Host` (Caddy and Nginx Proxy Manager do by
   default; plain Nginx needs `proxy_set_header Host $host`). State-changing auth
   requests are rejected when `Origin` does not match it (`origin_mismatch`).
+- **Do not let the proxy or a CDN cache the app's files.** Each plugin's
+  `remoteEntry.js` keeps the same name from one build to the next, and the app
+  marks it `no-cache`. A cache that overrides that serves the old entry after an
+  upgrade, which asks for files the new build does not have, and plugin pages stop
+  loading. In Nginx Proxy Manager, leave **Cache Assets** off: it ignores
+  `Cache-Control` for `.js` and `.css` files.
 - Helmet sends `Strict-Transport-Security` with `includeSubDomains`. Once a browser
   has seen it over HTTPS, it refuses plain HTTP for that host and its subdomains
   for a year (Helmet 8's default `max-age`). Serve Wicker Money on its own subdomain (`wickermoney.example.com`), not
