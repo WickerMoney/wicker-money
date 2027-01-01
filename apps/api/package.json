@@ -28,10 +28,10 @@
     "seed:reset": "tsx --env-file-if-exists=../../.env src/db/seed/seedCli.ts --reset"
   },
   "dependencies": {
-    "@fastify/compress": "^9.4.2",
+    "@fastify/compress": "^9.4.3",
     "@fastify/cookie": "^11.1.6",
     "@fastify/helmet": "^13.2.1",
-    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/rate-limit": "^11.3.1",
     "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",
     "@wickermoney/plugin-budgets": "workspace:*",
